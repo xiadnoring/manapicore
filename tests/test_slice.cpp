@@ -36,8 +36,8 @@ UTEST(slice, slice_concat_small) {
         g1.resize(rz1.size()).unwrap();
         g2.resize(rz2.size()).unwrap();
 
-        sv.push_back(std::move(g1)).unwrap();
-        sv.push_back(std::move(g2)).unwrap();
+        sv.push_back(std::move(g1));
+        sv.push_back(std::move(g2));
 
         std::string rz = rz1 + rz2;
 

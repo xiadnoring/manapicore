@@ -239,7 +239,7 @@ namespace manapi {
          * @param s slices
          * @return Ok if success; otherwise, InternalError
          */
-        manapi::status push_back (slice &&s) MANAPICORE_NOEXCEPT;
+        void push_back (slice &&s) MANAPICORE_NOEXCEPT;
 
         /**
          * Moves |buff| to the slices chain

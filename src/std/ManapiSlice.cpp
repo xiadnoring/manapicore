@@ -1109,7 +1109,7 @@ manapi::status manapi::slice::push_back(bytebuffer buffer) MANAPICORE_NOEXCEPT {
     return status_ok();
 }
 
-manapi::status manapi::slice::push_back(slice &&s) MANAPICORE_NOEXCEPT {
+void manapi::slice::push_back(slice &&s) MANAPICORE_NOEXCEPT {
     // WARNING: split(...) uses this function
     if (!s.empty()) {
         ::slice_remove_shift(&s);
@@ -1139,8 +1139,6 @@ manapi::status manapi::slice::push_back(slice &&s) MANAPICORE_NOEXCEPT {
         s.m_rshift = 0;
         s.m_shift = 0;
     }
-
-    return status_ok();
 }
 
 manapi::status manapi::slice::push_back(const ev::buff_t *buff) MANAPICORE_NOEXCEPT {
@@ -1263,11 +1261,11 @@ manapi::status_or<manapi::slice> manapi::slice::split(std::size_t start, std::si
                 if (this->m_first) {
                     assert(!!lastfirst);
                     this->m_last = lastfirst;
-                    this->push_back(std::move(cc)).unwrap();
+                    this->push_back(std::move(cc));
                 }
                 else {
                     this->m_last = nullptr;
-                    this->push_back(std::move(cc)).unwrap();
+                    this->push_back(std::move(cc));
                 }
 
 
@@ -1463,6 +1461,7 @@ manapi::slice_complex &manapi::slice_complex::to_slice() {
     auto s = manapi::slice ();
     s.resize( this->m_st.sv.size() ).unwrap();
     s.copy_from( this->m_st.sv, 0, 0, this->m_st.sv.size() ).unwrap();
+    *this = std::move(s);
     return *this;
 }
 

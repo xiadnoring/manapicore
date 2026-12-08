@@ -147,6 +147,24 @@ void manapi::extract_exception_ptr(std::exception_ptr err, int *errnum, char *ms
     }
 }
 
+manapi::status_or<std::string> manapi::vsprintf(const char *data, va_list args) MANAPICORE_NOEXCEPT {
+    try {
+        va_list args_copy;
+        va_copy(args_copy, args);
+        const int size = vsnprintf(nullptr, 0, data, args_copy);
+        va_end(args_copy);
+
+        std::string message;
+        message.resize(static_cast<std::size_t>(size));
+        vsnprintf(message.data(), message.size() + 1, data, args);
+
+        return std::move(message);
+    }
+    catch (...) {
+        return manapi::status_resource_exhausted("vsprintf");
+    }
+}
+
 manapi::messages_storage::~messages_storage() {
 }
 
@@ -264,29 +282,16 @@ manapi::exception::exception(manapi::err_num errnum, std::string_view message) {
 }
 
 manapi::exception::exception(manapi::err_num errnum, std::string_view fmt, ...) {
-    std::string message;
-
     va_list args;
     va_start(args, fmt);
 
-    try {
-        va_list args_copy;
-        va_copy(args_copy, args);
-        const int size = vsnprintf(nullptr, 0, fmt.data(), args_copy);
-        va_end(args_copy);
-
-        message.resize(static_cast<std::size_t>(size));
-        vsnprintf(message.data(), message.size() + 1, fmt.data(), args);
-    }
-    catch (std::exception const &e) {
-        manapi_log_trace(manapi::debug::LOG_TRACE_LOW, "exception failed due to %s",
-            e.what());
-    }
+    auto st = manapi::vsprintf ( fmt.data(), args );
+    if (!st.ok()) throw std::bad_alloc();
 
     va_end(args);
 
     this->m_data.errnum(errnum);
-    this->m_data.msg(std::move(message));
+    this->m_data.msg(st.unwrap());
 }
 
 manapi::exception::exception(manapi::err_num errnum, const char *message) {
@@ -334,6 +339,13 @@ manapi::status::status(err_num code, const char *msg) {
 manapi::status::status(err_num code, std::string_view msg) {
     this->m_data.errnum(code);
     this->m_data.msg_view(msg);
+}
+
+manapi::status::status(err_num code, std::string_view fmt, va_list args) {
+    this->m_data.errnum(code);
+    auto st = manapi::vsprintf ( fmt.data(), args );
+    if (st.ok()) this->m_data.msg( st.unwrap() );
+    else this->m_data.msg_view("vsprintf failed");
 }
 
 manapi::status::status(err_num code, std::string msg) {

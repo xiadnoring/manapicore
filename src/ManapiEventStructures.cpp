@@ -925,6 +925,10 @@ manapi::ev::status::status(manapi::err_num code, std::string_view msg, int syser
     this->m_syserr = syserr;
 }
 
+manapi::ev::status::status(manapi::err_num code, std::string_view msg, int syserr, va_list args) : manapi::status(code, msg, args) {
+    this->m_syserr = syserr;
+}
+
 manapi::ev::status::status(manapi::err_num code, std::string msg, int syserr) : manapi::status(code, std::move(msg)) {
     this->m_syserr = syserr;
 }

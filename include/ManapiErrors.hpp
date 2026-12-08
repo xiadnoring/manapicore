@@ -11,6 +11,7 @@
 #include <memory>
 #include <format>
 #include <optional>
+#include <cstdarg>
 
 #include "./ManapiUtils.hpp"
 
@@ -251,6 +252,8 @@ namespace manapi {
 
         status (err_num code, std::string_view msg);
 
+        status (err_num code, std::string_view msg, va_list args);
+
         status (err_num code, std::string msg);
 
         status (status &&n) MANAPICORE_NOEXCEPT;
@@ -401,7 +404,8 @@ namespace manapi {
     inline status status_ ## label () { return manapi::status (manapi::ERR_ ## code, #label); } \
     inline status status_ ## label (std::string_view msg) { return manapi::status (manapi::ERR_ ## code, msg); } \
     inline status status_ ## label (std::string &&msg) { return manapi::status (manapi::ERR_ ## code, std::forward<decltype(msg)> (msg)); } \
-    inline status status_ ## label (const char * msg) { return manapi::status (manapi::ERR_ ## code, std::string_view (msg)); }
+    inline status status_ ## label (const char *msg) { return manapi::status (manapi::ERR_ ## code, std::string_view (msg)); }             \
+    inline status status_ ## label (std::string_view fmt, ...) { va_list args; va_start(args, fmt); return manapi::status (manapi::ERR_ ## code, fmt, args); va_end(args); }
 
     MANAPI__STATUS_GEN (ok, OK);
     MANAPI__STATUS_GEN (unknown, UNKNOWN);
@@ -426,6 +430,8 @@ namespace manapi {
     auto unwrap (T &&status) {
        return status.unwrap();
     }
+
+    manapi::status_or<std::string> vsprintf ( const char *data, va_list args ) MANAPICORE_NOEXCEPT;
 }
 
 template <>

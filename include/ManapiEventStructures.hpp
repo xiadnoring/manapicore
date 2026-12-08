@@ -1080,6 +1080,8 @@ namespace manapi::ev {
 
         status (manapi::err_num code, std::string_view msg, int syserr);
 
+        status (manapi::err_num code, std::string_view msg, int syserr, va_list args);
+
         status (manapi::err_num code, std::string msg, int syserr);
 
         status (manapi::err_num code, const char * msg, int syserr);
@@ -1168,7 +1170,8 @@ namespace manapi::ev {
     inline status status_ ## label (int sys_err = (sys_code)) { return manapi::ev::status (manapi::ERR_ ## code, #label, sys_err); } \
     inline status status_ ## label (std::string_view msg, int sys_err = (sys_code)) { return manapi::ev::status (manapi::ERR_ ## code, msg, sys_err); } \
     inline status status_ ## label (std::string &&msg, int sys_err = (sys_code)) { return manapi::ev::status (manapi::ERR_ ## code, std::forward<decltype(msg)> (msg), sys_err); } \
-    inline status status_ ## label (const char * msg, int sys_err = (sys_code)) { return manapi::ev::status (manapi::ERR_ ## code, std::string_view (msg), sys_err); }
+    inline status status_ ## label (const char * msg, int sys_err = (sys_code)) { return manapi::ev::status (manapi::ERR_ ## code, std::string_view (msg), sys_err); } \
+    inline status status_ ## label (std::string_view fmt, int sys_err, ...) { va_list args; va_start(args, sys_err); return manapi::ev::status (manapi::ERR_ ## code, fmt, sys_err, args); va_end(args); }
 
     MANAPI__EV_STATUS_GEN (ok, OK, 0);
     MANAPI__EV_STATUS_GEN (unknown, UNKNOWN, ERR_UNKNOWN);

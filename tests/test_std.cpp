@@ -10,6 +10,17 @@
 #include "./utest.h"
 #include "tools.hpp"
 
+UTEST(std_status, status_1) {
+    auto z = manapi::status_ok ("%s %s %d", "hello", "world", 2026);
+    ASSERT_TRUE(z.msg() == "hello world 2026");
+}
+
+
+UTEST(std_status, ev_status_1) {
+    auto z = manapi::ev::status_ok ("%s %s %d", 0, "hello", "world", 2026);
+    ASSERT_TRUE(z.msg() == "hello world 2026");
+}
+
 UTEST(std_string, str_split_1) {
     std::string c = "hello12world12two1";
     auto z = manapi::string::split (c, "12");
