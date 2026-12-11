@@ -100,15 +100,16 @@ static void timerpool__stop(std::shared_ptr<manapi::timer_pool::data_t> data) MA
     }
     if (!data->importants) {
         if (data->timer) {
+            ::uv_unref ((uv_handle_t *)data->timer.get());
             //::uv_print_all_handles(manapi::async::current()->eventloop()->loop(), stdout);
             //int const res1 = ::uv_loop_alive(manapi::async::current()->eventloop()->loop());
             //manapi_log_trace(manapi::debug::LOG_TRACE_LOW, "timer_pool:uv_loop_alive1 returned %d", res1);
             //assert(!data->timer->stop());
-            ::uv_unref((uv_handle_t *)data->timer.get());
+//            ::uv_unref((uv_handle_t *)data->timer.get());
             int const res = ::uv_loop_alive(manapi::async::eventloop()->loop());
             //::uv_print_all_handles(manapi::async::current()->eventloop()->loop(), stdout);
             //assert(!data->timer->start(0, 1));
-            ::uv_ref ((uv_handle_t *)data->timer.get());
+//            ::uv_ref ((uv_handle_t *)data->timer.get());
             //manapi_log_trace(manapi::debug::LOG_TRACE_LOW, "timer_pool:uv_loop_alive returned %d", res);
             if (!res) {
                 manapi::async::eventloop()->stop_watcher(std::move(data->timer));
@@ -162,7 +163,6 @@ static void timerpool__start(const std::shared_ptr<manapi::timer_pool::data_t> &
     }
 
     if (!data->importants && !active) {
-        //data->events->stop_watcher(std::move(data->timer));
         ::timerpool__stop(data);
     }
 
@@ -174,16 +174,20 @@ static void timerpool__start(const std::shared_ptr<manapi::timer_pool::data_t> &
 
 static manapi::status timerpool__init_timer(const std::shared_ptr<manapi::timer_pool::data_t> &data) MANAPICORE_NOEXCEPT {
     try {
-        if (!data->timer && manapi::context_exists()) {
-            data->timer = manapi::async::eventloop()->create_watcher_timer(
-                    [data](const std::shared_ptr<manapi::ev::timer> &w)
-                            -> void {
-                        ::timerpool__start(data);
-                    }).unwrap();
+        if (manapi::context_exists()) {
+            if (!!data->timer) {
+                ::uv_ref ((uv_handle_t *)data->timer.get());
+            } else {
+                data->timer = manapi::async::eventloop()->create_watcher_timer(
+                        [data](const std::shared_ptr<manapi::ev::timer> &w)
+                                -> void {
+                            ::timerpool__start(data);
+                        }).unwrap();
 
-            if (auto rhs = data->timer->start(0, 1)) {
-                data->timer = nullptr;
-                return manapi::status_unknown("timer::start");
+                if (auto rhs = data->timer->start(0, 1)) {
+                    data->timer = nullptr;
+                    return manapi::status_unknown("timer::start");
+                }
             }
         }
         return manapi::status_ok();
@@ -231,6 +235,10 @@ manapi::status_or<std::shared_ptr<manapi::timer_pool>> manapi::timer_pool::creat
 }
 
 manapi::timer_pool::~timer_pool() {
+    if (!!this->m_data->timer) {
+        manapi_log_warn("invalid operation: removing timer object");
+        this->m_data->timer.reset();
+    }
     this->stop();
 }
 
@@ -426,6 +434,10 @@ void manapi::timer_pool::clear() MANAPICORE_NOEXCEPT {
 
         this->m_data->sorted_tasks.clear();
         this->m_data->importants = 0;
+
+        if (!!this->m_data->timer)
+            ::uv_unref ((uv_handle_t *)this->m_data->timer.get());
+
         ::timerpool__reinit_timer(this->m_data);
     }
 }

@@ -31,11 +31,11 @@ inline manapi::async::shared_ctx init_ctx (int *utest_result, std::size_t timout
     ctx->timerpool()->append_interval_sync(timout_in_ms, manapi::TIMER_DEFAULT,[utest_result, timout_in_ms, flg = bool(false)] (manapi::timer t) mutable -> void {
         manapi_log_error("timeout in %zu ms was reached", timout_in_ms);
         *utest_result = UTEST_TEST_FAILURE;
+        if (manapi::context_exists()) {
+            manapi_log_debug("Active handles:");
+            ::uv_print_all_handles(manapi::async::current()->eventloop()->loop(), stdout);
+        }
         if (flg) {
-            if (manapi::context_exists()) {
-                manapi_log_debug("Active handles:");
-                ::uv_print_all_handles(manapi::async::current()->eventloop()->loop(), stdout);
-            }
             exit(-1);
         }
         flg = true;

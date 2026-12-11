@@ -177,6 +177,8 @@ manapi::status manapi::context::run(std::size_t loops, std::function<void(std::f
                     thr->eventloop()->wait_all(true);
 #endif
 
+                    thr->timerpool()->stop();
+
                     thr->eventloop()->m_etaskpool->stop();
                     thr->eventloop()->m_etaskpool->join();
 
@@ -247,6 +249,8 @@ manapi::status manapi::context::run(std::size_t loops, std::function<void(std::f
 #else
         ctx->m_eventloop->wait_all(true);
 #endif
+
+        ctx->m_timerpool->stop();
 
         ctx->eventloop()->m_etaskpool->stop();
         ctx->eventloop()->m_etaskpool->join();

@@ -531,6 +531,7 @@ static void manapi__event_loop_unregister(std::mutex &stop_mx, std::unordered_ma
     events.erase(reinterpret_cast<std::size_t> (loop));
 }
 
+#if MANAPICORE_CURL_DEPENDENCY
 static void manapi__handle_curl_exec_connections(manapi::ev::internal::curl_watcher_t *w) {
     int running_handles = 0;
     auto mcode = curl_multi_perform(w->curl_multi.get(), &running_handles);
@@ -569,6 +570,7 @@ static void manapi__handle_curl_process_connections(manapi::ev::internal::curl_w
     ::manapi__handle_curl_exec_connections (w);
     ::manapi__handle_curl_check_connections (w);
 }
+#endif
 
 manapi::event_loop::event_loop() {
     this->m_deps = 0;
@@ -724,7 +726,9 @@ manapi::event_loop::~event_loop() {
 
     // !!! MUST BE HERE !!!
     // CALLS A CALLBACK ON DESTROY
+#if MANAPICORE_CURL_DEPENDENCY
     this->m_curl_watcher->curl_multi.reset ();
+#endif
 
     manapi_log_trace2("manapicore", "evloop:delete event_loop %p", this);
 }

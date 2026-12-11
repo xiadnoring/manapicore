@@ -792,7 +792,7 @@ manapi::future<manapi::status_or<uint64_t>> manapi::net::formdata_send::payload_
     co_return s;
 }
 
-manapi::status_or<std::size_t> manapi::net::formdata_send::multipart_size(std::size_t boundary_size) const MANAPICORE_NOEXCEPT {
+manapi::status_or<uint64_t> manapi::net::formdata_send::multipart_size(std::size_t boundary_size) const MANAPICORE_NOEXCEPT {
     try {
         auto s = (boundary_size + (sizeof ("--\r\n") - 1));
         for (const auto &params : this->data) {
