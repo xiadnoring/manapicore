@@ -165,7 +165,7 @@ namespace manapi {
          * @param spaces count of spaces
          * @return stringified JSON
          */
-        static std::string stringify (const json &n, uint32_t spaces = 2);
+        static std::string to_string (const json &n, uint32_t spaces = 2);
 
         /**
          * initialize JSON as a null

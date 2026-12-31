@@ -723,7 +723,7 @@ static manapi::json_error::status json_mask_valid_val (int, const manapi::json &
         if (!p.mean.is_null()) {
             if (z != p.mean)
                 return manapi::json_error::status_invalid_argument("json_mask: value isn't the same",
-                    std::format("value({})", p.mean.as_bigint().stringify()), 0, manapi::json_format_path2(paths));
+                    std::format("value({})", p.mean.as_bigint().to_string()), 0, manapi::json_format_path2(paths));
         }
 
         auto res = json_mask_cmp_value<manapi::bigint> (z.as_bigint(), p, paths, 0);

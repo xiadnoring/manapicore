@@ -539,7 +539,6 @@ set(MANAPICORE_HTTP_FILES
         include/manapicore/encoding/ManapiUnicode.hpp
         include/manapicore/json/ManapiJsonBuilder.hpp
         include/manapicore/rt/ManapiBeforeDelete.hpp
-        include/manapicore/compress/ManapiHPack.hpp
         include/manapicore/io/http/ManapiHttpMime.hpp
         include/manapicore/json/ManapiJson.hpp
         include/manapicore/hash/ManapiHash.hpp
@@ -636,7 +635,6 @@ set(MANAPICORE_HTTP_FILES
         src/ManapiMemoryPool.cpp
         include/manapicore/mem/ManapiSlice.hpp
         src/std/ManapiSlice.cpp
-        src/compress/ManapiHPack.cpp
         src/detail/ManapiJsonMaskUtils.hpp
         src/detail/ManapiDebug.hpp
         include/manapicore/ManapiUtils.hpp

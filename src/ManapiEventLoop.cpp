@@ -1264,7 +1264,7 @@ void manapi::event_loop::stop_watcher(std::shared_ptr<ev::tcp> s) MANAPICORE_NOE
     }
 }
 
-const std::shared_ptr<manapi::task_pool> &manapi::event_loop::taskpool() const MANAPICORE_NOEXCEPT {
+const std::shared_ptr<manapi::task_pool> &manapi::event_loop::task_pool() const MANAPICORE_NOEXCEPT {
     return this->m_data->m_task_pool;
 }
 

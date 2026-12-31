@@ -6,9 +6,9 @@
 #include <manapicore/ManapiInitTools.hpp>
 
 int main () {
-    manapi::init_tools::log_name_enable("manapicore", true);
-    manapi::init_tools::log_name_enable("manapicore::fs", true);
-    manapi::init_tools::log_trace_init (manapi::debug::LOG_TRACE_LOW);
+    manapi::init_tools::enable_log_name("manapicore", true);
+    manapi::init_tools::enable_log_name("manapicore::fs", true);
+    manapi::init_tools::init_log_trace (manapi::debug::LOG_TRACE_LOW);
 
     manapi::runtime::set_fs_threadpool_size(4);
 

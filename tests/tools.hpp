@@ -17,8 +17,8 @@
 #define HTTP2PORT "8887"
 #define MANAPICORE_TESTS_MAIN UTEST_STATE(); \
 int main(int argc, const char *const argv[]) { \
-    try { manapi::init_tools::log_trace_init(manapi::debug::trace_level::LOG_TRACE_LOW); }\
-    catch (...) { manapi::init_tools::log_trace_init(manapi::debug::LOG_TRACE_NONE); }\
+    try { manapi::init_tools::init_log_trace(manapi::debug::trace_level::LOG_TRACE_LOW); }\
+    catch (...) { manapi::init_tools::init_log_trace(manapi::debug::LOG_TRACE_NONE); }\
     manapi::runtime::set_fs_threadpool_size(2); \
     manapi::runtime::block_signals (manapi::runtime::blocked_signals()); \
     return utest_main(argc, argv); \

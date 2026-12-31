@@ -181,11 +181,11 @@ namespace manapi {
 
         MANAPICORE_NODISCARD int cmp (const void *data, std::size_t size) const MANAPICORE_NOEXCEPT;
 
-        void slices_buffs (ev::buff_t *buffs, std::size_t cnt, std::size_t *sz = nullptr) const;
+        void parts (ev::buff_t *buffs, std::size_t cnt, std::size_t *sz = nullptr) const;
 
-        MANAPICORE_NODISCARD std::unique_ptr<ev::buff_t, ev::buffer_deleter> slices_buffs (std::size_t max_cnt, std::size_t *cnt = nullptr, std::size_t *sz = nullptr) const;
+        MANAPICORE_NODISCARD std::unique_ptr<ev::buff_t, ev::buffer_deleter> parts (std::size_t max_cnt, std::size_t *cnt = nullptr, std::size_t *sz = nullptr) const;
 
-        MANAPICORE_NODISCARD uint32_t slices_size () const { return this->m_count; }
+        MANAPICORE_NODISCARD uint32_t parts_count () const { return this->m_count; }
 
         MANAPICORE_NODISCARD std::size_t size () const;
 

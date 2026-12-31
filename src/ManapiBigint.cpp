@@ -145,7 +145,7 @@ void manapi::bigint::parse(long double num) {
     mpf_set_d (this->x->m, static_cast <double> (num));
 }
 
-std::string manapi::bigint::stringify() const {
+std::string manapi::bigint::to_string() const {
     mp_exp_t exponent;
     char buf[4096];
     mpf_get_str (buf, &exponent, 10, sizeof (buf) - 2, this->x->m);
@@ -169,11 +169,11 @@ std::string manapi::bigint::stringify() const {
     return "0";
 }
 
-int64_t manapi::bigint::integerify() const {
+int64_t manapi::bigint::to_int64() const {
     return mpf_get_si(this->x->m);
 }
 
-double manapi::bigint::decimalify() const {
+double manapi::bigint::to_double() const {
     return mpf_get_d(this->x->m);
 }
 
@@ -619,7 +619,7 @@ uint32_t manapi::bigint::precision() const {
 // other
 
 std::ostream &operator<<(std::ostream &os, const manapi::bigint &m) {
-    return os << m.stringify();
+    return os << m.to_string();
 }
 
 std::istream &operator>>(std::istream &is, manapi::bigint &m) {

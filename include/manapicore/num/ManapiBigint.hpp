@@ -65,19 +65,19 @@ namespace manapi {
          * Stringify the bigint and return it
          * @return the stringified bigint
          */
-        MANAPICORE_NODISCARD std::string stringify () const;
+        MANAPICORE_NODISCARD std::string to_string () const;
 
         /**
          * Integerify the bigint and return it with data loss
          * @return the integerified bigint
          */
-        MANAPICORE_NODISCARD int64_t integerify () const;
+        MANAPICORE_NODISCARD int64_t to_int64 () const;
 
         /**
          * Decimalify the bigint and return it with data loss
-         * @return the decimalify bigint
+         * @return the bigint as double
          */
-        MANAPICORE_NODISCARD double decimalify () const;
+        MANAPICORE_NODISCARD double to_double () const;
 
         /**
          * Get a bigint from the source string

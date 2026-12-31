@@ -758,7 +758,7 @@ int manapi::slice_base::cmp(const void *data, std::size_t size) const MANAPICORE
     return -1;
 }
 
-void manapi::slice_base::slices_buffs(ev::buff_t *buffs, std::size_t cnt, std::size_t *sz) const {
+void manapi::slice_base::parts(ev::buff_t *buffs, std::size_t cnt, std::size_t *sz) const {
     auto buffsptr = buffs;
     auto cur = this->m_first;
 
@@ -787,7 +787,7 @@ void manapi::slice_base::slices_buffs(ev::buff_t *buffs, std::size_t cnt, std::s
     }
 }
 
-std::unique_ptr<manapi::ev::buff_t, manapi::ev::buffer_deleter> manapi::slice_base::slices_buffs(std::size_t max_cnt, std::size_t *cnt, std::size_t *sz) const {
+std::unique_ptr<manapi::ev::buff_t, manapi::ev::buffer_deleter> manapi::slice_base::parts(std::size_t max_cnt, std::size_t *cnt, std::size_t *sz) const {
     std::unique_ptr<manapi::ev::buff_t, manapi::ev::buffer_deleter> buffs;
     auto buffs_cnt = std::min<std::size_t>(this->m_count, max_cnt);
     buffs.reset(new ev::buff_t[buffs_cnt]);

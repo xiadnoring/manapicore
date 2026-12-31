@@ -48,11 +48,11 @@ void manapi::init_tools::curl_library_init() {
 #endif
 }
 
-void manapi::init_tools::log_trace_init(manapi::debug::trace_level lvl) {
+void manapi::init_tools::init_log_trace(manapi::debug::trace_level lvl) {
     manapi::debug::set_log_trace_enabled(static_cast<int> (lvl));
 }
 
-void manapi::init_tools::log_name_enable(const char *name, bool enable) {
+void manapi::init_tools::enable_log_name(const char *name, bool enable) {
     manapi::debug::set_log_name_enabled(name, enable);
 }
 

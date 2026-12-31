@@ -35,12 +35,12 @@ namespace manapi::init_tools {
     /**
      * Enable Log Trace
      */
-    void log_trace_init (manapi::debug::trace_level lvl);
+    void init_log_trace (manapi::debug::trace_level lvl);
 
     /**
      * Enable Log
      */
-    void log_name_enable (const char *name, bool enable);
+    void enable_log_name (const char *name, bool enable);
 
     /**
      * Max Coroutines Stack

@@ -28,7 +28,7 @@ manapi::loop_thread::~loop_thread() = default;
 
 manapi::ev::status manapi::loop_thread::start() {
     manapi::ev::status st;
-    this->m_eventloop->taskpool()->start();
+    this->m_eventloop->task_pool()->start();
     if (!(st = this->m_timer_pool->start())) return std::move(st);
     if (!(st = this->m_eventloop->run()) && st.code() != ERR_ABORTED) return std::move(st);
     return ev::status_ok();
@@ -51,7 +51,7 @@ const std::shared_ptr<manapi::timer_pool> & manapi::loop_thread::timer_pool() MA
 }
 
 const manapi::rt::shared_task_pool & manapi::loop_thread::task_pool() MANAPICORE_NOEXCEPT {
-    return this->m_eventloop->taskpool();
+    return this->m_eventloop->task_pool();
 }
 
 const std::shared_ptr<manapi::logger> & manapi::loop_thread::logger() MANAPICORE_NOEXCEPT {

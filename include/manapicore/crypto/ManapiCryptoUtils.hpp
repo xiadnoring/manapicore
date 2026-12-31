@@ -14,16 +14,6 @@
 #include <manapicore/io/ManapiFileStream.hpp>
 
 namespace manapi::crypto {
-#if MANAPICORE_OPENSSL_DEPENDENCY
-    struct evp_cipher_deleter {
-        void operator()(void *ptr);
-    };
-#endif
-#if MANAPICORE_WOLFSSL_DEPENDENCY
-    struct wolfssl_evp_cipher_deleter {
-        void operator()(void *ptr);
-    };
-#endif
     /**
      * Provides cipher algorithms
      */

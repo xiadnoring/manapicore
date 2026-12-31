@@ -294,7 +294,7 @@ UTEST(json_masks, str_condition_mask_with_or) {
 }
 
 UTEST(json_masks, str_condition_mask_with_array) {
-    manapi::init_tools::log_trace_init(manapi::debug::LOG_TRACE_LOW);
+    manapi::init_tools::init_log_trace(manapi::debug::LOG_TRACE_LOW);
     manapi::json_mask mask = {
         {"hello", manapi::json_mask::Array(manapi::json{"{string(>=5 <10)}"}, 1, 3)}
     };

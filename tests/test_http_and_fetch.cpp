@@ -618,8 +618,8 @@ UTEST(http_and_fetch, user_data) {
 UTEST(http_and_fetch, post_proxy) {
     using http = manapi::io::http::server;
 
-//     manapi::init_tools::log_trace_init(manapi::debug::LOG_TRACE_HARD);
-//     manapi::init_tools::log_name_enable("all", true);
+//     manapi::init_tools::init_log_trace(manapi::debug::LOG_TRACE_HARD);
+//     manapi::init_tools::enable_log_name("all", true);
 
     auto ctx = init_ctx(utest_result);
     auto router = init_router({
@@ -675,8 +675,8 @@ UTEST(http_and_fetch, post_proxy) {
 UTEST(http_and_fetch, get_proxy) {
     using http = manapi::io::http::server;
     //
-    // manapi::init_tools::log_trace_init(manapi::debug::LOG_TRACE_HARD);
-    // manapi::init_tools::log_name_enable("all", true);
+    // manapi::init_tools::init_log_trace(manapi::debug::LOG_TRACE_HARD);
+    // manapi::init_tools::enable_log_name("all", true);
 
     auto ctx = init_ctx(utest_result);
     auto router = init_router({

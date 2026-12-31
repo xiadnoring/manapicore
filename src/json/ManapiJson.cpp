@@ -390,7 +390,7 @@ manapi::json::STRING json_as_string_cast(const manapi::json&v) {
     }
 #ifdef MANAPICORE_BIGINT_SUPPORT
     if (type == manapi::json::type_bigint) {
-        return v.as_bigint().stringify();
+        return v.as_bigint().to_string();
     }
 #endif
     if (type == manapi::json::type_decimal) {
@@ -419,7 +419,7 @@ static manapi::json::INTEGER json_as_integer_cast(const manapi::json&v) {
     }
 #ifdef MANAPICORE_BIGINT_SUPPORT
     if (type == manapi::json::type_bigint) {
-        return v.as_bigint().integerify();
+        return v.as_bigint().to_int64();
     }
 #endif
     if (type == manapi::json::type_decimal) {
@@ -454,7 +454,7 @@ static manapi::json::DECIMAL json_as_decimal_cast(const manapi::json&v) {
     }
 #ifdef MANAPICORE_BIGINT_SUPPORT
     if (type == manapi::json::type_bigint) {
-        return v.as_bigint().decimalify();
+        return v.as_bigint().to_double();
     }
 #endif
 
@@ -526,7 +526,7 @@ static manapi::slice json_as_slice_cast(const manapi::json &v) {
     }
 #ifdef MANAPICORE_BIGINT_SUPPORT
     if (type == manapi::json::type_bigint) {
-        return manapi::slice(v.as_bigint().stringify());
+        return manapi::slice(v.as_bigint().to_string());
     }
 #endif
     if (type == manapi::json::type_decimal) {
@@ -942,11 +942,11 @@ static void json_dump_bool (manapi::json_dump_buffer *p, bool data) {
 
 #ifdef MANAPICORE_BIGINT_SUPPORT
 static void json_dump_bigint (manapi::json_dump_buffer *p, const manapi::bigint&data) {
-    auto z = data.stringify();
+    auto z = data.to_string();
     p->push_back(z.data(), z.size());
 }
 static std::size_t json_dump_bigint_calc_size (const manapi::bigint&data) {
-    auto z = data.stringify();
+    auto z = data.to_string();
     return z.size();
 }
 #endif
@@ -1320,11 +1320,11 @@ manapi::json & manapi::json::operator/=(DECIMAL num) {
 #ifdef MANAPICORE_BIGINT_SUPPORT
 manapi::json &manapi::json::operator*=(const BIGINT &num) {
     if (this->is_integer())
-        this->as_integer() *= num.integerify();
+        this->as_integer() *= num.to_int64();
     else if (this->is_bigint())
         this->as_bigint() *= num;
     else if (this->is_decimal())
-        this->as_decimal() *= num.decimalify();
+        this->as_decimal() *= num.to_double();
     else
         THROW_MANAPICORE_JSON_MISSING_FUNCTION;
     return *this;
@@ -1448,7 +1448,7 @@ manapi::status_or<manapi::json> manapi::json::parse(const manapi::slice_view &da
     return rhs.unwrap();
 }
 
-std::string manapi::json::stringify(const json &n, uint32_t spaces) {
+std::string manapi::json::to_string(const json &n, uint32_t spaces) {
     return std::move(n.dump(spaces));
 }
 
@@ -1839,11 +1839,11 @@ manapi::json manapi::json::operator+(const BIGINT &num) const {
     }
     else if (n.is_integer())
     {
-        n.as_integer() += num.integerify();
+        n.as_integer() += num.to_int64();
     }
     else if (n.is_decimal())
     {
-        n.as_decimal() += num.decimalify();
+        n.as_decimal() += num.to_double();
     }
     else {
         THROW_MANAPICORE_JSON_MISSING_FUNCTION;

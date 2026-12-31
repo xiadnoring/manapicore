@@ -99,7 +99,7 @@ skip:
             std::size_t avail_out = avail_out_total;
             auto next_out = reinterpret_cast<uint8_t *>(this->m_data->buffer.data() + this->m_data->cursor);
 
-            if (finish && indx == input.slices_size()) {
+            if (finish && indx == input.parts_count()) {
                 flush = BROTLI_OPERATION_FINISH;
             }
 
@@ -297,7 +297,7 @@ skip:
 
             std::size_t avail_out_total = this->m_data->buffer.size() - this->m_data->cursor;
 
-            if (finish && indx == input.slices_size()) {
+            if (finish && indx == input.parts_count()) {
                 flush = ZSTD_e_end;
             }
 
@@ -493,7 +493,7 @@ skip:
             this->m_data->stream.avail_out = static_cast<uint32_t>(avail_out);
             this->m_data->stream.next_out = reinterpret_cast<Byte *>(this->m_data->buffer.data() + this->m_data->cursor);
 
-            if (finish && indx == input.slices_size()) {
+            if (finish && indx == input.parts_count()) {
                 flush = Z_FINISH;
             }
 
@@ -585,7 +585,7 @@ skip:
             this->m_data->stream.avail_out = static_cast<uint32_t>(avail_out);
             this->m_data->stream.next_out = reinterpret_cast<Byte *>(this->m_data->buffer.data() + this->m_data->cursor);
 
-            if (finish && indx == input.slices_size()) {
+            if (finish && indx == input.parts_count()) {
                 flush = Z_FINISH;
             }
 

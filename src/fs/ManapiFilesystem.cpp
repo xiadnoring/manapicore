@@ -457,7 +457,7 @@ manapi::future<ssize_t> manapi::io::fs::write(ev::file file, slice_view slice, i
     while (true) {
         std::size_t buffs_sz = 0;
         std::size_t buffs_cnt = 0;
-        auto buffs = slice.slices_buffs(128, &buffs_cnt, &buffs_sz);
+        auto buffs = slice.parts(128, &buffs_cnt, &buffs_sz);
         auto z = co_await fs::write (file, buffs.get(), static_cast<uint32_t>(buffs_cnt), offset, cancellation.sub());
         if (z < 0) co_return z;
         total += z;
@@ -480,7 +480,7 @@ manapi::future<ssize_t> manapi::io::fs::read(ev::file file, slice_view slice, in
     while (true) {
         std::size_t buffs_sz = 0;
         std::size_t buffs_cnt = 0;
-        auto buffs = slice.slices_buffs(128, &buffs_cnt, &buffs_sz);
+        auto buffs = slice.parts(128, &buffs_cnt, &buffs_sz);
         auto z = co_await fs::read(file, buffs.get(), static_cast<uint32_t>(buffs_cnt), offset, cancellation.sub());
         if (z < 0) co_return z;
         total += z;

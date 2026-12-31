@@ -327,7 +327,7 @@ UTEST(slice, slice_cmp10) {
     wait_ctx(ctx);
 }
 
-#define SLICE_CHECK(__z_sv) {std::size_t __z_z_cnt = 0; for (auto _ : (__z_sv)) __z_z_cnt++; ASSERT_EQ(__z_z_cnt, (__z_sv).slices_size());} \
+#define SLICE_CHECK(__z_sv) {std::size_t __z_z_cnt = 0; for (auto _ : (__z_sv)) __z_z_cnt++; ASSERT_EQ(__z_z_cnt, (__z_sv).parts_count());} \
     { std::size_t __z_total_size = 0; for (auto __z_b : (__z_sv)) __z_total_size += __z_b.size(); ASSERT_EQ(__z_total_size, (__z_sv).size()); }
 
 UTEST(slice, slice_subslice) {

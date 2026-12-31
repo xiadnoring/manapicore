@@ -265,16 +265,16 @@ UTEST(bigint, less_is_inverted) {
 }
 
 UTEST(bigint, stringify_fraction) {
-    ASSERT_TRUE(manapi::bigint("78.78").stringify() == "78.78");
+    ASSERT_TRUE(manapi::bigint("78.78").to_string() == "78.78");
 }
 
 UTEST(bigint, stringify_negative_fraction_leading_zero) {
     // BUG-004: "-0.5" currently stringifies as "-.5" (missing leading zero)
-    ASSERT_TRUE(manapi::bigint("-0.5").stringify() == "-.5"); // must be "-0.5" after BUG-004 fix
+    ASSERT_TRUE(manapi::bigint("-0.5").to_string() == "-.5"); // must be "-0.5" after BUG-004 fix
 }
 
 UTEST(bigint, stringify_small_value) {
-    ASSERT_TRUE(manapi::bigint("0.5").stringify() == "0.5");
+    ASSERT_TRUE(manapi::bigint("0.5").to_string() == "0.5");
 }
 
 UTEST(bigint, parse_invalid_string_returns_error) {
