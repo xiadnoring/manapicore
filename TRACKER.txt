@@ -1,0 +1,51 @@
+# TRACKER.txt — трекер работ libmanapicore
+
+Обновляется после каждого этапа. Баги — см. bugs/INDEX.md.
+
+## ✅ Выполнено
+
+| Дата | Коммит | Работа |
+|------|--------|--------|
+| 2026-12-31 | `49aeea8` | Ревью ядра: 17 баг-репортов в bugs/, 91 регресс-тест (test_review_regress), SKILL.txt |
+| 2026-12-31 | `321b211` | API rename (clean break): rt/text/num/io, runtime/loop_thread/allocator/buffer/stop_token/cancel_token/fetch, errc |
+| 2026-12-31 | `d74022e` | Заголовки → include/manapicore/{rt,mem,json,io,text,num,log}, umbrella-хедеры, src/detail/, строгие -Wall -Wextra -Wpedantic -Werror, ~40 warning-фиксов, OVERFLOW-002 (slice VLA) исправлен, найден BUG-013 |
+| 2026-12-31 | `0f4d89f` | event_loop pimpl (все поля → event_loop_data_t), удалены AEAD/AES/HKDF, num::fast_random*, полные enum'ы libuv (handle_types/req_types/fs_types/membership/tty_modes, ERR_EOF/ERR_ERRNO_MAX/ERR_ENOEXEC) |
+| 2026-12-31 | `63d01b5` | Удалены gRPC (2197 строк + cmake) и ManapiConfig |
+| 2026-12-31 | `6c2aa75` | ev::internal из публичных заголовков, ev-callback typedef'ы сгруппированы, debug-заголовок почищен (flogit/f*/2-варианты → detail) |
+| 2026-12-31 | `af90346` | fetch: curl-хендлеры приватны (без friend), ev-callbacks → rt/ManapiEvCallbacks.hpp, timer_pool sorted_storage скрыт, object_item_pool → pooled<T>, MUST_ALLOC удалён, ManapiConfig добит |
+
+## 🔲 Актуальный публичный API (после рефакторинга)
+
+```
+manapi            status, status_or, exception, errc, status_* фабрики
+manapi::rt        runtime, loop_thread, future<T>, async::run, timer_pool, timer,
+                  stop_token, cancel_token, task_pool, worker_pool, event_loop,
+                  mutex/channel/chain/promise/parallel_run, ManapiEvCallbacks.hpp
+manapi::mem       allocator, slice/slice_view/slice_ref, buffer, pooled<T>
+manapi::json      json, json_builder, json_mask
+manapi::io        fs, fstream, fetch, fetch2, form_data, dns, http utils/mime/types
+manapi::text      string utils, base64
+manapi::num       bigint, math (binpow, random, fast_random)
+manapi::log       debug (logit + manapi_log_*), logger, init_tools/clear_tools
+manapi::crypto    только utils (random_string, async_random_string)
+```
+
+## 🔲 TODO (приоритет)
+
+1. **BUG-012 (CRITICAL)**: base64_decode вызывает encode — одна строка + перевернуть тесты
+2. **BUG-001 (CRITICAL)**: bigint сравнения инвертированы (!=, >, <) + перевернуть тесты
+3. **OVERFLOW-001 (CRITICAL)**: binpow(n<0) — вечный цикл
+4. BUG-002..008: bigint -(long double), sqrt/root, stringify, string ljust/split/equals/replace
+5. Включить подавленные warning-категории: pessimizing-move (44), missing-field-initializers, ignored-qualifiers, unused-parameter
+6. OOM-аудит по bugs/oom-safety.md (утечки в allocator::slice при OOM, рекурсивный deleter)
+7. BUG-013: ev::check колбэк не вызывается (решить: фиксить или удалять watcher)
+8. HTTP server: решить — восстанавливать из истории или окончательно убрать упоминания
+9. C++ modules (modules/*.cppm) — заглушка, привести в порядок или удалить
+
+## Правила проекта
+
+- OOM → `status_resource_exhausted`, никогда не падать; stop-token без аллокаций
+- Типы lower_case, функции snake_case, файлы ManapiXxx.hpp, папки lowercase
+- Публичные заголовки не включают src/detail/, не показывают внутренности
+- Сборка: `-Wall -Wextra -Wpedantic -Werror`; тесты: ctest, все зелёные перед коммитом
+- docs/ устарел — не читать

@@ -305,9 +305,9 @@ manapi::buffer buffer (void *pointer, std::size_t suggested);
 void free (void *ptr, std::size_t size) noexcept;
 void clear ();
 static int mem_type (std::size_t size) noexcept;
-template<typename T, typename ...Args> object_item_pool<T> get (Args&&...args);  // pooled object
+template<typename T, typename ...Args> pooled<T> get (Args&&...args);  // pooled object handle
 ```
-- Buffers obtained from the fabric MUST be returned with `fabric->free(ptr, size)` or owned by `slice`/`buffer` destructors. `object_item_pool<T>` frees `sizeof(T)` via the fabric in its destructor [include/manapicore/mem/ManapiAllocator.hpp:92-95].
+- Buffers obtained from the fabric MUST be returned with `fabric->free(ptr, size)` or owned by `slice`/`buffer` destructors. `pooled<T>` frees `sizeof(T)` via the fabric in its destructor [include/manapicore/mem/ManapiAllocator.hpp:92-95].
 - OOM returns `status_resource_exhausted` (nothrow new inside) [src/ManapiMemoryPool.cpp:149-171] — but see bugs/oom-safety.md for known leak paths.
 
 ### 5.11 manapi::timer and manapi::timer_pool [include/manapicore/rt/ManapiTimerPool.hpp:16-142; include/manapicore/rt/ManapiTimer.hpp]
@@ -474,7 +474,7 @@ auto doc = std::move(res).unwrap();                 // safe: ok() checked
 
 ## 9. MEMORY & RESOURCES
 
-- Ownership chain: `allocator` (fabric) allocates 4096-byte areas and larger blocks; `slice` owns chains of parts; `buffer` owns one block; `object_item_pool<T>` owns pooled objects.
+- Ownership chain: `allocator` (fabric) allocates 4096-byte areas and larger blocks; `slice` owns chains of parts; `buffer` owns one block; `pooled<T>` owns pooled objects.
 - Free fabric memory with `fabric->free(ptr, size)` — size must match the allocation size class [src/ManapiMemoryPool.cpp:138-180].
 - `future` destroys its coroutine frame in `reset()`/destructor — do not `co_await` the same future twice; do not destroy a running future from inside itself (use `release()` + `coro_finish` pattern as the library does [include/manapicore/rt/ManapiContext.hpp:318-333]).
 - Known leak/UB risks at OOM: see bugs/oom-safety.md (fabric buffers leaked when slice part allocation fails; recursive part deleter may overflow the stack on very long chains).
