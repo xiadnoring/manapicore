@@ -11,6 +11,26 @@
 #include "./utest.h"
 #include "./tools.hpp"
 
+#if defined(MANAPICORE_FETCH_SUPPORT)
+
+UTEST(http, fetch_web) {
+    auto ctx = init_ctx(utest_result);
+
+    manapi::async::run ([&] () -> manapi::future<> {
+
+        auto response = manapi::unwrap( co_await manapi::net::fetch2::fetch ( "https://example.com" ));
+        auto result = manapi::unwrap( co_await response->text() ).substr(0, sizeof ("<!doctype html>") - 1) == "<!doctype html>";
+#define return co_return
+        ASSERT_TRUE_MSG ( !!result, "response text is invalid" );
+#undef return
+
+        co_await ctx->stop();
+    });
+
+    wait_ctx(ctx);
+}
+
+#endif
 #if defined(MANAPICORE_FETCH_SUPPORT) && false
 UTEST(http, http_router_exists) {
     using http = manapi::net::http::server;

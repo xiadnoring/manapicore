@@ -565,11 +565,6 @@ static void manapi__handle_curl_check_connections(manapi::ev::internal::curl_wat
         }
     }
 }
-
-static void manapi__handle_curl_process_connections(manapi::ev::internal::curl_watcher_t *w) {
-    ::manapi__handle_curl_exec_connections (w);
-    ::manapi__handle_curl_check_connections (w);
-}
 #endif
 
 manapi::event_loop::event_loop() {
@@ -641,6 +636,8 @@ manapi::ev::status_or<std::shared_ptr<manapi::event_loop>> manapi::event_loop::c
             -> void { ev->m_callback_watcher->adding_async->send(); };
 
 #if MANAPICORE_CURL_DEPENDENCY
+
+
         ev->m_curl_watcher->curl_multi.reset(curl_multi_init());
 
         if (!ev->m_curl_watcher->curl_multi) {
@@ -652,9 +649,15 @@ manapi::ev::status_or<std::shared_ptr<manapi::event_loop>> manapi::event_loop::c
         curl_multi_setopt(ev->m_curl_watcher->curl_multi.get(), CURLMOPT_SOCKETFUNCTION, event_loop::handle_curl_socket);
         curl_multi_setopt(ev->m_curl_watcher->curl_multi.get(), CURLMOPT_SOCKETDATA, ev.get());
 
-        /* curl fetch timeout */
-        ev->m_curl_watcher->timeout_watcher = tmpool->append_interval_sync(200, [ev = ev.get()] (manapi::timer t)
-            -> void { ::manapi__handle_curl_process_connections(ev->m_curl_watcher.get()); }).unwrap();
+        curl_multi_setopt(ev->m_curl_watcher->curl_multi.get(), CURLMOPT_TIMERFUNCTION, event_loop::timeout_curl_socket);
+        curl_multi_setopt(ev->m_curl_watcher->curl_multi.get(), CURLMOPT_TIMERDATA, ev.get());
+
+        ev->m_curl_watcher->timeout_watcher = tmpool->append_timer_sync(0, [ev = ev.get()](manapi::timer t) {
+            int running_handles = 0;
+            curl_multi_socket_action(ev->m_curl_watcher->curl_multi.get(), CURL_SOCKET_TIMEOUT, 0, &running_handles);
+            ::manapi__handle_curl_check_connections(ev->m_curl_watcher.get());
+        }).unwrap();
+
 #endif
 
         int rhs;
@@ -1176,7 +1179,7 @@ manapi::socket_t manapi::event_loop::handle_curl_open_socket(void *cbp, int sock
     return fd;
 }
 
-int manapi::event_loop::handle_curl_socket(void *curl, manapi::socket_t fd, int revents, void *userp, void *) {
+int manapi::event_loop::handle_curl_socket(void *curl, manapi::socket_t fd, int revents, void *userp, void *) MANAPICORE_NOEXCEPT {
     try {
         auto data = static_cast<event_loop *> (userp);
 
@@ -1272,8 +1275,6 @@ manapi::status manapi::event_loop::watch_curl(void * shared_curl, std::move_only
         return status_invalid_argument ("watch_curl:curl_easy_setopt failed");
 
     try {
-        this->m_etaskpool->append_task([this] ()
-            -> void { ::manapi__handle_curl_process_connections(this->m_curl_watcher.get()); });
 
         ev::internal::curl_res_value_t curl_res_value{};
         curl_res_value.self = curl;
@@ -1327,14 +1328,6 @@ manapi::status manapi::event_loop::unwatch_curl(void * shared_curl) MANAPICORE_N
         manapi_log_error("%s: %s failed due to %s", "curl", "mapped.finish", e.what());
     }
 
-    try {
-        this->m_etaskpool->append_task([this]()
-            -> void { ::manapi__handle_curl_process_connections(this->m_curl_watcher.get()); });
-    }
-    catch (std::exception const &e) {
-        manapi_log_error(e.what());
-    }
-
     return manapi::status_ok();
 }
 
@@ -1342,8 +1335,7 @@ manapi::status manapi::event_loop::pause_watch_curl(void * shared_curl) MANAPICO
     try {
         auto &curl = *static_cast<std::shared_ptr<CURL> *> (shared_curl);
         /* pause */
-        this->m_etaskpool->append_task([this]()
-            -> void { ::manapi__handle_curl_process_connections(this->m_curl_watcher.get()); });
+
         const auto rhs = curl_easy_pause(curl.get(), CURLPAUSE_ALL);
         if (CURLE_OK != rhs) {
             manapi_log_trace(manapi::debug::LOG_TRACE_MEDIUM, "curl_easy_pause() using %p returned %d",
@@ -1360,8 +1352,7 @@ manapi::status manapi::event_loop::pause_watch_curl(void * shared_curl) MANAPICO
 manapi::status manapi::event_loop::unpause_watch_curl(void *shared_curl) MANAPICORE_NOEXCEPT {
     try {
         auto &curl = *static_cast<std::shared_ptr<CURL> *> (shared_curl);
-        this->m_etaskpool->append_task([this]()
-            -> void { ::manapi__handle_curl_process_connections(this->m_curl_watcher.get()); });
+
         /* unpause */
         const auto rhs = curl_easy_pause(curl.get(), CURLPAUSE_CONT);
 
@@ -2094,4 +2085,20 @@ manapi::future<manapi::ev::status> manapi::event_loop::wait_async_task ( std::mo
 
 bool manapi::event_loop::is_worker() const MANAPICORE_NOEXCEPT {
     return this->m_flags & EVENT_LOOP_FLAG_WORKER_THREAD;
+}
+
+int manapi::event_loop::timeout_curl_socket(void *multi, long timeout_ms, void *userp) MANAPICORE_NOEXCEPT {
+    auto data = static_cast<event_loop *> (userp);
+
+    if (timeout_ms < 0) {
+        return 0;
+    }
+
+    auto res = data->m_curl_watcher->timeout_watcher.again( static_cast<std::size_t>(timeout_ms) );
+    if (!res.ok()) {
+        manapi_log_error(res.msg().data());
+        return 1;
+    }
+
+    return 0;
 }

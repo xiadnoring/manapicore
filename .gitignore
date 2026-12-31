@@ -33,3 +33,4 @@ handlers.cpp
 handlers.hpp
 cmake-build-x64-min
 cmake-build-x86
+cmake-build-aarch64

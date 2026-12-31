@@ -346,7 +346,9 @@ namespace manapi {
 
         static socket_t handle_curl_open_socket (void *cbp, int socktype, void *addr);
 
-        static int handle_curl_socket (void *curl, socket_t fd, int revents, void *userp, void *);
+        static int handle_curl_socket (void *curl, socket_t fd, int revents, void *userp, void *) MANAPICORE_NOEXCEPT;
+
+        static int timeout_curl_socket (void *multi, long timeout_ms, void *userp) MANAPICORE_NOEXCEPT;
 
         static int handle_curl_close_socket (void *cbp, socket_t socket);
 #endif

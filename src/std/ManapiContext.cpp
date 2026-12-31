@@ -96,7 +96,7 @@ manapi::status_or<manapi::async::shared_ctx> manapi::context::create(std::size_t
     }
 }
 
-manapi::status manapi::context::run(std::size_t loops, std::function<void(std::function<void()> bind)> callback) MANAPICORE_NOEXCEPT {
+manapi::status manapi::context::run(std::size_t loops, std::function<void(std::function<void()> bind)> callback, int pflags) MANAPICORE_NOEXCEPT {
     auto ctx = this->shared_from_this();
     if (!ctx) return manapi::status_not_found("context:not found");
 
@@ -214,7 +214,8 @@ manapi::status manapi::context::run(std::size_t loops, std::function<void(std::f
             w_waits->unref();
         }
 
-        ctx->m_eventloop->setup_handle_interrupt();
+        if (!pflags)
+            ctx->m_eventloop->setup_handle_interrupt();
 
         try {
             callback(std::move(bind_cb));

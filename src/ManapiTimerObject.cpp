@@ -230,10 +230,11 @@ void manapi::timer::callback_sync(sync_cb_t cb) MANAPICORE_NOEXCEPT {
 }
 
 manapi::status manapi::timer::again(std::size_t ms) MANAPICORE_NOEXCEPT {
-    this->m_data->flags |= TIMER_TASK_ENABLED;
 
     if (this->m_data->flags & TIMER_TASK_ACTIVE)
         manapi::async::current()->timerpool()->remove_timer(this->m_data);
+
+    this->m_data->flags |= TIMER_TASK_ENABLED;
 
     this->m_data->delay = std::chrono::milliseconds{ms};
     this->m_data->point = std::chrono::steady_clock::now() + this->m_data->delay;

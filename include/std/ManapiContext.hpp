@@ -247,7 +247,7 @@ namespace manapi {
          * @param loops the count of copies of the context
          * @param callback the callback
          */
-        manapi::status run (std::size_t loops, std::function<void(std::function<void()> bind)> callback) MANAPICORE_NOEXCEPT;
+        manapi::status run (std::size_t loops, std::function<void(std::function<void()> bind)> callback, int pflags = 0) MANAPICORE_NOEXCEPT;
 
         /**
          * run the callback in the context

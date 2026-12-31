@@ -203,13 +203,10 @@ else ()
         find_package(PostgreSQL)
     endif()
 
-    if (MANAPICORE_DEPENDENCY_FETCH)
-        pkg_check_modules(LIBUV REQUIRED IMPORTED_TARGET libuv)
-    else ()
-        pkg_check_modules(LIBUV IMPORTED_TARGET libuv)
-    endif ()
+    include(./cmake/FindLibuv.cmake)
+
     # set (LIBUV_FOUND OFF)
-    if (NOT LIBUV_FOUND)
+    if (NOT LIBUV_FOUND OR MANAPICORE_LIBUV_DEPENDENCY_FETCH_ONLY)
         if (MANAPICORE_DEPENDENCY_FETCH)
             set(MANAPICORE_LIBUV_INSTALL_DIR ${MANAPICORE_DEPS_PREFIX}/${CMAKE_INSTALL_LIBDIR}/libuv)
             if (MANAPICORE_DEPENDENCY_FETCH_SHARED)
@@ -238,6 +235,8 @@ else ()
                     BUILD_BYPRODUCTS "${LIBUV_LIBRARIES}"
             )
             set(MANAPICORE_LIBUV_DEPENDENCY_FETCH ON)
+        else()
+            message(FATAL "libuv not found")
         endif ()
     endif ()
 
@@ -255,7 +254,8 @@ else ()
         pkg_check_modules(GMP gmp)
         # set(GMP_FOUND OFF)
 
-        if (NOT GMP_FOUND)
+        set(MANAPICORE_GMP_DEPENDENCY_FETCH OFF)
+        if (NOT GMP_FOUND OR MANAPICORE_GMP_DEPENDENCY_FETCH_ONLY)
             if (MANAPICORE_DEPENDENCY_FETCH)
                 set(MANAPICORE_GMP_INSTALL_DIR ${MANAPICORE_DEPS_PREFIX}/${CMAKE_INSTALL_LIBDIR}/gmp)
                 if (MANAPICORE_DEPENDENCY_FETCH_SHARED)
@@ -267,7 +267,7 @@ else ()
                 if (MANAPICORE_DEPENDENCY_FETCH_OUTPUT)
                     set(GMP_LIBRARIES "${MANAPICORE_DEPENDENCY_FETCH_OUTPUT}/gmp/${MANAPICORE_GMP_LIBNAME}")
                 else ()
-                    set(GMP_LIBRARIES "${MANAPICORE_GMP_INSTALL_DIR}/${CMAKE_INSTALL_LIBDIR}/${MANAPICORE_GMP_LIBNAME}")
+                    set(GMP_LIBRARIES "${MANAPICORE_GMP_INSTALL_DIR}/lib/${MANAPICORE_GMP_LIBNAME}")
                 endif ()
 
                 set(GMP_INCLUDE_DIRS $<BUILD_INTERFACE:${MANAPICORE_GMP_INSTALL_DIR}/include>)
@@ -293,7 +293,6 @@ else ()
                 )
                 set(MANAPICORE_GMP_DEPENDENCY_FETCH ON)
             else ()
-                set(MANAPICORE_GMP_DEPENDENCY_FETCH OFF)
                 set(MANAPICORE_GMP_DEPENDENCY OFF)
             endif ()
         endif ()
@@ -302,7 +301,8 @@ else ()
     if (MANAPICORE_ZLIB_DEPENDENCY)
         pkg_check_modules(ZLIB zlib)
         #set(ZLIB_FOUND OFF)
-        if (NOT ZLIB_FOUND)
+        set(MANAPICORE_ZLIB_DEPENDENCY_FETCH OFF)
+        if (NOT ZLIB_FOUND OR MANAPICORE_ZLIB_DEPENDENCY_FETCH_ONLY)
             if (MANAPICORE_DEPENDENCY_FETCH)
                 set(MANAPICORE_ZLIB_INSTALL_DIR ${MANAPICORE_DEPS_PREFIX}/${CMAKE_INSTALL_LIBDIR}/zlib)
                 if (MANAPICORE_DEPENDENCY_FETCH_SHARED)
@@ -337,7 +337,6 @@ else ()
                 )
                 set(MANAPICORE_ZLIB_DEPENDENCY_FETCH ON)
             else ()
-                set(MANAPICORE_ZLIB_DEPENDENCY_FETCH OFF)
                 set(MANAPICORE_ZLIB_DEPENDENCY OFF)
             endif ()
         endif ()
@@ -349,7 +348,8 @@ else ()
         else ()
             pkg_check_modules(OPENSSL openssl)
         endif ()
-        if (NOT OPENSSL_FOUND)
+        set(MANAPICORE_OPENSSL_DEPENDENCY_FETCH OFF)
+        if (NOT OPENSSL_FOUND OR MANAPICORE_OPENSSL_DEPENDENCY_FETCH_ONLY)
             if (MANAPICORE_DEPENDENCY_FETCH)
                 set(MANAPICORE_OPENSSL_INSTALL_DIR ${MANAPICORE_DEPS_PREFIX}/${CMAKE_INSTALL_LIBDIR}/openssl)
 
@@ -389,60 +389,60 @@ else ()
 
                 set(MANAPICORE_OPENSSL_DEPENDENCY_FETCH ON)
             else ()
-                set(MANAPICORE_OPENSSL_DEPENDENCY_FETCH OFF)
                 set(MANAPICORE_OPENSSL_DEPENDENCY OFF)
-            endif ()
-        endif ()
-    endif ()
-
-    if (MANAPICORE_CURL_DEPENDENCY)
-        if (MANAPICORE_CURL_SYSTEM_DISABLE)
-            set(CURL_FOUND OFF)
-        else ()
-            pkg_check_modules(CURL libcurl)
-        endif ()
-        # set(CURL_FOUND OFF)
-        if (NOT CURL_FOUND)
-            if (MANAPICORE_DEPENDENCY_FETCH)
-                set(MANAPICORE_CURL_INSTALL_DIR ${MANAPICORE_DEPS_PREFIX}/${CMAKE_INSTALL_LIBDIR}/curl)
-
-                if (MANAPICORE_DEPENDENCY_FETCH_SHARED)
-                    set(MANAPICORE_CURL_LIBNAME "${CMAKE_SHARED_LIBRARY_PREFIX}curl${CMAKE_SHARED_LIBRARY_SUFFIX}")
-                else ()
-                    set(MANAPICORE_CURL_LIBNAME "${CMAKE_STATIC_LIBRARY_PREFIX}curl${CMAKE_STATIC_LIBRARY_SUFFIX}")
-                endif ()
-
-                if (MANAPICORE_DEPENDENCY_FETCH_OUTPUT)
-                    set(CURL_LIBRARIES "${MANAPICORE_DEPENDENCY_FETCH_OUTPUT}/curl/${MANAPICORE_CURL_LIBNAME}")
-                else ()
-                    set(CURL_LIBRARIES "${MANAPICORE_CURL_INSTALL_DIR}/${CMAKE_INSTALL_LIBDIR}/${MANAPICORE_CURL_LIBNAME}")
-                endif ()
-
-                set(CURL_INCLUDE_DIRS $<BUILD_INTERFACE:${MANAPICORE_CURL_INSTALL_DIR}/include>)
-
-                ExternalProject_Add(
-                        curl
-                        PREFIX "${MANAPICORE_DEPS_PREFIX}"
-                        DOWNLOAD_NAME curl.tar.gz
-                        GIT_REPOSITORY https://github.com/curl/curl
-                        GIT_TAG curl-8_15_0
-                        CMAKE_ARGS
-                        -DCMAKE_INSTALL_PREFIX:PATH=${MANAPICORE_CURL_INSTALL_DIR}
-                        -DBUILD_SHARED_LIBS=${MANAPICORE_DEPENDENCY_FETCH_SHARED}
-                        BUILD_BYPRODUCTS "${CURL_LIBRARIES}"
-                )
-                set(MANAPICORE_CURL_DEPENDENCY_FETCH ON)
-            else ()
-                set(MANAPICORE_CURL_DEPENDENCY_FETCH OFF)
-                set(MANAPICORE_CURL_DEPENDENCY OFF)
             endif ()
         endif ()
     endif ()
 
     if (MANAPICORE_WOLFSSL_DEPENDENCY)
         pkg_check_modules(WOLFSSL wolfssl)
-        if (NOT WOLFSSL_FOUND)
-            set(MANAPICORE_WOLFSSL_DEPENDENCY OFF)
+
+        set(MANAPICORE_WOLFSSL_DEPENDENCY_FETCH OFF)
+        if (NOT WOLFSSL_FOUND OR MANAPICORE_WOLFSSL_DEPENDENCY_FETCH_ONLY)
+            if (MANAPICORE_DEPENDENCY_FETCH)
+                set(MANAPICORE_WOLFSSL_INSTALL_DIR ${MANAPICORE_DEPS_PREFIX}/${CMAKE_INSTALL_LIBDIR}/wolfssl)
+
+                if (MANAPICORE_DEPENDENCY_FETCH_SHARED)
+                    set(MANAPICORE_WOLFSSL_LIBNAME "${CMAKE_SHARED_LIBRARY_PREFIX}wolfssl${CMAKE_SHARED_LIBRARY_SUFFIX}")
+                else ()
+                    set(MANAPICORE_WOLFSSL_LIBNAME "${CMAKE_STATIC_LIBRARY_PREFIX}wolfssl${CMAKE_STATIC_LIBRARY_SUFFIX}")
+                endif ()
+
+                if (MANAPICORE_DEPENDENCY_FETCH_OUTPUT)
+                    set(WOLFSSL_LIBRARIES "${MANAPICORE_DEPENDENCY_FETCH_OUTPUT}/wolfssl/${MANAPICORE_WOLFSSL_LIBNAME}")
+                else ()
+                    set(WOLFSSL_LIBRARIES "${MANAPICORE_WOLFSSL_INSTALL_DIR}/${CMAKE_INSTALL_LIBDIR}/${MANAPICORE_WOLFSSL_LIBNAME}")
+                endif ()
+
+                set(WOLFSSL_INCLUDE_DIRS $<BUILD_INTERFACE:${MANAPICORE_WOLFSSL_INSTALL_DIR}/include>)
+                set(WOLFSSL_FOUND ON)
+
+                ExternalProject_Add(
+                        wolfssl
+                        PREFIX "${MANAPICORE_DEPS_PREFIX}"
+                        DOWNLOAD_NAME wolfssl.tar.gz
+                        URL https://github.com
+                        URL_HASH SHA256=79d8cb36d9a55967b16f740f1cdeb7ea1e74d4349c123d161a1a190001d5eaed
+                        USES_TERMINAL_DOWNLOAD TRUE
+                        CMAKE_ARGS
+                        -DBUILD_SHARED_LIBS=${MANAPICORE_DEPENDENCY_FETCH_SHARED}
+                        -DCMAKE_INSTALL_PREFIX:PATH=${MANAPICORE_WOLFSSL_INSTALL_DIR}
+                        -DCMAKE_INSTALL_LIBDIR=${CMAKE_INSTALL_LIBDIR}
+                        -DBUILD_SHARED_LIBS=${MANAPICORE_DEPENDENCY_FETCH_SHARED}
+
+                        -DWOLFSSL_CURL=ON
+                        -DWOLFSSL_TLS13=ON
+                        -DWOLFSSL_ALPN=ON
+
+                        -DWOLFSSL_EXAMPLES=OFF
+                        -DWOLFSSL_CRYPT_TESTS=OFF
+                        BUILD_BYPRODUCTS "${WOLFSSL_LIBRARIES}"
+                )
+
+                set(MANAPICORE_WOLFSSL_DEPENDENCY_FETCH ON)
+            else ()
+                set(MANAPICORE_WOLFSSL_DEPENDENCY OFF)
+            endif ()
         endif ()
     endif ()
 
@@ -515,7 +515,8 @@ else ()
             include(./cmake/FindLibNgHttp2.cmake)
         endif ()
         # set(LIBNGHTTP2_FOUND OFF)
-        if (NOT LIBNGHTTP2_FOUND)
+        set(MANAPICORE_NGHTTP2_DEPENDENCY_FETCH OFF)
+        if (NOT LIBNGHTTP2_FOUND OR MANAPICORE_NGHTTP2_DEPENDENCY_FETCH_ONLY)
             if (MANAPICORE_DEPENDENCY_FETCH)
                 if (MANAPICORE_DEPENDENCY_FETCH_SHARED)
                     set(MANAPICORE_LIBNGHTTP2_LIBNAME "${CMAKE_SHARED_LIBRARY_PREFIX}nghttp2${CMAKE_SHARED_LIBRARY_SUFFIX}")
@@ -532,6 +533,7 @@ else ()
                 endif ()
 
                 set(LIBNGHTTP2_INCLUDE_DIRS $<BUILD_INTERFACE:${MANAPICORE_LIBNGHTTP2_INSTALL_DIR}/include>)
+                set(LIBNGHTTP2_FOUND ON)
 
                 ExternalProject_Add(
                         libnghttp2
@@ -541,11 +543,15 @@ else ()
                         CMAKE_ARGS
                         -DCMAKE_INSTALL_PREFIX:PATH=${MANAPICORE_LIBNGHTTP2_INSTALL_DIR}
                         -DBUILD_SHARED_LIBS=${MANAPICORE_DEPENDENCY_FETCH_SHARED}
+                        -DBUILD_STATIC_LIBS=$<NOT:$<BOOL:${MANAPICORE_DEPENDENCY_FETCH_SHARED}>>
+                        -DENABLE_APP=OFF
+                        -DENABLE_EXAMPLES=OFF
+                        -DENABLE_HPACK_TOOLS=OFF
+                        -DBUILD_TESTING=OFF
                         BUILD_BYPRODUCTS "${LIBNGHTTP2_LIBRARIES}"
                 )
                 set(MANAPICORE_NGHTTP2_DEPENDENCY_FETCH ON)
             else ()
-                set(MANAPICORE_NGHTTP2_DEPENDENCY_FETCH OFF)
                 set(MANAPICORE_NGHTTP2_DEPENDENCY OFF)
             endif ()
         endif ()
@@ -559,7 +565,8 @@ else ()
             include(./cmake/FindLibNgHttp3.cmake)
         endif ()
         # set(LIBNGHTTP3_FOUND OFF)
-        if (NOT LIBNGHTTP3_FOUND)
+        set(MANAPICORE_NGHTTP3_DEPENDENCY_FETCH OFF)
+        if (NOT LIBNGHTTP3_FOUND OR MANAPICORE_NGHTTP3_DEPENDENCY_FETCH_ONLY)
             if (MANAPICORE_DEPENDENCY_FETCH)
                 if (MANAPICORE_DEPENDENCY_FETCH_SHARED)
                     set(MANAPICORE_LIBNGHTTP3_LIBNAME "${CMAKE_SHARED_LIBRARY_PREFIX}nghttp3${CMAKE_SHARED_LIBRARY_SUFFIX}")
@@ -590,8 +597,157 @@ else ()
                 )
                 set(MANAPICORE_NGHTTP3_DEPENDENCY_FETCH ON)
             else ()
-                set(MANAPICORE_NGHTTP3_DEPENDENCY_FETCH OFF)
                 set(MANAPICORE_NGHTTP3_DEPENDENCY OFF)
+            endif ()
+        endif ()
+    endif ()
+
+    if (MANAPICORE_CURL_DEPENDENCY)
+        if (MANAPICORE_CURL_SYSTEM_DISABLE)
+            set(CURL_FOUND OFF)
+        else ()
+            pkg_check_modules(CURL libcurl)
+        endif ()
+        set(MANAPICORE_CURL_DEPENDENCY_FETCH OFF)
+        # set(CURL_FOUND OFF)
+        if (NOT CURL_FOUND OR MANAPICORE_CURL_DEPENDENCY_FETCH_ONLY)
+            if (MANAPICORE_DEPENDENCY_FETCH)
+                set(MANAPICORE_CURL_INSTALL_DIR ${MANAPICORE_DEPS_PREFIX}/${CMAKE_INSTALL_LIBDIR}/curl)
+
+                if (MANAPICORE_DEPENDENCY_FETCH_SHARED)
+                    set(MANAPICORE_CURL_LIBNAME "${CMAKE_SHARED_LIBRARY_PREFIX}curl${CMAKE_SHARED_LIBRARY_SUFFIX}")
+                else ()
+                    set(MANAPICORE_CURL_LIBNAME "${CMAKE_STATIC_LIBRARY_PREFIX}curl${CMAKE_STATIC_LIBRARY_SUFFIX}")
+                endif ()
+
+                if (MANAPICORE_DEPENDENCY_FETCH_OUTPUT)
+                    set(CURL_LIBRARIES "${MANAPICORE_DEPENDENCY_FETCH_OUTPUT}/curl/${MANAPICORE_CURL_LIBNAME}")
+                else ()
+                    set(CURL_LIBRARIES "${MANAPICORE_CURL_INSTALL_DIR}/${CMAKE_INSTALL_LIBDIR}/${MANAPICORE_CURL_LIBNAME}")
+                endif ()
+
+                set(CURL_INCLUDE_DIRS $<BUILD_INTERFACE:${MANAPICORE_CURL_INSTALL_DIR}/include>)
+
+                set(CURL_EXTRA_CMAKE_ARGS)
+
+                if ("minimum" IN_LIST MANAPICORE_CURL_DEPENDENCY_FETCH_BUILD)
+                    list(APPEND CURL_EXTRA_CMAKE_ARGS
+                            -DBUILD_CURL_EXE=OFF
+                            -DBUILD_TESTING=OFF
+                            -DBUILD_LIBCURL_DOCS=OFF
+                            -DBUILD_MISC_DOCS=OFF
+                            -DENABLE_CURL_MANUAL=OFF
+
+                            # Только HTTP и HTTPS (отключает FTP, SFTP, SMTP, POP3, IMAP, TELNET, TFTP, GOPHER, RTSP, MQTT, DICT, SMB, FILE)
+                            -DHTTP_ONLY=ON
+                            -DCURL_DISABLE_LDAP=ON
+                            -DCURL_DISABLE_LDAPS=ON
+                            -DCURL_DISABLE_WEBSOCKETS=ON
+
+                            # Отключаем все сжатия
+                            -DCURL_BROTLI=OFF
+                            -DCURL_ZSTD=OFF
+                            -DCURL_ZLIB=OFF
+
+                            # Отключаем IDN, PSL и прочие сетевые/парсинговые библиотеки
+                            -DCURL_USE_LIBPSL=OFF
+                            -DUSE_LIBIDN2=OFF
+                            -DUSE_APPLE_IDN=OFF
+                            -DUSE_WIN32_IDN=OFF
+                            -DCURL_USE_LIBSSH2=OFF
+                            -DCURL_USE_LIBSSH=OFF
+                            -DUSE_LIBRTMP=OFF
+                            -DUSE_LIBUV=OFF
+                            -DENABLE_ARES=OFF
+
+                            # Отключаем системную аутентификацию и прокси-библиотеки (Kerberos, GSSAPI, NTLM, SASL)
+                            -DCURL_USE_GSASL=OFF
+                            -DCURL_USE_GSSAPI=OFF
+                            -DCURL_DISABLE_NTLM=ON
+                            -DCURL_DISABLE_NEGOTIATE_AUTH=ON
+                            -DCURL_DISABLE_KERBEROS_AUTH=ON
+                            -DCURL_DISABLE_AWS=ON
+
+                            # Отключаем HTTP/2 и HTTP/3 (затем включаются вашими флагами ниже)
+                            -DUSE_NGHTTP2=OFF
+                            -DUSE_NGHTTP3=OFF
+                            -DUSE_NGTCP2=OFF
+                            -DUSE_QUICHE=OFF
+                            -DUSE_MSH3=OFF
+
+                            # Отключаем все TLS-бэкенды (затем нужный включается вашими флагами ниже)
+                            -DCURL_USE_OPENSSL=OFF
+                            -DCURL_USE_WOLFSSL=OFF
+                            -DCURL_USE_MBEDTLS=OFF
+                            -DCURL_USE_GNUTLS=OFF
+                            -DCURL_USE_RUSTLS=OFF
+                            -DCURL_USE_BEARSSL=OFF
+                            -DCURL_USE_SECTRANSP=OFF
+                            -DCURL_USE_SCHANNEL=OFF
+
+                    )
+                endif()
+
+                set(CURL_EXTRA_DEPS_NGHTTP2 OFF)
+                set(CURL_EXTRA_DEPS_WOLFSSL OFF)
+
+                if ("nghttp2" IN_LIST MANAPICORE_CURL_DEPENDENCY_FETCH_BUILD)
+                    list(APPEND CURL_EXTRA_CMAKE_ARGS -DUSE_NGHTTP2=ON)
+
+                    if (LIBNGHTTP2_FOUND)
+                        if (MANAPICORE_NGHTTP2_DEPENDENCY_FETCH)
+                            set(CURL_EXTRA_DEPS_NGHTTP2 ON)
+                        endif()
+
+                        list(APPEND CURL_EXTRA_CMAKE_ARGS
+                                -DNGHTTP2_LIBRARY=${LIBNGHTTP2_LIBRARIES}
+                                -DNGHTTP2_INCLUDE_DIR=${MANAPICORE_LIBNGHTTP2_INSTALL_DIR}/include
+                        )
+                    endif()
+                endif()
+
+                if ("wolfssl" IN_LIST MANAPICORE_CURL_DEPENDENCY_FETCH_BUILD)
+                    list(APPEND CURL_EXTRA_CMAKE_ARGS
+                            -DCURL_USE_OPENSSL=OFF
+                            -DCURL_USE_WOLFSSL=ON
+                    )
+
+                    if (WOLFSSL_FOUND)
+                        if (MANAPICORE_WOLFSSL_DEPENDENCY_FETCH)
+                            set(CURL_EXTRA_DEPS_WOLFSSL ON)
+                        endif()
+
+                        list(APPEND CURL_EXTRA_CMAKE_ARGS
+                                -DWOLFSSL_LIBRARY=${WOLFSSL_LIBRARIES}
+                                -DWOLFSSL_INCLUDE_DIR=${MANAPICORE_WOLFSSL_INSTALL_DIR}/include
+                        )
+                    endif()
+                endif()
+
+                ExternalProject_Add(
+                        curl
+                        PREFIX "${MANAPICORE_DEPS_PREFIX}"
+                        DOWNLOAD_NAME curl.tar.gz
+                        GIT_REPOSITORY https://github.com/curl/curl
+                        GIT_TAG curl-8_15_0
+                        CMAKE_ARGS
+                        -DCMAKE_INSTALL_PREFIX:PATH=${MANAPICORE_CURL_INSTALL_DIR}
+                        -DBUILD_SHARED_LIBS=${MANAPICORE_DEPENDENCY_FETCH_SHARED}
+                        ${CURL_EXTRA_CMAKE_ARGS}
+                        BUILD_BYPRODUCTS "${CURL_LIBRARIES}"
+                )
+
+                if (CURL_EXTRA_DEPS_NGHTTP2)
+                    add_dependencies(curl libnghttp2)
+                endif()
+
+                if (CURL_EXTRA_DEPS_WOLFSSL)
+                    add_dependencies(curl wolfssl)
+                endif()
+
+                set(MANAPICORE_CURL_DEPENDENCY_FETCH ON)
+            else ()
+                set(MANAPICORE_CURL_DEPENDENCY OFF)
             endif ()
         endif ()
     endif ()
@@ -1056,7 +1212,7 @@ if (MANAPICORE_BUILD_METHOD STREQUAL "conan")
     endif()
 
     if(TARGET libuv::uv_a)
-        target_link_libraries (${PROJECT_NAME} PUBLIC libuv::uv_a)
+        target_link_libraries (${PROJECT_NAME} PUBLIC LINK_WHOLE_ARCHIVE libuv::uv_a)
     else()
         target_link_libraries (${PROJECT_NAME} PUBLIC libuv::uv)
     endif()
@@ -1122,7 +1278,7 @@ if (MANAPICORE_BUILD_METHOD STREQUAL "conan")
     )
 else ()
     message(STATUS "libuv: libs=${LIBUV_LIBRARIES} include=${LIBUV_INCLUDE_DIRS}")
-    target_link_libraries       (${PROJECT_NAME} PUBLIC ${LIBUV_LIBRARIES})
+    target_link_libraries       (${PROJECT_NAME} PUBLIC "$<LINK_LIBRARY:WHOLE_ARCHIVE,${LIBUV_LIBRARIES}>")
     target_include_directories  (${PROJECT_NAME} PUBLIC ${LIBUV_INCLUDE_DIRS})
 
     if (MANAPICORE_BUILD_TYPE STREQUAL "exe")
@@ -1229,7 +1385,7 @@ else ()
         target_include_directories(${PROJECT_NAME} PUBLIC ${CPPTRACE_INCLUDE_DIRS})
     endif ()
 
-    if (NOT EXISTS "${CMAKE_BINARY_DIR}/include/uv.h")
+    if (NOT EXISTS "${CMAKE_BINARY_DIR}/include/uv.h" AND EXISTS "${copy_MANAPICORE_LIBUV_INSTALL_DIR}/uv.h")
         if (MANAPICORE_LIBUV_INSTALL_DIR)
             set(copy_MANAPICORE_LIBUV_INSTALL_DIR ${MANAPICORE_LIBUV_INSTALL_DIR})
         else()
@@ -1268,9 +1424,6 @@ if (MANAPICORE_LIBUV_DEPENDENCY_FETCH)
     add_dependencies(${PROJECT_NAME} libuv)
 endif ()
 
-if (MANAPICORE_CURL_DEPENDENCY_FETCH)
-    add_dependencies(${PROJECT_NAME} curl)
-endif ()
 
 if (MANAPICORE_OPENSSL_DEPENDENCY_FETCH)
     add_dependencies(${PROJECT_NAME} openssl)
@@ -1282,6 +1435,14 @@ endif ()
 
 if (MANAPICORE_NGHTTP3_DEPENDENCY_FETCH)
     add_dependencies(${PROJECT_NAME} libnghttp3)
+endif ()
+
+if (MANAPICORE_WOLFSSL_DEPENDENCY_FETCH)
+    add_dependencies(${PROJECT_NAME} wolfssl)
+endif()
+
+if (MANAPICORE_CURL_DEPENDENCY_FETCH)
+    add_dependencies(${PROJECT_NAME} curl)
 endif ()
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
