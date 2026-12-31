@@ -39,7 +39,6 @@ Optional (CMake options, all default ON unless noted) [CMakeLists.txt:32-58]:
 - MANAPICORE_ZLIB_DEPENDENCY — compress via zlib
 - MANAPICORE_QUICHE_DEPENDENCY / MANAPICORE_TQUIC_DEPENDENCY / MANAPICORE_MSQUIC_DEPENDENCY — QUIC implementations
 - MANAPICORE_OPENSSL_DEPENDENCY / MANAPICORE_WOLFSSL_DEPENDENCY — TLS
-- MANAPICORE_GRPC_DEPENDENCY — gRPC
 - MANAPICORE_BROTLI_DEPENDENCY / MANAPICORE_ZSTD_DEPENDENCY — compression
 - MANAPICORE_NGHTTP2_DEPENDENCY / MANAPICORE_NGHTTP3_DEPENDENCY — HTTP/2, HTTP/3
 - MANAPICORE_CPPTRACE_DEPENDENCY (default OFF) / MANAPICORE_STD_BACKTRACE_DEPENDENCY — stack traces
@@ -434,7 +433,7 @@ std::chrono::zoned_time<std::chrono::system_clock::duration> current_time (bool 
 
 Init/cleanup [include/manapicore/log/ManapiInitTools.hpp:19-72]:
 ```cpp
-void ssl_library_init ();  void ev_library_init ();  void curl_library_init ();  void grpc_library_init ();
+void ssl_library_init ();  void ev_library_init ();  void curl_library_init ();
 void log_trace_init (manapi::debug::trace_level lvl);
 void log_name_enable (const char *name, bool enable);
 void max_coro_stack (std::size_t sz) noexcept;
@@ -443,8 +442,8 @@ void max_coro_stack (std::size_t sz) noexcept;
 
 Logging (printf-style) [include/manapicore/log/ManapiDebug.hpp]:
 ```cpp
-manapi_log_error(fmt, ...);  manapi_log_info(...);  manapi_log_debug(...);  manapi_log_warn(...);
-manapi_log_trace(manapi::debug::LOG_TRACE_*, fmt, ...);
+manapi_log_trace/_trace_hard/_debug/_info/_warn/_error/_fatal(fmt, ...);  // public macros
+// internal-only (src/detail/ManapiDebug.hpp): flogit, manapi_log_f*, *2 variants
 ```
 
 ## 7. ERROR HANDLING
