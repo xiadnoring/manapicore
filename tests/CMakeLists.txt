@@ -6,7 +6,7 @@ add_compile_options($<$<CXX_COMPILER_ID:GNU>:-fmerge-all-constants>)
 
 set(MANAPICORE_TEST_TOOL_FILES "utest.h" "tools.hpp")
 
-set(MANAPICORE_TESTS_SOURCES test_std.cpp test_compress.cpp test_bigint.cpp test_timer.cpp test_fs.cpp test_fs_io.cpp test_http_and_fetch.cpp test_json.cpp test_json_masks.cpp test_parse.cpp test_slice.cpp test_http_and_fetch_keep_alive.cpp test_function.cpp test_cache.cpp)
+set(MANAPICORE_TESTS_SOURCES test_std.cpp test_compress.cpp test_bigint.cpp test_timer.cpp test_fs.cpp test_fs_io.cpp test_http_and_fetch.cpp test_json.cpp test_json_masks.cpp test_parse.cpp test_slice.cpp test_http_and_fetch_keep_alive.cpp test_function.cpp test_cache.cpp test_review_regress.cpp)
 foreach(test ${MANAPICORE_TESTS_SOURCES})
     set(test_name ${test}_ctest)
     include_directories(${test_name} "../include" "${CMAKE_BINARY_DIR}/include")
