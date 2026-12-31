@@ -1,6 +1,6 @@
 #include <utility>
 
-#include "std/ManapiFunction.hpp"
+#include <manapicore/rt/ManapiFunction.hpp>
 
 #include "./utest.h"
 #include "./tools.hpp"

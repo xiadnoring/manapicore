@@ -1,5 +1,5 @@
-#include "./include/ManapiUtils.hpp"
-#include "ManapiBigint.hpp"
+#include "detail/ManapiUtils.hpp"
+#include <manapicore/num/ManapiBigint.hpp>
 
 #if MANAPICORE_GMP_DEPENDENCY
 
@@ -9,10 +9,10 @@
 #include <codecvt>
 #include <gmp.h>
 
-#include "ManapiErrors.hpp"
-#include "json/ManapiJson.hpp"
-#include "ManapiTime.hpp"
-#include "ManapiDebug.hpp"
+#include <manapicore/ManapiErrors.hpp>
+#include <manapicore/json/ManapiJson.hpp>
+#include <manapicore/ManapiTime.hpp>
+#include <manapicore/log/ManapiDebug.hpp>
 
 struct manapi::bigint::data_t {
     mpf_t m;
@@ -25,7 +25,7 @@ static void mpz_set_sll(mpz_t n, long long sll)
     mpz_add_ui(n, n, (unsigned int)sll); /* n += (unsigned int)sll */
 }
 
-static void mpz_set_ull(mpz_t n, unsigned long long ull)
+[[maybe_unused]] static void mpz_set_ull(mpz_t n, unsigned long long ull)
 {
     mpz_set_ui(n, (unsigned int)(ull >> 32)); /* n = (unsigned int)(ull >> 32) */
     mpz_mul_2exp(n, n, 32);                   /* n <<= 32 */
@@ -49,7 +49,7 @@ static uint64_t mpz_get_ull(mpz_t n)
     return (((uint64_t)hi) << 32) + lo;
 }
 
-static int64_t mpz_get_sll(mpz_t n) {
+[[maybe_unused]] static int64_t mpz_get_sll(mpz_t n) {
     return (int64_t)mpz_get_ull(n); /* just use unsigned version */
 }
 

@@ -1,25 +1,25 @@
-#include "ManapiEventLoop.hpp"
-#include "ManapiTimerPool.hpp"
-#include "ManapiInitTools.hpp"
-#include "ManapiEventLoop.hpp"
-#include "ManapiTimerPool.hpp"
-#include "ManapiThreadPool.hpp"
-#include "std/ManapiLogger.hpp"
-#include "std/ManapiContext.hpp"
+#include <manapicore/rt/ManapiEventLoop.hpp>
+#include <manapicore/rt/ManapiTimerPool.hpp>
+#include <manapicore/log/ManapiInitTools.hpp>
+#include <manapicore/rt/ManapiEventLoop.hpp>
+#include <manapicore/rt/ManapiTimerPool.hpp>
+#include <manapicore/rt/ManapiThreadPool.hpp>
+#include <manapicore/log/ManapiLogger.hpp>
+#include <manapicore/rt/ManapiRuntime.hpp>
 
 #include <thread>
 
-#include "../include/ManapiUtils.hpp"
-#include "../include/ManapiDefaultErrors.hpp"
+#include "../detail/ManapiUtils.hpp"
+#include "../detail/ManapiDefaultErrors.hpp"
 
 std::unique_ptr<manapi::sigset_t> manapi::runtime::m_gbs = nullptr;
 
-manapi::loop_thread::loop_thread(rt::shared_eventloop eventloop, rt::shared_mthreadpool taskpool, rt::shared_timerpool timerpool, rt::shared_logger logger) {
+manapi::loop_thread::loop_thread(rt::shared_event_loop eventloop, rt::shared_worker_pool taskpool, rt::shared_timer_pool timer_pool, rt::shared_logger logger) {
     this->m_eventloop = std::move(eventloop);
     this->m_taskpool = std::move(taskpool);
-    this->m_timerpool = std::move(timerpool);
+    this->m_timer_pool = std::move(timer_pool);
     this->m_logger = std::move(logger);
-    this->m_memory_fabric = std::make_shared<manapi::allocator>();
+    this->m_allocator = std::make_shared<manapi::allocator>();
     this->m_flags = 0;
 }
 
@@ -28,7 +28,7 @@ manapi::loop_thread::~loop_thread() = default;
 manapi::ev::status manapi::loop_thread::start() {
     manapi::ev::status st;
     this->m_eventloop->taskpool()->start();
-    if (!(st = this->m_timerpool->start())) return std::move(st);
+    if (!(st = this->m_timer_pool->start())) return std::move(st);
     if (!(st = this->m_eventloop->run()) && st.code() != ERR_ABORTED) return std::move(st);
     return ev::status_ok();
 }
@@ -41,15 +41,15 @@ const std::shared_ptr<manapi::event_loop> & manapi::loop_thread::eventloop() MAN
     return this->m_eventloop;
 }
 
-const manapi::rt::shared_mthreadpool& manapi::loop_thread::threadpool() {
+const manapi::rt::shared_worker_pool& manapi::loop_thread::worker_pool() {
     return this->m_taskpool;
 }
 
-const std::shared_ptr<manapi::timer_pool> & manapi::loop_thread::timerpool() MANAPICORE_NOEXCEPT {
-    return this->m_timerpool;
+const std::shared_ptr<manapi::timer_pool> & manapi::loop_thread::timer_pool() MANAPICORE_NOEXCEPT {
+    return this->m_timer_pool;
 }
 
-const manapi::rt::shared_etaskpool & manapi::loop_thread::etaskpool() MANAPICORE_NOEXCEPT {
+const manapi::rt::shared_task_pool & manapi::loop_thread::task_pool() MANAPICORE_NOEXCEPT {
     return this->m_eventloop->taskpool();
 }
 
@@ -58,7 +58,7 @@ const std::shared_ptr<manapi::logger> & manapi::loop_thread::logger() MANAPICORE
 }
 
 const manapi::rt::shared_allocator & manapi::loop_thread::allocator() MANAPICORE_NOEXCEPT {
-    return this->m_memory_fabric;
+    return this->m_allocator;
 }
 
 manapi::future<> manapi::loop_thread::stop() {
@@ -70,25 +70,25 @@ manapi::future<> manapi::loop_thread::stop() {
     } );
 }
 
-manapi::runtime::runtime(rt::shared_eventloop eventloop, rt::shared_mthreadpool taskpool, rt::shared_timerpool timerpool, rt::shared_logger logger)
-    : loop_thread(std::move(eventloop), std::move(taskpool), std::move(timerpool), std::move(logger))  {
+manapi::runtime::runtime(rt::shared_event_loop eventloop, rt::shared_worker_pool taskpool, rt::shared_timer_pool timer_pool, rt::shared_logger logger)
+    : loop_thread(std::move(eventloop), std::move(taskpool), std::move(timer_pool), std::move(logger))  {
 
 }
 
-manapi::status_or<manapi::rt::shared_ctx> manapi::runtime::create(std::size_t threadnum) MANAPICORE_NOEXCEPT {
+manapi::status_or<manapi::rt::shared_runtime> manapi::runtime::create(std::size_t threadnum) MANAPICORE_NOEXCEPT {
     try {
         auto logger = std::make_shared<manapi::logger>();
         auto taskpool = std::make_shared<manapi::worker_pool>(threadnum);
-        auto timerpool = manapi::timer_pool::create().unwrap();
+        auto timer_pool = manapi::timer_pool::create().unwrap();
 
         /* Main Event Loop */
-        auto w = manapi::event_loop::create(0, taskpool, timerpool, logger).unwrap();
+        auto w = manapi::event_loop::create(0, taskpool, timer_pool, logger).unwrap();
 
-        auto ctx = std::shared_ptr<runtime> (new runtime (std::move(w), taskpool, timerpool, logger));
+        auto ctx = std::shared_ptr<runtime> (new runtime (std::move(w), taskpool, timer_pool, logger));
 
         manapi::runtime::current(ctx);
 
-        return std::move(ctx);
+        return ctx;
     }
     catch (std::exception const &e) {
         manapi_log_error("%s due to %s", "ctx:create failed", e.what());
@@ -115,10 +115,10 @@ manapi::status manapi::runtime::run(std::size_t loops, std::function<void(std::f
             int flags = 0;
             if ( i >= loops ) flags |= manapi::event_loop::FLAG_WORKER_THREAD;
 
-            auto timerpool = manapi::timer_pool::create().unwrap();
-            auto eventloop = manapi::event_loop::create(flags, ctx->m_taskpool, timerpool, ctx->m_logger).unwrap();
+            auto timer_pool = manapi::timer_pool::create().unwrap();
+            auto eventloop = manapi::event_loop::create(flags, ctx->m_taskpool, timer_pool, ctx->m_logger).unwrap();
 
-            ctx->m_loops[i] = std::make_shared<loop_thread> (eventloop, ctx->m_taskpool, timerpool, ctx->m_logger);
+            ctx->m_loops[i] = std::make_shared<loop_thread> (eventloop, ctx->m_taskpool, timer_pool, ctx->m_logger);
         }
 
         manapi::runtime::current(ctx);
@@ -132,7 +132,7 @@ manapi::status manapi::runtime::run(std::size_t loops, std::function<void(std::f
         std::function<void()> bind_cb = [ctx] () -> void {
             auto st = ctx->start();
             if (!st) manapi_log_error (st.msg().data());
-            ctx->m_timerpool->stop();
+            ctx->m_timer_pool->stop();
             ctx->m_eventloop->wait_all(false);
         };
 
@@ -146,7 +146,7 @@ manapi::status manapi::runtime::run(std::size_t loops, std::function<void(std::f
                     std::function<void()> bind_cb = [thr]() -> void {
                         auto st = thr->start();
                         if (!st) manapi_log_error (st.msg().data());
-                        thr->timerpool()->stop();
+                        thr->timer_pool()->stop();
                         thr->eventloop()->wait_all(false);
                     };
 
@@ -168,7 +168,7 @@ manapi::status manapi::runtime::run(std::size_t loops, std::function<void(std::f
                         manapi_log_error(e.what());
                     }
 
-                    thr->timerpool()->stop();
+                    thr->timer_pool()->stop();
 #if MANAPICORE_GRPC_DEPENDENCY
                     thr->eventloop()->wait_all(false);
                     clear_tools::grpc_thread_clear();
@@ -177,10 +177,10 @@ manapi::status manapi::runtime::run(std::size_t loops, std::function<void(std::f
                     thr->eventloop()->wait_all(true);
 #endif
 
-                    thr->timerpool()->stop();
+                    thr->timer_pool()->stop();
 
-                    thr->eventloop()->m_etaskpool->stop();
-                    thr->eventloop()->m_etaskpool->join();
+                    thr->eventloop()->m_task_pool->stop();
+                    thr->eventloop()->m_task_pool->join();
 
                     manapi::runtime::current(nullptr);
 
@@ -196,8 +196,8 @@ manapi::status manapi::runtime::run(std::size_t loops, std::function<void(std::f
             });
         }
 
-        auto st = manapi::rt::current()->timerpool()->append_interval_sync(15 * 60 * 1000,
-            [] (const manapi::timer &t) -> void {
+        auto st = manapi::rt::current()->timer_pool()->append_interval_sync(15 * 60 * 1000,
+            [] (const manapi::timer &) -> void {
             manapi::rt::current()->allocator()->clear();
         });
 
@@ -241,7 +241,7 @@ manapi::status manapi::runtime::run(std::size_t loops, std::function<void(std::f
 
         ctx->m_eventloop->stop_watcher(std::move(w_waits));
 
-        ctx->m_timerpool->stop();
+        ctx->m_timer_pool->stop();
 
 #if MANAPICORE_GRPC_DEPENDENCY
         ctx->eventloop()->wait_all(false);
@@ -251,10 +251,10 @@ manapi::status manapi::runtime::run(std::size_t loops, std::function<void(std::f
         ctx->m_eventloop->wait_all(true);
 #endif
 
-        ctx->m_timerpool->stop();
+        ctx->m_timer_pool->stop();
 
-        ctx->eventloop()->m_etaskpool->stop();
-        ctx->eventloop()->m_etaskpool->join();
+        ctx->eventloop()->m_task_pool->stop();
+        ctx->eventloop()->m_task_pool->join();
 
         ctx->m_taskpool->join();
 
@@ -279,7 +279,7 @@ void manapi::runtime::set_fs_threadpool_size(std::size_t cnt) MANAPICORE_NOEXCEP
     }
 }
 
-std::unique_ptr<manapi::sigset_t> manapi::runtime::blockedsignals() MANAPICORE_NOEXCEPT {
+std::unique_ptr<manapi::sigset_t> manapi::runtime::blocked_signals() MANAPICORE_NOEXCEPT {
     auto blocked_signals = std::make_unique<manapi::sigset_t>();
 #if defined (__unix__) || defined(__APPLE__)
     sigemptyset(blocked_signals.get());
@@ -297,8 +297,8 @@ void manapi::runtime::block_signals(std::unique_ptr<manapi::sigset_t> n) MANAPIC
     manapi::runtime::m_gbs = std::move(n);
 }
 
-const manapi::rt::shared_cthread &manapi::rt::current() MANAPICORE_NOEXCEPT {
-    assert(manapi::context_exists() && "runtime doesn't exist in that thread");
+const manapi::rt::shared_loop_thread &manapi::rt::current() MANAPICORE_NOEXCEPT {
+    assert(manapi::runtime_exists() && "runtime doesn't exist in that thread");
     return manapi::rt::try_current();
 }
 
@@ -306,16 +306,16 @@ const std::shared_ptr<manapi::event_loop> & manapi::rt::eventloop() MANAPICORE_N
     return manapi::rt::current()->eventloop();
 }
 
-const std::shared_ptr<manapi::timer_pool> & manapi::rt::timerpool() MANAPICORE_NOEXCEPT {
-    return manapi::rt::current()->timerpool();
+const std::shared_ptr<manapi::timer_pool> & manapi::rt::timer_pool() MANAPICORE_NOEXCEPT {
+    return manapi::rt::current()->timer_pool();
 }
 
-const std::shared_ptr<manapi::task_pool> & manapi::rt::etaskpool() MANAPICORE_NOEXCEPT {
-    return manapi::rt::current()->etaskpool();
+const std::shared_ptr<manapi::task_pool> & manapi::rt::task_pool() MANAPICORE_NOEXCEPT {
+    return manapi::rt::current()->task_pool();
 }
 
-const manapi::rt::shared_mthreadpool & manapi::rt::mtaskpool() MANAPICORE_NOEXCEPT {
-    return manapi::rt::current()->threadpool();
+const manapi::rt::shared_worker_pool & manapi::rt::mtaskpool() MANAPICORE_NOEXCEPT {
+    return manapi::rt::current()->worker_pool();
 }
 
 const std::shared_ptr<manapi::allocator>& manapi::rt::allocator() MANAPICORE_NOEXCEPT {

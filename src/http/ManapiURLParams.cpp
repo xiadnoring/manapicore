@@ -1,9 +1,9 @@
-#include "ManapiDebug.hpp"
-#include "ManapiErrors.hpp"
-#include "http/ManapiURLParams.hpp"
-#include "crypto/ManapiAEAD.hpp"
-#include "encoding/ManapiURL.hpp"
-#include "../include/ManapiUtils.hpp"
+#include <manapicore/log/ManapiDebug.hpp>
+#include <manapicore/ManapiErrors.hpp>
+#include <manapicore/io/http/ManapiURLParams.hpp>
+#include <manapicore/crypto/ManapiAEAD.hpp>
+#include <manapicore/encoding/ManapiURL.hpp>
+#include "../detail/ManapiUtils.hpp"
 
 std::map<std::string, std::string, std::less<>> manapi::io::http::parse_get_params(std::string_view params) {
     std::map<std::string, std::string, std::less<>> result;

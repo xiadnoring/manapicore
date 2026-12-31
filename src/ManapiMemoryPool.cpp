@@ -1,10 +1,10 @@
 #include <cassert>
 #include <cstring>
 
-#include "ManapiAsync.hpp"
-#include "ManapiMemoryPool.hpp"
-#include "std/ManapiContext.hpp"
-#include "./include/ManapiUtils.hpp"
+#include <manapicore/rt/ManapiFuture.hpp>
+#include <manapicore/mem/ManapiAllocator.hpp>
+#include <manapicore/rt/ManapiRuntime.hpp>
+#include "detail/ManapiUtils.hpp"
 
 #ifdef linux
 #   include "malloc.h"
@@ -247,7 +247,7 @@ manapi::status_or<manapi::slice> manapi::allocator::slice(std::size_t suggested)
 
     auto b = manapi::slice(std::move(buffs), cur, static_cast<uint32_t>(cnt), 0, rshift,  suggested);
     assert(b.size() == suggested);
-    return std::move(b);
+    return b;
 }
 
 manapi::status_or<manapi::buffer> manapi::allocator::buffer(std::size_t min, std::size_t max) {

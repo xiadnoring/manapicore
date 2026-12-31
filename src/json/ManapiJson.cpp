@@ -2,16 +2,17 @@
 #include <format>
 #include <utility>
 
-#include "ManapiDebug.hpp"
-#include "ManapiBigint.hpp"
-#include "encoding/ManapiUnicode.hpp"
-#include "json/ManapiJson.hpp"
-#include "json/ManapiJsonBuilder.hpp"
-#include "std/ManapiSlice.hpp"
+#include <manapicore/log/ManapiDebug.hpp>
+#include <manapicore/num/ManapiBigint.hpp>
+#include <manapicore/encoding/ManapiUnicode.hpp>
+#include <manapicore/rt/ManapiRuntime.hpp>
+#include <manapicore/json/ManapiJson.hpp>
+#include <manapicore/json/ManapiJsonBuilder.hpp>
+#include <manapicore/mem/ManapiSlice.hpp>
 
-#include "../include/ManapiUtils.hpp"
-#include "../include/std/ManapiBeforeDelete.hpp"
-#include "../include/ManapiJsonMaskUtils.hpp"
+#include "../detail/ManapiUtils.hpp"
+#include <manapicore/rt/ManapiBeforeDelete.hpp>
+#include "../detail/ManapiJsonMaskUtils.hpp"
 
 #ifdef _MSC_VER
 #   pragma warning(push)
@@ -222,15 +223,15 @@ static void manapi__json_parse(int &m_type, manapi::json::data_t &m_data,manapi:
     ::json_set_integer_(m_type, m_data, num);
 }
 
-static void manapi__json_parse(int &m_type, manapi::json::data_t &m_data,int num) {
+[[maybe_unused]] static void manapi__json_parse(int &m_type, manapi::json::data_t &m_data,int num) {
     ::manapi__json_parse(m_type, m_data, static_cast<manapi::json::INTEGER> (num));
 }
 
-static void manapi__json_parse(int &m_type, manapi::json::data_t &m_data,manapi::json::DECIMAL num) {
+[[maybe_unused]] static void manapi__json_parse(int &m_type, manapi::json::data_t &m_data,manapi::json::DECIMAL num) {
     ::json_set_decimal_(m_type, m_data, num);
 }
 
-static void manapi__json_parse(int &m_type, manapi::json::data_t &m_data,double num) {
+[[maybe_unused]] static void manapi__json_parse(int &m_type, manapi::json::data_t &m_data,double num) {
     ::manapi__json_parse(m_type, m_data, static_cast<manapi::json::DECIMAL> (num));
 }
 
@@ -256,7 +257,7 @@ static void manapi__json_parse(int &m_type, manapi::json::data_t &m_data, const 
     ::json_set_nullptr_(m_type, m_data);
 }
 
-static void manapi__json_parse(int &m_type, manapi::json::data_t &m_data, std::size_t num) {
+[[maybe_unused]] static void manapi__json_parse(int &m_type, manapi::json::data_t &m_data, std::size_t num) {
     ::manapi__json_parse (m_type, m_data, static_cast<manapi::json::INTEGER> (num));
 }
 
@@ -712,7 +713,7 @@ static void json_dump_int (manapi::json_dump_buffer *p, manapi::json::INTEGER z)
 }
 
 static void json_dump_decimal (manapi::json_dump_buffer *p, manapi::json::DECIMAL z) {
-    std::size_t l = 0;
+    [[maybe_unused]] std::size_t l = 0;
 
     if (z < 0) {
         p->push_back('-');
@@ -1169,7 +1170,7 @@ manapi::json &manapi::json::operator=(DECIMAL num) {
 //     return this->operator=(static_cast<INTEGER> (num));
 // }
 
-manapi::json &manapi::json::operator=(nullptr_t const &n) {
+manapi::json &manapi::json::operator=(nullptr_t const &) {
     ::json_set_nullptr_(this->m_type, this->m_data);
 
     return *this;
@@ -2058,7 +2059,7 @@ bool manapi::json::operator<=(DECIMAL n) const {
     return ::json_as_decimal_cast(*this) <= n;
 }
 
-bool manapi::json::operator==(const NULLPTR &n) const {
+bool manapi::json::operator==(const NULLPTR &) const {
     return this->is_null();
 }
 #ifdef MANAPICORE_BIGINT_SUPPORT

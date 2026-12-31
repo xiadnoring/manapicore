@@ -3,17 +3,17 @@
 #include <string_view>  // std::string_view
 #include <string>       // std::string
 
-#include "ManapiString.hpp"
-#include "ManapiDebug.hpp"
-#include "ManapiMath.hpp"
-#include "./include/ManapiUtils.hpp"
+#include <manapicore/text/ManapiString.hpp>
+#include <manapicore/log/ManapiDebug.hpp>
+#include <manapicore/num/ManapiMath.hpp>
+#include "detail/ManapiUtils.hpp"
 
 [[maybe_unused]] void manapi::text::rjust (std::string &str, size_t size, char c) {
     while (str.size() < size)
         str += c;
 }
 
-[[maybe_unused]] void manapi::text::ljust (std::string &str, size_t size, char c) {
+[[maybe_unused]] void manapi::text::ljust (std::string &str, size_t size, char) {
     if (str.size() >= size) return;
 
     std::string new_string;

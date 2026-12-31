@@ -1,12 +1,11 @@
 #include <cstring>
 
-#include "fs/ManapiFilesystem.hpp"
-#include "fs/ManapiFileStream.hpp"
-#include "encoding/ManapiUnicode.hpp"
-#include "http/ManapiHttpUtils.hpp"
-#include "http/ManapiHttpConfig.hpp"
-#include "http/ManapiHttpTypes.hpp"
-#include "../include/ManapiUtils.hpp"
+#include <manapicore/io/ManapiFilesystem.hpp>
+#include <manapicore/io/ManapiFileStream.hpp>
+#include <manapicore/encoding/ManapiUnicode.hpp>
+#include <manapicore/io/http/ManapiHttpUtils.hpp>
+#include <manapicore/io/http/ManapiHttpTypes.hpp>
+#include "../detail/ManapiUtils.hpp"
 
 static constexpr char header_delimiter[] = ": ";
 
@@ -32,7 +31,7 @@ manapi::status_or<std::pair<std::string_view, std::string_view>> manapi::io::htt
         parsed.second = parsed.second.substr(0, parsed.second.size() - 1);
     }
 
-    return std::move(parsed);
+    return parsed;
 }
 
 std::string manapi::io::http::stringify_header (const std::pair<std::string_view, std::string_view> &header) {
@@ -411,7 +410,7 @@ manapi::status_or<std::vector <manapi::io::http::header_value_t>> manapi::io::ht
             }
         }
 
-        return std::move(data);
+        return data;
     }
     catch (std::bad_alloc const &) {
         return status_resource_exhausted();

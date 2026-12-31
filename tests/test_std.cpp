@@ -1,9 +1,9 @@
-#include "ManapiString.hpp"
-#include "std/ManapiChain.hpp"
-#include "ManapiMath.hpp"
-#include "ManapiErrors.hpp"
-#include "ManapiInitTools.hpp"
-#include "std/ManapiThreadsMutex.hpp"
+#include <manapicore/text/ManapiString.hpp>
+#include <manapicore/rt/ManapiChain.hpp>
+#include <manapicore/num/ManapiMath.hpp>
+#include <manapicore/ManapiErrors.hpp>
+#include <manapicore/log/ManapiInitTools.hpp>
+#include <manapicore/rt/ManapiThreadsMutex.hpp>
 
 #include <deque>
 
@@ -256,7 +256,7 @@ UTEST(std_mutex, mutex_cancel) {
         finished = !(co_await mx.lock(manapi::ctokens::timeout(20)));
     });
 
-    manapi::rt::current()->timerpool()->append_timer_sync(500,
+    manapi::rt::current()->timer_pool()->append_timer_sync(500,
         manapi::TIMER_DEFAULT, [&ctx] (const manapi::timer &t) -> void {
         send_stop();
     });
@@ -279,7 +279,7 @@ UTEST(std_mutex, mutex_cancel2) {
         finished = !res;
     });
 
-    manapi::rt::current()->timerpool()->append_timer_sync(500,
+    manapi::rt::current()->timer_pool()->append_timer_sync(500,
         manapi::TIMER_DEFAULT, [&ctx] (const manapi::timer &t) -> void {
         send_stop();
     });
@@ -302,7 +302,7 @@ UTEST(std_mutex, tmutex_cancel) {
         manapi::rt::run(manapi::rt::current()->stop());
     });
 
-    manapi::rt::current()->timerpool()->append_timer_sync(500,
+    manapi::rt::current()->timer_pool()->append_timer_sync(500,
         manapi::TIMER_DEFAULT, [] (const manapi::timer &t) -> void {
         manapi::rt::run(manapi::rt::current()->stop());
     });
@@ -326,7 +326,7 @@ UTEST(std_mutex, tmutex_cancel2) {
         manapi::rt::run(manapi::rt::current()->stop());
     });
 
-    manapi::rt::current()->timerpool()->append_timer_sync(500,
+    manapi::rt::current()->timer_pool()->append_timer_sync(500,
         manapi::TIMER_DEFAULT, [] (const manapi::timer &t) -> void {
         manapi::rt::run(manapi::rt::current()->stop());
     });
@@ -356,7 +356,7 @@ UTEST(std_mutex, tmutex_cancel3) {
             z = false;
         });
 
-        manapi::rt::current()->timerpool()->append_timer_sync(500,
+        manapi::rt::current()->timer_pool()->append_timer_sync(500,
             manapi::TIMER_DEFAULT, [] (const manapi::timer &t) -> void {
             manapi::rt::run(manapi::rt::current()->stop());
         });
@@ -386,7 +386,7 @@ UTEST(std_mutex, tmutex_cancel4) {
             z = false;
         });
 
-        manapi::rt::current()->timerpool()->append_timer_sync(500,
+        manapi::rt::current()->timer_pool()->append_timer_sync(500,
             manapi::TIMER_DEFAULT, [] (const manapi::timer &t) -> void {
             manapi::rt::run(manapi::rt::current()->stop());
         });

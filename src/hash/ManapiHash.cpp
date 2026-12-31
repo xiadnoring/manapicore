@@ -1,9 +1,9 @@
-#include "hash/ManapiHash.hpp"
+#include <manapicore/hash/ManapiHash.hpp>
 
-#include "fs/ManapiFilesystem.hpp"
-#include "fs/ManapiFileStream.hpp"
-#include "std/ManapiParallelRun.hpp"
-#include "../include/ManapiUtils.hpp"
+#include <manapicore/io/ManapiFilesystem.hpp>
+#include <manapicore/io/ManapiFileStream.hpp>
+#include <manapicore/rt/ManapiParallelRun.hpp>
+#include "../detail/ManapiUtils.hpp"
 
 manapi::future<manapi::status> manapi::hash::hash_file(manapi::hash::hash_base *inst, manapi::ev::file src, int64_t offset, manapi::cancel_token token) {
     auto st = manapi::ev::status_ok();

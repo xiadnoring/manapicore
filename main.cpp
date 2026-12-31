@@ -1,26 +1,26 @@
 
 
 
-#include "ManapiHttp.hpp"
-#include "include/ManapiFetch2.hpp"
+#include <manapicore/io/ManapiHttp.hpp>
+#include <manapicore/io/ManapiHttpClient2.hpp>
 //#include "ext/pq/PostgreClient.hpp"
 //#include "ext/pq/PostgrePool.hpp"
 
 #include <cstring>
 
-#include "crypto/ManapiAEAD.hpp"
+#include <manapicore/crypto/ManapiAEAD.hpp>
 #include "hash/ManapiSHA256.hpp"
-#include "ManapiInitTools.hpp"
-#include "ManapiMath.hpp"
-#include "ManapiProcess.hpp"
-#include "ManapiString.hpp"
-#include "std/ManapiTimer.hpp"
-#include "std/ManapiEasyCancelToken.hpp"
+#include <manapicore/log/ManapiInitTools.hpp>
+#include <manapicore/num/ManapiMath.hpp>
+#include <manapicore/rt/ManapiProcess.hpp>
+#include <manapicore/text/ManapiString.hpp>
+#include <manapicore/rt/ManapiSteadyTimer.hpp>
+#include <manapicore/rt/ManapiEasyCancelToken.hpp>
 #include "ext/ManapiMustache.hpp"
 
-#include "include/std/ManapiFunction.hpp"
+#include <manapicore/rt/ManapiFunction.hpp>
 //
-#include "std/ManapiRef.hpp"
+#include <manapicore/rt/ManapiRef.hpp>
 
 int main () {
 

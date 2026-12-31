@@ -780,47 +780,30 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_
 
 
 set(MANAPICORE_HTTP_FILES
-        include/ManapiHttp.hpp
-        include/ManapiThreadPool.hpp
-        include/ManapiUtils.hpp
-        include/http/ManapiHttpResponse.hpp
-        include/http/ManapiHttpRequest.hpp
-        include/ManapiBigint.hpp
-        include/http/ManapiHttpTypes.hpp
-        include/fs/ManapiFilesystem.hpp
-        include/crypto/ManapiBase64.hpp
-        include/compress/ManapiCompress.hpp
-        include/hash/ManapiSHA256.hpp
-        include/ManapiFetch.hpp
-        include/ManapiTimerPool.hpp
-        include/http/ManapiHttpPool.hpp
-        include/json/ManapiJsonMask.hpp
-        include/worker/ManapiHttpBase.hpp
-        include/http/ManapiHttpConfig.hpp
-        include/ext/ManapiJsonWebTokenTraits.hpp
-        include/ext/ManapiJsonWebTokenDefaults.hpp
-        include/encoding/ManapiUnicode.hpp
-        include/json/ManapiJsonBuilder.hpp
-        include/std/ManapiBeforeDelete.hpp
-        include/worker/ManapiBaseWorker.hpp
-        include/http/ManapiBaseHttp.hpp
-        include/worker/ManapiOpenSslOverTcp.hpp
-        src/include/http/ManapiHttp1.hpp
-        src/include/http/ManapiHttp2.hpp
-        include/compress/ManapiHPack.hpp
-        src/include/http/ManapiHttp2Interface.hpp
-        src/include/http/ManapiHttp1Interface.hpp
-        include/http/ManapiHttpMime.hpp
-        include/worker/ManapiTcp.hpp
-        include/json/ManapiJson.hpp
-        include/hash/ManapiHash.hpp
+        include/manapicore/rt/ManapiThreadPool.hpp
+        include/manapicore/ManapiUtils.hpp
+        include/manapicore/num/ManapiBigint.hpp
+        include/manapicore/io/http/ManapiHttpTypes.hpp
+        include/manapicore/io/ManapiFilesystem.hpp
+        include/manapicore/text/ManapiBase64.hpp
+        include/manapicore/compress/ManapiCompress.hpp
+        include/manapicore/hash/ManapiSHA256.hpp
+        include/manapicore/io/ManapiFetch.hpp
+        include/manapicore/rt/ManapiTimerPool.hpp
+        include/manapicore/json/ManapiJsonMask.hpp
+        include/manapicore/ext/ManapiJsonWebTokenTraits.hpp
+        include/manapicore/ext/ManapiJsonWebTokenDefaults.hpp
+        include/manapicore/encoding/ManapiUnicode.hpp
+        include/manapicore/json/ManapiJsonBuilder.hpp
+        include/manapicore/rt/ManapiBeforeDelete.hpp
+        include/manapicore/compress/ManapiHPack.hpp
+        include/manapicore/io/http/ManapiHttpMime.hpp
+        include/manapicore/json/ManapiJson.hpp
+        include/manapicore/hash/ManapiHash.hpp
         ${CMAKE_CURRENT_BINARY_DIR}/include/ManapiParams.hpp
 
-        src/ManapiHttp.cpp
         src/ManapiThreadPool.cpp
         src/ManapiUtils.cpp
-        src/http/ManapiHttpResponse.cpp
-        src/http/ManapiHttpRequest.cpp
         src/json/ManapiJson.cpp
         src/ManapiBigint.cpp
         src/compress/ManapiCompress.cpp
@@ -828,155 +811,121 @@ set(MANAPICORE_HTTP_FILES
         src/hash/ManapiSHA256.cpp
         src/ManapiFetch.cpp
         src/json/ManapiJsonMask.cpp
-        src/http/ManapiHttpPool.cpp
-        include/cache/ManapiLRU.hpp
+        include/manapicore/cache/ManapiLRU.hpp
         src/ManapiTimerPool.cpp
-        src/worker/ManapiBaseHttp.cpp
-        src/http/ManapiHttpConfig.cpp
         src/ManapiUnicode.cpp
         src/json/ManapiJsonBuilder.cpp
         src/std/ManapiBeforeDelete.cpp
-        src/worker/ManapiBaseWorker.cpp
-        src/http/ManapiBaseHttp.cpp
-        src/worker/ManapiOpenSslOverTcp.cpp
-        src/http/ManapiHttp1.cpp
-        src/http/ManapiHttp2.cpp
-        src/http/ManapiHttp2Interface.cpp
         src/http/ManapiHttpMime.cpp
-        src/worker/ManapiTcp.cpp
         src/http/ManapiFormData.cpp
-        include/http/ManapiFormData.hpp
+        include/manapicore/io/http/ManapiFormData.hpp
         src/ManapiAsync.cpp
-        include/ManapiAsync.hpp
-        include/std/ManapiMutex.hpp
-        include/std/ManapiStopToken.hpp
-        include/std/ManapiChain.hpp
-        include/std/ManapiTimer.hpp
-        include/crypto/ManapiAEAD.hpp
-        include/crypto/ManapiHKDF.hpp
-        include/crypto/ManapiCryptoUtils.hpp
-        include/crypto/ManapiAES.hpp
-        src/worker/ManapiUdp.cpp
-        include/worker/ManapiUdp.hpp
-        include/ManapiInitTools.hpp
-        include/worker/ManapiHttp3Cloudflare.hpp
-        src/worker/ManapiHttp3Cloudflare.cpp
-        include/std/ManapiPromise.hpp
-        include/encoding/ManapiURL.hpp
-        include/ManapiErrors.hpp
+        include/manapicore/rt/ManapiFuture.hpp
+        include/manapicore/rt/ManapiMutex.hpp
+        include/manapicore/rt/ManapiStopToken.hpp
+        include/manapicore/rt/ManapiChain.hpp
+        include/manapicore/rt/ManapiTimer.hpp
+        include/manapicore/crypto/ManapiAEAD.hpp
+        include/manapicore/crypto/ManapiHKDF.hpp
+        include/manapicore/crypto/ManapiCryptoUtils.hpp
+        include/manapicore/crypto/ManapiAES.hpp
+        include/manapicore/log/ManapiInitTools.hpp
+        include/manapicore/rt/ManapiPromise.hpp
+        include/manapicore/encoding/ManapiURL.hpp
+        include/manapicore/ManapiErrors.hpp
         src/ManapiErrors.cpp
-        include/ManapiDebug.hpp
-        include/ManapiTime.hpp
-        include/ManapiString.hpp
+        include/manapicore/log/ManapiDebug.hpp
+        include/manapicore/ManapiTime.hpp
+        include/manapicore/text/ManapiString.hpp
         src/ManapiString.cpp
-        include/ManapiMath.hpp
+        include/manapicore/num/ManapiMath.hpp
         src/ManapiMath.cpp
-        include/http/ManapiHttpUtils.hpp
+        include/manapicore/io/http/ManapiHttpUtils.hpp
         src/http/ManapiHttpUtils.cpp
-        include/worker/ManapiWolfSslOverTcp.hpp
-        src/worker/ManapiWolfSslOverTcp.cpp
-        include/ManapiEventLoop.hpp
+        include/manapicore/rt/ManapiEventLoop.hpp
         src/ManapiEventLoop.cpp
-        include/std/ManapiContext.hpp
+        include/manapicore/rt/ManapiRuntime.hpp
         src/std/ManapiContext.cpp
         src/std/ManapiMutex.cpp
         src/std/ManapiStopToken.cpp
-        include/fs/ManapiFileStream.hpp
+        include/manapicore/io/ManapiFileStream.hpp
         src/fs/ManapiFileStream.cpp
-        include/ext/pq/PostgreClient.hpp
-        include/std/ManapiSocket.hpp
-        include/ext/pq/PostgreResult.hpp
-        include/ext/pq/PostgreRow.hpp
-        include/ext/pq/PostgreField.hpp
-        include/ext/pq/PostgreValue.hpp
-        include/ext/pq/PostgreValueTypes.hpp
-        include/ext/pq/PostgreNotification.hpp
-        include/ext/pq/PostgrePool.hpp
-        include/ext/pq/PostgreImpl.ipp
-        include/std/ManapiParallelRun.hpp
-        include/ManapiFetch2.hpp
-        include/ManapiTimerObject.hpp
+        include/manapicore/ext/pq/PostgreClient.hpp
+        include/manapicore/rt/ManapiSocket.hpp
+        include/manapicore/ext/pq/PostgreResult.hpp
+        include/manapicore/ext/pq/PostgreRow.hpp
+        include/manapicore/ext/pq/PostgreField.hpp
+        include/manapicore/ext/pq/PostgreValue.hpp
+        include/manapicore/ext/pq/PostgreValueTypes.hpp
+        include/manapicore/ext/pq/PostgreNotification.hpp
+        include/manapicore/ext/pq/PostgrePool.hpp
+        include/manapicore/ext/pq/PostgreImpl.ipp
+        include/manapicore/rt/ManapiParallelRun.hpp
+        include/manapicore/io/ManapiFetch2.hpp
+        include/manapicore/rt/ManapiTimer.hpp
         src/ManapiTimerObject.cpp
-        include/std/ManapiBuffer.hpp
+        include/manapicore/mem/ManapiBuffer.hpp
         src/std/ManapiBuffer.cpp
-        include/ManapiMemoryPool.hpp
+        include/manapicore/mem/ManapiAllocator.hpp
         src/ManapiInitTools.cpp
-        include/http/ManapiFileTransferInfo.hpp
+        include/manapicore/io/http/ManapiFileTransferInfo.hpp
         src/std/ManapiSocket.cpp
-        include/std/ManapiCancelToken.hpp
+        include/manapicore/rt/ManapiCancelToken.hpp
         src/std/ManapiCancelToken.cpp
-        include/http/ManapiURLDecodeStream.hpp
+        include/manapicore/io/http/ManapiURLDecodeStream.hpp
         src/http/ManapiURLDecodeStream.cpp
         src/http/ManapiURLParams.cpp
-        include/http/ManapiURLParams.hpp
+        include/manapicore/io/http/ManapiURLParams.hpp
         src/http/ManapiHttpTypes.cpp
         src/encoding/ManapiURL.cpp
-        include/ManapiVersions.hpp
-        src/worker/ManapiTlsOverTcp.cpp
-        include/worker/ManapiTlsOverTcp.hpp
+        include/manapicore/ManapiVersions.hpp
         src/std/ManapiLogger.cpp
-        include/std/ManapiLogger.hpp
-        include/ManapiEventStructures.hpp
+        include/manapicore/log/ManapiLogger.hpp
+        include/manapicore/rt/ManapiEventStructures.hpp
         src/ManapiEventStructures.cpp
-        src/include/ManapiWindows.hpp
+        src/detail/ManapiWindows.hpp
         src/crypto/ManapiCryptoUtils.cpp
-        src/include/ManapiHttpStructs.hpp
-        src/include/ManapiDefaultErrors.hpp
-        include/ManapiProcess.hpp
+        src/detail/ManapiHttpStructs.hpp
+        src/detail/ManapiDefaultErrors.hpp
+        include/manapicore/rt/ManapiProcess.hpp
         src/ManapiProcess.cpp
-        include/http/ManapiHttpCtx.hpp
-        src/http/ManapiHttpCtx.cpp
-        include/std/ManapiThreadsMutex.hpp
+        include/manapicore/rt/ManapiThreadsMutex.hpp
         src/std/ManapiThreadsMutex.cpp
-        include/std/ManapiEasyCancelToken.hpp
+        include/manapicore/rt/ManapiEasyCancelToken.hpp
         src/std/ManapiEasyCancelToken.cpp
         src/ManapiMemoryPool.cpp
-        include/worker/ManapiHttp2Worker.hpp
-        src/worker/ManapiHttp2Worker.cpp
-        src/http/ManapiHttp1Interface.cpp
-        include/worker/ManapiInterfaceWorker.hpp
-        src/worker/ManapiInterfaceWorker.cpp
-        include/std/ManapiSlice.hpp
+        include/manapicore/mem/ManapiSlice.hpp
         src/std/ManapiSlice.cpp
         src/compress/ManapiHPack.cpp
-        src/include/http/ManapiNgHttp2Interface.hpp
-        src/http/ManapiNgHttp2Interface.cpp
-        src/include/ManapiJsonMaskUtils.hpp
-        src/include/ManapiDebug.hpp
-        include/ManapiUtils.hpp
+        src/detail/ManapiJsonMaskUtils.hpp
+        src/detail/ManapiDebug.hpp
+        include/manapicore/ManapiUtils.hpp
         src/crypto/ManapiAEAD.cpp
         src/crypto/ManapiHKDF.cpp
         src/crypto/ManapiAES.cpp
-        include/ManapiGrpc.hpp
+        include/manapicore/ext/ManapiGrpc.hpp
         src/ManapiGrpc.cpp
-        include/utils/ManapiConfig.hpp
-        src/include/ManapiInternalGrpc.hpp
-        include/ManapiDns.hpp
+        include/manapicore/utils/ManapiConfig.hpp
+        src/detail/ManapiInternalGrpc.hpp
+        include/manapicore/io/ManapiDns.hpp
         src/ManapiDns.cpp
         src/ManapiTime.cpp
         src/crypto/ManapiBase64.cpp
         src/ManapiFetch2.cpp
         src/ManapiDebug.cpp
-        src/include/ManapiEventStructuresInternal.hpp
-        include/ext/ManapiMustache.hpp
-        src/include/ManapiHttpInternal.hpp
-        src/include/worker/ManapiQuicOpenSsl.hpp
-        src/worker/ManapiQuicOpenSsl.cpp
-        include/worker/ManapiBaseUtils.hpp
+        src/detail/ManapiEventStructuresInternal.hpp
+        include/manapicore/ext/ManapiMustache.hpp
+        src/detail/ManapiHttpInternal.hpp
         src/http/ManapiNgHttp3Interface.cpp
-        src/include/http/ManapiNgHttp3Interface.hpp
-        include/worker/ManapiHttp3Worker.hpp
-        src/worker/ManapiHttp3Worker.cpp
-        src/worker/ManapiBaseUtils.cpp
-        include/std/ManapiFunction.hpp
-        include/ext/pq/PostgreError.hpp
-        src/include/ManapiEventLoopCurl.hpp
-        include/std/ManapiRef.hpp
-        include/std/ManapiScopePtr.hpp
-        include/cache/ManapiTL.hpp
-        include/json/ManapiJsonInternal.hpp
-        src/include/ManapiAsyncInternal.hpp
-        include/std/ManapiChannel.hpp
+        include/manapicore/rt/ManapiFunction.hpp
+        include/manapicore/ext/pq/PostgreError.hpp
+        src/detail/ManapiEventLoopCurl.hpp
+        include/manapicore/rt/ManapiRef.hpp
+        include/manapicore/rt/ManapiScopePtr.hpp
+        include/manapicore/cache/ManapiTL.hpp
+        include/manapicore/json/ManapiJsonInternal.hpp
+        src/detail/ManapiAsyncInternal.hpp
+        include/manapicore/rt/ManapiChannel.hpp
         src/std/ManapiChannel.cpp
         src/hash/ManapiHash.cpp
 )
@@ -1155,6 +1104,13 @@ else ()
 endif ()
 
 target_compile_options(${PROJECT_NAME} PRIVATE $<$<CXX_COMPILER_ID:GNU>:-fmerge-all-constants>)
+# strict code checks
+# TODO: enable -Wpessimizing-move (44 hits: NRVO blockers) and -Wmissing-field-initializers in a dedicated cleanup
+target_compile_options(${PROJECT_NAME} PRIVATE
+        $<$<CXX_COMPILER_ID:GNU,Clang>:-Wall -Wextra -Wpedantic -Werror
+            -Wno-pessimizing-move -Wno-ignored-qualifiers -Wno-missing-field-initializers
+            -Wno-error=unused-parameter>
+        $<$<CXX_COMPILER_ID:MSVC>:/W4 /WX>)
 #target_compile_options(${PROJECT_NAME} PRIVATE $<$<CXX_COMPILER_ID:GNU>:-fmodules>)
 #target_compile_options(${PROJECT_NAME} PRIVATE $<$<CXX_COMPILER_ID:GNU>:-fmodules-ts>)
 set_target_properties(${PROJECT_NAME} PROPERTIES UNITY_BUILD ${MANAPICORE_UNITY_BUILD})
@@ -1199,10 +1155,10 @@ target_link_libraries(${PROJECT_NAME} PRIVATE Threads::Threads ${CMAKE_DL_LIBS})
 
 if (MANAPICORE_BUILD_METHOD STREQUAL "conan")
     message(STATUS ${libuv_INCLUDE_DIR})
-    if (NOT EXISTS "${CMAKE_BINARY_DIR}/include/ext/uv.h")
+    if (NOT EXISTS "${CMAKE_BINARY_DIR}/include/manapicore/ext/uv.h")
         file(COPY ${libuv_INCLUDE_DIR}/uv DESTINATION ${CMAKE_BINARY_DIR}/include/ext FILES_MATCHING PATTERN "*.h")
         file(COPY ${libuv_INCLUDE_DIR}/uv.h DESTINATION ${CMAKE_BINARY_DIR}/include/ext FILES_MATCHING PATTERN "*.h")
-        if (NOT EXISTS "${CMAKE_BINARY_DIR}/include/ext/uv.h")
+        if (NOT EXISTS "${CMAKE_BINARY_DIR}/include/manapicore/ext/uv.h")
             message( FATAL_ERROR "Failed to copy uv.h from ${libuv_INCLUDE_DIR}" )
         endif()
     endif()
@@ -1401,7 +1357,7 @@ else ()
         file(COPY ${copy_MANAPICORE_LIBUV_INSTALL_DIR}/uv DESTINATION ${CMAKE_BINARY_DIR}/include/ext FILES_MATCHING PATTERN "*.h")
         file(COPY ${copy_MANAPICORE_LIBUV_INSTALL_DIR}/uv.h DESTINATION ${CMAKE_BINARY_DIR}/include/ext FILES_MATCHING PATTERN "*.h")
 
-        if (NOT EXISTS "${CMAKE_BINARY_DIR}/include/ext/uv.h")
+        if (NOT EXISTS "${CMAKE_BINARY_DIR}/include/manapicore/ext/uv.h")
             message( FATAL_ERROR "Failed to copy uv.h from ${libuv_CONAN_INCLUDE_DIRS}" )
         endif()
     endif()

@@ -2,9 +2,9 @@
 #include <iomanip>
 #include <array>
 
-#include "encoding/ManapiURL.hpp"
-#include "encoding/ManapiUnicode.hpp"
-#include "../include/ManapiUtils.hpp"
+#include <manapicore/encoding/ManapiURL.hpp>
+#include <manapicore/encoding/ManapiUnicode.hpp>
+#include "../detail/ManapiUtils.hpp"
 
 static constexpr auto manapi__url_allowed_symbols = [] {
     std::array<bool, 256> tbl{};

@@ -12,7 +12,7 @@ int main () {
 
     manapi::runtime::set_fs_threadpool_size(4);
 
-    manapi::runtime::block_signals (manapi::runtime::blockedsignals());
+    manapi::runtime::block_signals (manapi::runtime::blocked_signals());
 
     auto ctx = manapi::runtime::create(0).unwrap();
 

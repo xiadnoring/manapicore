@@ -1,13 +1,13 @@
 #include <thread>
 #include <limits>
 
-#include "ManapiTimerPool.hpp"
-#include "ManapiEventStructures.hpp"
-#include "ManapiThreadPool.hpp"
-#include "ManapiEventLoop.hpp"
-#include "./include/ManapiUtils.hpp"
-#include "./include/ManapiEventStructuresInternal.hpp"
-#include "./include/ManapiAsyncInternal.hpp"
+#include <manapicore/rt/ManapiTimerPool.hpp>
+#include <manapicore/rt/ManapiEventStructures.hpp>
+#include <manapicore/rt/ManapiThreadPool.hpp>
+#include <manapicore/rt/ManapiEventLoop.hpp>
+#include "detail/ManapiUtils.hpp"
+#include "./detail/ManapiEventStructuresInternal.hpp"
+#include "./detail/ManapiAsyncInternal.hpp"
 
 enum timerpool_flags {
     TIMERPOOL_FLAG_ACTIVE = 1,
@@ -50,9 +50,9 @@ static manapi::status_or<manapi::timer> timerpool__append(manapi::timer_pool *tp
 
         auto res = tpool->again_timer(std::move(data));
         if (!res)
-            return std::move(res);
+            return res;
 
-        return std::move(timertask);
+        return timertask;
     }
     catch (std::bad_alloc const &) {
         return manapi::status_resource_exhausted();
@@ -174,17 +174,17 @@ static void timerpool__start(const std::shared_ptr<manapi::timer_pool::data_t> &
 
 static manapi::status timerpool__init_timer(const std::shared_ptr<manapi::timer_pool::data_t> &data) MANAPICORE_NOEXCEPT {
     try {
-        if (manapi::context_exists()) {
+        if (manapi::runtime_exists()) {
             if (!!data->timer) {
                 ::uv_ref ((uv_handle_t *)data->timer.get());
             } else {
                 data->timer = manapi::rt::eventloop()->create_watcher_timer(
-                        [data](const std::shared_ptr<manapi::ev::timer> &w)
+                        [data](const std::shared_ptr<manapi::ev::timer> &)
                                 -> void {
                             ::timerpool__start(data);
                         }).unwrap();
 
-                if (auto rhs = data->timer->start(0, 1)) {
+                if (data->timer->start(0, 1)) {
                     data->timer = nullptr;
                     return manapi::status_unknown("timer::start");
                 }
@@ -226,7 +226,7 @@ manapi::status_or<std::shared_ptr<manapi::timer_pool>> manapi::timer_pool::creat
     try {
         auto d = std::make_shared<timer_pool>();
         d->m_data = std::make_shared<data_t>(sorted_storage(), 0, nullptr);
-        return std::move(d);
+        return d;
     }
     catch (std::exception const &e) {
         manapi_log_error(e.what());
@@ -306,7 +306,7 @@ manapi::status_or<manapi::timer> manapi::timer_pool::append_interval_sync(size_t
 manapi::status manapi::internal::timer__update_interval_state(const std::shared_ptr<timer::timer_data_t> &data) MANAPICORE_NOEXCEPT {
     manapi::status st;
     try {
-        auto &tp_data = manapi::rt::timerpool()->data();
+        auto &tp_data = manapi::rt::timer_pool()->data();
 
         if (data->flags & TIMER_TASK_IMPORTANT) {
             tp_data->importants++;
@@ -344,7 +344,7 @@ manapi::status manapi::internal::timer__update_interval_state(const std::shared_
 }
 
 void manapi::internal::timer__unref_important() MANAPICORE_NOEXCEPT {
-    auto &tp_data = manapi::rt::timerpool()->data();
+    auto &tp_data = manapi::rt::timer_pool()->data();
     tp_data->importants--;
 
     if (!tp_data->importants && !(tp_data->flags & TIMERPOOL_FLAG_ACTIVE)) {
@@ -401,7 +401,7 @@ manapi::ev::status manapi::timer_pool::start() MANAPICORE_NOEXCEPT {
     try {
         auto result = ::timerpool__init_timer(this->m_data);
         if (!result) {
-            return std::move(result);
+            return result;
         }
 
         ::timerpool__reinit_timer(this->m_data);

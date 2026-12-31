@@ -39,9 +39,9 @@
 #include <cstring>
 #include <fstream>
 
-#include "hash/ManapiSHA256.hpp"
-#include "ManapiDebug.hpp"
-#include "../include/ManapiUtils.hpp"
+#include <manapicore/hash/ManapiSHA256.hpp>
+#include <manapicore/log/ManapiDebug.hpp>
+#include "../detail/ManapiUtils.hpp"
 
 
 #define SHA2_SHFR(x, n)    (x >> n)
@@ -191,8 +191,8 @@ namespace manapi::hash {
             output.resize(sha256::DIGEST_SIZE);
             auto err = sha256str(input, output.data(), output.size());
             if (!err.ok())
-                return std::move(err);
-            return std::move(output);
+                return err;
+            return output;
         }
         catch (std::bad_alloc const &) {
             return status_resource_exhausted();

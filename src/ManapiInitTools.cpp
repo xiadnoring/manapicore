@@ -1,17 +1,18 @@
 #include <iostream>
 #include <memory>
 
-#include "ManapiInitTools.hpp"
+#include <manapicore/log/ManapiInitTools.hpp>
 
 
-#include "ManapiEventLoop.hpp"
-#include "ManapiDebug.hpp"
-#include "ManapiProcess.hpp"
-#include "./include/ManapiDebug.hpp"
+#include <manapicore/rt/ManapiEventLoop.hpp>
+#include <manapicore/log/ManapiDebug.hpp>
+#include "detail/ManapiDebug.hpp"
+#include <manapicore/rt/ManapiProcess.hpp>
+#include "detail/ManapiDebug.hpp"
 
 #if MANAPICORE_GRPC_DEPENDENCY
-#   include "ManapiGrpc.hpp"
-#   include "./include/ManapiInternalGrpc.hpp"
+#   include <manapicore/ext/ManapiGrpc.hpp>
+#   include "./detail/ManapiInternalGrpc.hpp"
 #   include <google/protobuf/any.h>
 #endif
 

@@ -1,9 +1,9 @@
-#include "fs/ManapiFileStream.hpp"
+#include <manapicore/io/ManapiFileStream.hpp>
 
 #include <fcntl.h>
 
-#include "fs/ManapiFilesystem.hpp"
-#include "../include/ManapiWindows.hpp"
+#include <manapicore/io/ManapiFilesystem.hpp>
+#include "../detail/ManapiWindows.hpp"
 
 enum fstream_status_flags {
     FILE_READ   = 1<<0,

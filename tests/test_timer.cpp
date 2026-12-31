@@ -1,12 +1,12 @@
-#include <std/ManapiTimer.hpp>
+#include <manapicore/rt/ManapiSteadyTimer.hpp>
 
-#include "ManapiInitTools.hpp"
-#include "ManapiProcess.hpp"
-#include "json/ManapiJson.hpp"
-#include "json/ManapiJsonMask.hpp"
-#include "json/ManapiJsonBuilder.hpp"
-#include "fs/ManapiFilesystem.hpp"
-#include "ManapiTimerPool.hpp"
+#include <manapicore/log/ManapiInitTools.hpp>
+#include <manapicore/rt/ManapiProcess.hpp>
+#include <manapicore/json/ManapiJson.hpp>
+#include <manapicore/json/ManapiJsonMask.hpp>
+#include <manapicore/json/ManapiJsonBuilder.hpp>
+#include <manapicore/io/ManapiFilesystem.hpp>
+#include <manapicore/rt/ManapiTimerPool.hpp>
 
 #include "./utest.h"
 #include "./tools.hpp"
@@ -16,7 +16,7 @@ UTEST(timer, important_dep) {
 
     bool finished = false;
 
-    manapi::rt::current()->timerpool()->append_timer_sync(20,
+    manapi::rt::current()->timer_pool()->append_timer_sync(20,
         manapi::TIMER_IMPORTANT, [&finished] (const manapi::timer &t) -> void {
         finished = true;
     });
@@ -33,7 +33,7 @@ UTEST(timer, default_dep) {
 
     bool finished = false;
 
-    manapi::rt::current()->timerpool()->append_timer_sync(5000,
+    manapi::rt::current()->timer_pool()->append_timer_sync(5000,
         manapi::TIMER_DEFAULT, [&finished] (const manapi::timer &t) -> void {
         finished = true;
     });
@@ -50,7 +50,7 @@ UTEST(timer, interval) {
 
     int a = 0;
 
-    manapi::rt::current()->timerpool()->append_interval_sync(20,
+    manapi::rt::current()->timer_pool()->append_interval_sync(20,
         manapi::TIMER_IMPORTANT, [&a] (manapi::timer t) -> void {
         a++;
         if (a >= 5) {
@@ -70,7 +70,7 @@ UTEST(timer, interval_async) {
 
     int a = 0;
 
-    manapi::rt::current()->timerpool()->append_interval_async(20,
+    manapi::rt::current()->timer_pool()->append_interval_async(20,
         manapi::TIMER_IMPORTANT, [&a] (manapi::timer t) -> manapi::future<> {
         a++;
         co_await manapi::rt::delay{30};
@@ -90,7 +90,7 @@ UTEST(timer, async) {
 
     int a = 0;
 
-    manapi::rt::current()->timerpool()->append_timer_async(20,
+    manapi::rt::current()->timer_pool()->append_timer_async(20,
         manapi::TIMER_IMPORTANT, [&a] (manapi::timer t) -> manapi::future<> {
         co_await manapi::rt::delay{20};
         a = 5;
@@ -107,7 +107,7 @@ UTEST(timer, again) {
 
     int a = 0;
 
-    manapi::rt::current()->timerpool()->append_timer_async(20,
+    manapi::rt::current()->timer_pool()->append_timer_async(20,
         manapi::TIMER_IMPORTANT, [&a] (manapi::timer t) -> manapi::future<> {
         co_await manapi::rt::delay{20};
         a ++;
@@ -127,7 +127,7 @@ UTEST(timer, interval_again) {
 
     int a = 0;
 
-    manapi::rt::current()->timerpool()->append_interval_sync(20,
+    manapi::rt::current()->timer_pool()->append_interval_sync(20,
         manapi::TIMER_IMPORTANT, [&a] (manapi::timer t) -> void {
         a ++;
         if (a < 5) {

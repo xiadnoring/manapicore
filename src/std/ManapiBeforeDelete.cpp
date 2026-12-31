@@ -1,7 +1,7 @@
 #include <utility>
 
-#include "ManapiUtils.hpp"
-#include "std/ManapiBeforeDelete.hpp"
+#include <manapicore/ManapiUtils.hpp>
+#include <manapicore/rt/ManapiBeforeDelete.hpp>
 
 manapi::before_delete::before_delete(std::move_only_function<void()> f) {
     this->f = std::move(f);

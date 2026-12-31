@@ -2,14 +2,14 @@
 // Created by Timur on 11/28/25.
 //
 
-#include "ManapiInitTools.hpp"
-#include "ManapiProcess.hpp"
-#include "json/ManapiJson.hpp"
-#include "json/ManapiJsonMask.hpp"
-#include "json/ManapiJsonBuilder.hpp"
-#include "fs/ManapiFilesystem.hpp"
-#include "fs/ManapiFileStream.hpp"
-#include "ManapiTimerPool.hpp"
+#include <manapicore/log/ManapiInitTools.hpp>
+#include <manapicore/rt/ManapiProcess.hpp>
+#include <manapicore/json/ManapiJson.hpp>
+#include <manapicore/json/ManapiJsonMask.hpp>
+#include <manapicore/json/ManapiJsonBuilder.hpp>
+#include <manapicore/io/ManapiFilesystem.hpp>
+#include <manapicore/io/ManapiFileStream.hpp>
+#include <manapicore/rt/ManapiTimerPool.hpp>
 
 #include "./utest.h"
 #include "./tools.hpp"

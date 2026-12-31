@@ -1,10 +1,11 @@
+#include <manapicore/mem/ManapiSlice.hpp>
 #include <utility>
 #include <array>
 
-#include "encoding/ManapiUnicode.hpp"
-#include "include/ManapiUtils.hpp"
-#include "ManapiDebug.hpp"
-#include "json/ManapiJsonInternal.hpp"
+#include <manapicore/encoding/ManapiUnicode.hpp>
+#include "detail/ManapiUtils.hpp"
+#include <manapicore/log/ManapiDebug.hpp>
+#include <manapicore/json/ManapiJsonInternal.hpp>
 
 #define MANAPI__BIT_AT(n, i, t) ((n >> (sizeof(t) * 8 - (i + 1))) & 1)
 

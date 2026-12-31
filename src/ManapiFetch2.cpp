@@ -1,14 +1,14 @@
-#include "ManapiFetch2.hpp"
+#include <manapicore/io/ManapiFetch2.hpp>
 
-#include "http/ManapiHttpTypes.hpp"
-#include "std/ManapiParallelRun.hpp"
-#include "std/ManapiPromise.hpp"
-#include "std/ManapiScopePtr.hpp"
+#include <manapicore/io/http/ManapiHttpTypes.hpp>
+#include <manapicore/rt/ManapiParallelRun.hpp>
+#include <manapicore/rt/ManapiPromise.hpp>
+#include <manapicore/rt/ManapiScopePtr.hpp>
 
 #ifdef MANAPICORE_FETCH_SUPPORT
 
 struct manapi::io::fetch2::fetch_data_t {
-    std::shared_ptr<manapi::io::http_client> data;
+    std::shared_ptr<manapi::io::fetch> data;
     manapi::rt::promise_sync<manapi::status>::resolve_t resolve;
 };
 
@@ -26,34 +26,34 @@ static manapi::status manapi__fetch2_setup_fetch(manapi::io::fetch2::fetch_data_
 
         it = params_obj.find("verify_peer");
         if (it != params_obj.end()) {
-            res = m_data->data->option( manapi::io::http_client::OPTION_VERIFY_PEER, it->second.cast_bool().as_bool());
+            res = m_data->data->option( manapi::io::fetch::OPTION_VERIFY_PEER, it->second.cast_bool().as_bool());
             if (!res)
                 goto err;
         }
 
         it = params_obj.find("verify_host");
         if (it != params_obj.end()) {
-            res = m_data->data->option( manapi::io::http_client::OPTION_VERIFY_HOST,it->second.cast_bool().as_bool());
+            res = m_data->data->option( manapi::io::fetch::OPTION_VERIFY_HOST,it->second.cast_bool().as_bool());
             if (!res)
                 goto err;
         }
 
         it = params_obj.find("verbose");
         if (it != params_obj.end()) {
-            res = m_data->data->option( manapi::io::http_client::OPTION_VERBOSE,it->second.cast_bool().as_bool());
+            res = m_data->data->option( manapi::io::fetch::OPTION_VERBOSE,it->second.cast_bool().as_bool());
             if (!res)
                 goto err;
         }
         it = params_obj.find("alpn");
         if (it != params_obj.end()) {
-            res = m_data->data->option( manapi::io::http_client::OPTION_ALPN,params["alpn"].as_bool());
+            res = m_data->data->option( manapi::io::fetch::OPTION_ALPN,params["alpn"].as_bool());
             if (!res)
                 goto err;
         }
 
         it = params_obj.find("timeout");
         if (it != params_obj.end()) {
-            res = m_data->data->option( manapi::io::http_client::OPTION_TIMEOUT, static_cast<int32_t>(it->second.cast_integer().as_integer()));
+            res = m_data->data->option( manapi::io::fetch::OPTION_TIMEOUT, static_cast<int32_t>(it->second.cast_integer().as_integer()));
             if (!res)
                 goto err;
         }
@@ -69,13 +69,13 @@ static manapi::status manapi__fetch2_setup_fetch(manapi::io::fetch2::fetch_data_
                 version = storage;
             }
             if (version == "0.9" || version == "1.0" || version == "1" || version == "1.1") {
-                res = m_data->data->option( manapi::io::http_client::OPTION_HTTP1_1, 1);
+                res = m_data->data->option( manapi::io::fetch::OPTION_HTTP1_1, 1);
             }
             else if (version == "2.0" || version == "2") {
-                res = m_data->data->option( manapi::io::http_client::OPTION_HTTP2, 1);
+                res = m_data->data->option( manapi::io::fetch::OPTION_HTTP2, 1);
             }
             else if (version == "3.0" || version == "3") {
-                res = m_data->data->option( manapi::io::http_client::OPTION_HTTP3, 1);
+                res = m_data->data->option( manapi::io::fetch::OPTION_HTTP3, 1);
             }
             if (!res)
                 goto err;
@@ -111,36 +111,36 @@ static manapi::status manapi__fetch2_setup_fetch(manapi::io::fetch2::fetch_data_
     err: return std::move(res);
 }
 
-manapi::future<manapi::status> manapi::io::fetch2_response(std::shared_ptr<manapi::io::fetch2> http_client, manapi::cancel_token token) {
+manapi::future<manapi::status> manapi::io::fetch2_response(std::shared_ptr<manapi::io::fetch2> fetch, manapi::cancel_token token) {
 
     try {
         using promise = manapi::rt::promise_sync<manapi::status>;
 
-        manapi_log_trace2 ("manapicore::http_client", "fetch2:init");
-        co_await promise ([ &http_client, &token ] ( promise::resolve_t resolve ) -> void {
-            http_client->m_data->resolve = std::move(resolve);
+        manapi_log_trace2 ("manapicore::fetch", "fetch2:init");
+        co_await promise ([ &fetch, &token ] ( promise::resolve_t resolve ) -> void {
+            fetch->m_data->resolve = std::move(resolve);
 
-            http_client->m_data->data->recv_async_headers ([ data = http_client->m_data.get()]
-                    (const std::shared_ptr<manapi::io::http_client> &) mutable
+            fetch->m_data->data->recv_async_headers ([ data = fetch->m_data.get()]
+                    (const std::shared_ptr<manapi::io::fetch> &) mutable
                 -> manapi::future<bool> {
 
-                manapi_log_trace2 ("manapicore::http_client", "fetch2:recv_async_headers wait");
+                manapi_log_trace2 ("manapicore::fetch", "fetch2:recv_async_headers wait");
                 auto st = co_await promise ([ data ] ( promise::resolve_t resolve )
                     -> void {
                     if (data->resolve) std::exchange(data->resolve, std::move(resolve)) ( manapi::status_ok() );
                     else resolve ( manapi::status_unavailable() );
                 });
-                manapi_log_trace2 ("manapicore::http_client", "fetch2:recv_async_headers finish");
+                manapi_log_trace2 ("manapicore::fetch", "fetch2:recv_async_headers finish");
 
                 co_return st.ok() || st.code() == manapi::ERR_ABORTED;
             }).unwrap();
 
-            manapi::rt::run <manapi::status> ( http_client->m_data->data->perform ( std::move(token) ),
-                    [ z = http_client->weak_from_this(), _ = http_client->m_data->data ]
+            manapi::rt::run <manapi::status> ( fetch->m_data->data->perform ( std::move(token) ),
+                    [ z = fetch->weak_from_this(), _ = fetch->m_data->data ]
                         ( std::exception_ptr err, manapi::status *st ) -> void {
                 auto fetch2 = z.lock();
 
-                manapi_log_trace2 ("manapicore::http_client", "fetch2:perform finish");
+                manapi_log_trace2 ("manapicore::fetch", "fetch2:perform finish");
                 
                 if (!fetch2 || !fetch2->m_data->resolve) {
                     return;
@@ -152,13 +152,13 @@ manapi::future<manapi::status> manapi::io::fetch2_response(std::shared_ptr<manap
             });
         });
 
-        manapi_log_trace2 ("manapicore::http_client", "fetch2:init finish");
+        manapi_log_trace2 ("manapicore::fetch", "fetch2:init finish");
 
         co_return manapi::status_ok();
     }
     catch (std::exception const &) {
-        if (http_client->m_data->resolve) {
-            std::exchange(http_client->m_data->resolve, {})( manapi::status_unknown("fetch2:failed") );
+        if (fetch->m_data->resolve) {
+            std::exchange(fetch->m_data->resolve, {})( manapi::status_unknown("fetch2:failed") );
         }
 
         co_return manapi::status_internal("fetch2:response failed");
@@ -181,7 +181,7 @@ manapi::future<manapi::status_or<std::shared_ptr<manapi::io::fetch2>>> manapi::i
     if (!( res = co_await manapi::io::fetch2_response(response, std::move(cancellation)) ))
         co_return std::move(res);
 
-    manapi_log_trace2 ("manapicore::http_client", "fetch2:response finish");
+    manapi_log_trace2 ("manapicore::fetch", "fetch2:response finish");
 
     co_return std::move(response);
 }
@@ -191,10 +191,10 @@ manapi::io::fetch2::~fetch2() {
 }
 
 manapi::io::fetch2::fetch2(std::string url) {
-    this->m_data = std::make_unique<fetch_data_t>(manapi::io::http_client::create (std::move(url)).unwrap());
+    this->m_data = std::make_unique<fetch_data_t>(manapi::io::fetch::create (std::move(url)).unwrap());
 }
 
-manapi::future<manapi::status_or<std::shared_ptr<manapi::io::fetch2>>> manapi::io::fetch2::http_client(std::string url, manapi::json params, cancel_token cancellation) {
+manapi::future<manapi::status_or<std::shared_ptr<manapi::io::fetch2>>> manapi::io::fetch2::fetch(std::string url, manapi::json params, cancel_token cancellation) {
 
     auto response = std::shared_ptr<manapi::io::fetch2>(new manapi::io::fetch2(std::move(url)));
 
@@ -203,38 +203,38 @@ manapi::future<manapi::status_or<std::shared_ptr<manapi::io::fetch2>>> manapi::i
         if (!(res = manapi__fetch2_setup_fetch(response->m_data.get(), std::move(params))))
             co_return std::move(res);
 
-        manapi_log_trace2 ("manapicore::http_client", "fetch2:response finish #0");
+        manapi_log_trace2 ("manapicore::fetch", "fetch2:response finish #0");
 
         if (!(res = co_await manapi::io::fetch2_response(response, std::move(cancellation))))
             co_return std::move(res);
 
-        manapi_log_trace2 ("manapicore::http_client", "fetch2:response finish #1");
+        manapi_log_trace2 ("manapicore::fetch", "fetch2:response finish #1");
 
     }
 
-    manapi_log_trace2 ("manapicore::http_client", "fetch2:response finish #2");
+    manapi_log_trace2 ("manapicore::fetch", "fetch2:response finish #2");
 
     co_return std::move(response);
 
 }
 
-manapi::future<manapi::status_or<std::shared_ptr<manapi::io::fetch2>>> manapi::io::fetch2::http_client(std::string url, manapi::json params, form_data body, cancel_token cancellation) {
+manapi::future<manapi::status_or<std::shared_ptr<manapi::io::fetch2>>> manapi::io::fetch2::fetch(std::string url, manapi::json params, form_data body, cancel_token cancellation) {
     return fetch2_init(std::move(url), std::move(params), std::move(body), std::move(cancellation));
 }
 
-manapi::future<manapi::status_or<std::shared_ptr<manapi::io::fetch2>>> manapi::io::fetch2::http_client(std::string url, manapi::json params, std::string body, cancel_token cancellation) {
+manapi::future<manapi::status_or<std::shared_ptr<manapi::io::fetch2>>> manapi::io::fetch2::fetch(std::string url, manapi::json params, std::string body, cancel_token cancellation) {
     return fetch2_init(std::move(url), std::move(params), std::move(body), std::move(cancellation));
 }
 
-manapi::future<manapi::status_or<std::shared_ptr<manapi::io::fetch2>>> manapi::io::fetch2::http_client(std::string url, manapi::json params, manapi::slice_view body, cancel_token cancellation) {
+manapi::future<manapi::status_or<std::shared_ptr<manapi::io::fetch2>>> manapi::io::fetch2::fetch(std::string url, manapi::json params, manapi::slice_view body, cancel_token cancellation) {
     return fetch2_init(std::move(url), std::move(params), std::move(body), std::move(cancellation));
 }
 
-manapi::future<manapi::status_or<std::shared_ptr<manapi::io::fetch2>>> manapi::io::fetch2::http_client(std::string url, manapi::json params,std::move_only_function<ssize_t(char *, ssize_t)> body, cancel_token cancellation) {
+manapi::future<manapi::status_or<std::shared_ptr<manapi::io::fetch2>>> manapi::io::fetch2::fetch(std::string url, manapi::json params,std::move_only_function<ssize_t(char *, ssize_t)> body, cancel_token cancellation) {
     return fetch2_init(std::move(url), std::move(params), std::move(body), std::move(cancellation));
 }
 
-manapi::future<manapi::status_or<std::shared_ptr<manapi::io::fetch2>>> manapi::io::fetch2::http_client(std::string url, manapi::json params, std::move_only_function<manapi::future<ssize_t>(slice_view buffs, bool &fin)> body, cancel_token cancellation) {
+manapi::future<manapi::status_or<std::shared_ptr<manapi::io::fetch2>>> manapi::io::fetch2::fetch(std::string url, manapi::json params, std::move_only_function<manapi::future<ssize_t>(slice_view buffs, bool &fin)> body, cancel_token cancellation) {
     auto response = std::shared_ptr<fetch2>(new fetch2(std::move(url)));
 
     manapi::status res;
@@ -247,12 +247,12 @@ manapi::future<manapi::status_or<std::shared_ptr<manapi::io::fetch2>>> manapi::i
     if (! ( res = co_await manapi::io::fetch2_response(response, std::move(cancellation)) ))
         co_return std::move(res);
 
-    manapi_log_trace2 ("manapicore::http_client", "fetch2:response finish");
+    manapi_log_trace2 ("manapicore::fetch", "fetch2:response finish");
 
     co_return std::move(response);
 }
 
-manapi::future<manapi::status_or<std::shared_ptr<manapi::io::fetch2>>> manapi::io::fetch2::http_client(std::string url, manapi::json params,http::file_transfer_info body, cancel_token cancellation) {
+manapi::future<manapi::status_or<std::shared_ptr<manapi::io::fetch2>>> manapi::io::fetch2::fetch(std::string url, manapi::json params,http::file_transfer_info body, cancel_token cancellation) {
     auto response = std::shared_ptr<manapi::io::fetch2>(new manapi::io::fetch2(std::move(url)));
 
     manapi::status res;
@@ -267,7 +267,7 @@ manapi::future<manapi::status_or<std::shared_ptr<manapi::io::fetch2>>> manapi::i
     if (! ( res = co_await manapi::io::fetch2_response(response, std::move(cancellation)) ))
         co_return std::move(res);
 
-    manapi_log_trace2 ("manapicore::http_client", "fetch2:response finish");
+    manapi_log_trace2 ("manapicore::fetch", "fetch2:response finish");
 
     co_return std::move(response);
 }
@@ -312,13 +312,13 @@ manapi::future<manapi::status> manapi::io::fetch2::callback_sync(std::move_only_
 manapi::future<manapi::status_or<std::string>> manapi::io::fetch2::text() {
     try {
         std::string data;
-        manapi_log_trace2 ("manapicore::http_client", "fetch2:text() init");
+        manapi_log_trace2 ("manapicore::fetch", "fetch2:text() init");
         auto res = co_await this->callback_sync ([&data] (char *buffer, std::size_t size) -> ssize_t {
             data.append(buffer, (size));
-            manapi_log_trace2 ("manapicore::http_client", "fetch2:text() append");
+            manapi_log_trace2 ("manapicore::fetch", "fetch2:text() append");
             return static_cast<ssize_t>(size);
         });
-        manapi_log_trace2 ("manapicore::http_client", "fetch2:text() finish");
+        manapi_log_trace2 ("manapicore::fetch", "fetch2:text() finish");
 
         if (!res)
             co_return std::move(res);

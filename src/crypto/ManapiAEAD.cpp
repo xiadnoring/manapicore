@@ -1,8 +1,8 @@
 #include <stdexcept>
 #include <utility>
 
-#include "crypto/ManapiAEAD.hpp"
-#include "../include/ManapiUtils.hpp"
+#include <manapicore/crypto/ManapiAEAD.hpp>
+#include "../detail/ManapiUtils.hpp"
 
 /**
  * 0 - DEFAULT
@@ -160,10 +160,10 @@ manapi::status_or<std::string> manapi::crypto::aead_decrypt(std::string_view cip
 #else
     return status_unimplemented ("openssl or wolfssl is required");
 #endif
-    return std::move(plaintext);
+    return plaintext;
 }
 
-manapi::status_or<std::string> manapi::crypto::aead_encrypt(std::string_view data, std::string_view aad, std::string_view key, std::string_view iv, std::string &tag, ciphers algorithm) {
+manapi::status_or<std::string> manapi::crypto::aead_encrypt(std::string_view data, std::string_view, std::string_view, std::string_view, std::string &tag, ciphers algorithm) {
     std::string plaintext;
 #if MANAPICORE_CRYPTO_LIBRARY == 1
 
@@ -296,5 +296,5 @@ manapi::status_or<std::string> manapi::crypto::aead_encrypt(std::string_view dat
 #else
     return status_unimplemented ("openssl or wolfssl is required");
 #endif
-    return std::move(plaintext);
+    return plaintext;
 }

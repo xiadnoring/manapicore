@@ -1,9 +1,9 @@
-#include "std/ManapiStopToken.hpp"
-#include "ManapiDebug.hpp"
-#include "ManapiErrors.hpp"
-#include "ManapiThreadPool.hpp"
+#include <manapicore/rt/ManapiStopToken.hpp>
+#include <manapicore/log/ManapiDebug.hpp>
+#include <manapicore/ManapiErrors.hpp>
+#include <manapicore/rt/ManapiThreadPool.hpp>
 
-#include "std/ManapiContext.hpp"
+#include <manapicore/rt/ManapiRuntime.hpp>
 
 #include <cassert>
 #include <utility>
@@ -31,7 +31,7 @@ static void manapi__stoken_unref (manapi::stop_token::data_t *&a) MANAPICORE_NOE
                 a->fin_cb ();
             }
             else {
-                auto &pool = manapi::rt::etaskpool();
+                auto &pool = manapi::rt::task_pool();
                 pool->release_tasks(manapi::TASK_TYPE_FUNC, 1);
                 pool->append_task(std::move(a->fin_cb));
             }
@@ -59,7 +59,7 @@ manapi::stop_token::stop_token(std::move_only_function<void()> fin_cb, int flags
     z->flags = flags;
 
     if (!(z->flags & STOKEN_FLAG_IMMEDIATELY_CALL)) {
-        manapi::rt::etaskpool()->reserve_tasks(manapi::TASK_TYPE_FUNC, 1);
+        manapi::rt::task_pool()->reserve_tasks(manapi::TASK_TYPE_FUNC, 1);
     }
 
     this->m_data = z.release();

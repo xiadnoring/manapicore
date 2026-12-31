@@ -1,12 +1,12 @@
-#include "compress/ManapiHPack.hpp"
+#include <manapicore/compress/ManapiHPack.hpp>
 
 #include <cassert>
 
-#include "ManapiDebug.hpp"
-#include "ManapiErrors.hpp"
-#include "std/ManapiContext.hpp"
-#include "../include/ManapiUtils.hpp"
-#include "http/ManapiHttpUtils.hpp"
+#include <manapicore/log/ManapiDebug.hpp>
+#include <manapicore/ManapiErrors.hpp>
+#include <manapicore/rt/ManapiRuntime.hpp>
+#include "../detail/ManapiUtils.hpp"
+#include <manapicore/io/http/ManapiHttpUtils.hpp>
 
 #ifdef T
 #	define MANAPI_HPACK_T_PREV T
@@ -488,7 +488,7 @@ err_zero:
 	}
 
 	void ringtable_t::add(const header_t &h) {
-		uint64_t size(h.first.length() + h.second.length());
+		[[maybe_unused]] uint64_t size(h.first.length() + h.second.length());
 
 		// In practice it should be basically implausible to trip these exceptions because
 		// you would need 2^(sizeof(uint64_t)*8) bytes of memory to be in use, which in itself
@@ -776,6 +776,7 @@ err_zero:
 					}
 					case HPACK_DECODE_STR:
 						this->state = (( static_cast<unsigned char>(*itr) & 0x80 ) == 0x80);
+						[[fallthrough]];
 					case HPACK_DECODE_INT: {
 						/**
 						 * n1 - bits
@@ -1099,7 +1100,7 @@ err_zero:
 
 	void encoder_t::huff_encode(const std::string &str) {
 		std::vector< uint8_t >	huffbuff(0);
-		std::size_t				len(0);
+		[[maybe_unused]] std::size_t			len(0);
 
 
 		huffbuff = m_huffman.encode(str);

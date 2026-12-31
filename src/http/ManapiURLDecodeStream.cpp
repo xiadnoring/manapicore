@@ -1,10 +1,10 @@
 #include <utility>
 
-#include "ManapiDebug.hpp"
-#include "http/ManapiURLDecodeStream.hpp"
-#include "encoding/ManapiURL.hpp"
-#include "encoding/ManapiUnicode.hpp"
-#include "../include/ManapiUtils.hpp"
+#include <manapicore/log/ManapiDebug.hpp>
+#include <manapicore/io/http/ManapiURLDecodeStream.hpp>
+#include <manapicore/encoding/ManapiURL.hpp>
+#include <manapicore/encoding/ManapiUnicode.hpp>
+#include "../detail/ManapiUtils.hpp"
 
 manapi::io::http::url_decode_stream::url_decode_stream() : m_hex_symbols{'\0','\0'} {
     this->m_hex_index = -1;
@@ -44,7 +44,7 @@ int manapi::io::http::url_decode_stream::handle_char(const char &c) {
 
     if (this->m_divided == -1) {
         if (this->m_hex_index >= 0) {
-            this->m_hex_symbols[this->m_hex_index] = c;
+            this->m_hex_symbols[static_cast<std::size_t>(this->m_hex_index)] = static_cast<char>(static_cast<unsigned char>(c));
 
             if (this->m_hex_index == 1) {
                 char x = static_cast<char> (manapi::unicode::onehex2dec(static_cast<uint8_t>(this->m_hex_symbols[0])) << 4 | manapi::unicode::onehex2dec(

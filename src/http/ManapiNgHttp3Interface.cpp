@@ -1,6 +1,7 @@
-#include "ManapiUtils.hpp"
-#include "ManapiTimerPool.hpp"
-#include "../include/ManapiUtils.hpp"
+#include <manapicore/ManapiUtils.hpp>
+#include "../detail/ManapiUtils.hpp"
+#include <manapicore/rt/ManapiTimerPool.hpp>
+#include "../detail/ManapiUtils.hpp"
 
 #if defined( MANAPICORE_NGHTTP3_DEPENDENCY ) && MANAPICORE_NGHTTP3_DEPENDENCY && false
 
@@ -9,11 +10,11 @@
 #   include "nghttp3/nghttp3.h"
 #   include "nghttp3/version.h"
 
-#   include "http/ManapiHttpResponse.hpp"
-#   include "http/ManapiURLDecodeStream.hpp"
-#   include "http/ManapiBaseHttp.hpp"
-#   include "../include/http/ManapiNgHttp3Interface.hpp"
-#   include "../include/ManapiHttpInternal.hpp"
+#   include <manapicore/io/http/ManapiHttpResponse.hpp>
+#   include <manapicore/io/http/ManapiURLDecodeStream.hpp>
+#   include <manapicore/io/http/ManapiBaseHttp.hpp>
+#   include "../detail/http/ManapiNgHttp3Interface.hpp"
+#   include "../detail/ManapiHttpInternal.hpp"
 
 static_assert(MANAPICORE_NGHTTP3_DEPENDENCY && NGHTTP3_VERSION_NUM >= 0x010000, "libnghttp3 version must be greater than v1.0.0");
 
@@ -640,7 +641,7 @@ static int ng_wrk_http3_end_headers (nghttp3_conn *conn, int64_t stream_id, int 
             }
         }
 
-        // manapi::rt::current()->etaskpool()->append_task(
+        // manapi::rt::current()->task_pool()->append_task(
         //     [status, sconn] () -> void {
                 // auto s = MANAPI_NGHTTP3_AS_STREAM (sconn->wrk.data);
                 // if (!s)
@@ -938,7 +939,7 @@ static int ng_wrk_http3_shutdown_conn (const manapi::io::worker::shared_conn & c
             }
 
             try {
-                auto rhs = manapi::rt::current()->timerpool()->append_interval_sync(1000,
+                auto rhs = manapi::rt::current()->timer_pool()->append_interval_sync(1000,
                     [conn = conn.get()] (const manapi::timer &t) mutable -> void {
                     ng_wrk_http3_shutdown_conn_next(conn);
                 });

@@ -5,15 +5,15 @@
 #include <cstdarg>
 #include <cstring>
 
-#include "ManapiString.hpp"
-#include "ManapiEventLoop.hpp"
-#include "std/ManapiPromise.hpp"
-#include "std/ManapiCancelToken.hpp"
-#include "fs/ManapiFilesystem.hpp"
-#include "std/ManapiBeforeDelete.hpp"
-#include "std/ManapiEasyCancelToken.hpp"
-#include "../include/ManapiUtils.hpp"
-#include "../include/ManapiDefaultErrors.hpp"
+#include <manapicore/text/ManapiString.hpp>
+#include <manapicore/rt/ManapiEventLoop.hpp>
+#include <manapicore/rt/ManapiPromise.hpp>
+#include <manapicore/rt/ManapiCancelToken.hpp>
+#include <manapicore/io/ManapiFilesystem.hpp>
+#include <manapicore/rt/ManapiBeforeDelete.hpp>
+#include <manapicore/rt/ManapiEasyCancelToken.hpp>
+#include "../detail/ManapiUtils.hpp"
+#include "../detail/ManapiDefaultErrors.hpp"
 
 std::string_view manapi::io::fs::path::basename(std::string_view path) {
     std::size_t pos = path.find_last_of(std::filesystem::path::preferred_separator);
@@ -139,7 +139,7 @@ static manapi::future<manapi::ev::status> manapi__fs_operation (manapi__fs_opera
 
 static manapi::future<manapi::ev::status> manapi__fs_easy_operation (manapi__fs_operation_start_cb start_cb, void *source, manapi::cancel_token cancellation) {
     co_return co_await manapi__fs_operation ((start_cb),
-        +[](std::shared_ptr<manapi::ev::fs> w, manapi__fs_resolve resolve, void *source) mutable
+        +[](std::shared_ptr<manapi::ev::fs> w, manapi__fs_resolve resolve, void *) mutable
         -> bool {
             if (!manapi__fs_operation_result_error (w, resolve)) { resolve (manapi::ev::status_ok()); }
             return true;
@@ -148,7 +148,7 @@ static manapi::future<manapi::ev::status> manapi__fs_easy_operation (manapi__fs_
 
 manapi::future<manapi::ev::status_or<bool>> manapi::io::fs::exists(std::string path, manapi::cancel_token cancellation) {
     auto res = co_await manapi::io::fs::stat(std::move(path),
-        [] (ev::stat_t *st) -> void { }, std::move(cancellation));
+        [] (ev::stat_t *) -> void { }, std::move(cancellation));
     if (res.ok()) co_return true;
     if (res.syserr() == ev::ERR_NOENT) co_return false;
     co_return std::move(res);
@@ -623,14 +623,10 @@ void manapi::io::fs::path::append(std::string &path, std::string_view next) {
 
 void manapi::io::fs::path::append(std::string &path, std::string_view next, bool root) {
     auto const c_size = path.size();
-#ifdef _MSC_VER 
-    char *c = static_cast<char*>(alloca(c_size));
-#else
-    char c[c_size];
-#endif
-    memcpy (c, path.data(), c_size);
+    std::string c (c_size, '\0');
+    memcpy (c.data(), path.data(), c_size);
     path.resize(0);
-    manapi__fs_path_append(path, std::string_view(c, c_size), true, root);
+    manapi__fs_path_append(path, std::string_view(c.data(), c_size), true, root);
     manapi__fs_path_append(path, next, true, false);
 }
 

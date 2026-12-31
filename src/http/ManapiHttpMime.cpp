@@ -1,6 +1,6 @@
-#include "http/ManapiHttpMime.hpp"
-#include "fs/ManapiFilesystem.hpp"
-#include "../include/ManapiUtils.hpp"
+#include <manapicore/io/http/ManapiHttpMime.hpp>
+#include <manapicore/io/ManapiFilesystem.hpp>
+#include "../detail/ManapiUtils.hpp"
 
 const std::map <std::string_view, std::string_view> mime_by_extension = {
     {"txt", manapi::mime::types.TEXT_PLAIN},

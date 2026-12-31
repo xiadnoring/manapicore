@@ -1,6 +1,6 @@
 //#ifdef MANAPICORE_HTTP_AS_EXECUTABLE
-#   include "ManapiBigint.hpp"
-#   include "ManapiInitTools.hpp"
+#   include <manapicore/num/ManapiBigint.hpp>
+#   include <manapicore/log/ManapiInitTools.hpp>
 // #else
 // #   include <manapicore/ManapiBigint.hpp>
 // #endif

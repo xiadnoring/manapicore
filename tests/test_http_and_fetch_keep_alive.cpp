@@ -1,10 +1,9 @@
-#include "ManapiInitTools.hpp"
-#include "ManapiProcess.hpp"
-#include "ManapiFetch2.hpp"
-#include "ManapiString.hpp"
-#include "ManapiHttp.hpp"
-#include "json/ManapiJson.hpp"
-#include "std/ManapiEasyCancelToken.hpp"
+#include <manapicore/log/ManapiInitTools.hpp>
+#include <manapicore/rt/ManapiProcess.hpp>
+#include <manapicore/io/ManapiFetch2.hpp>
+#include <manapicore/text/ManapiString.hpp>
+#include <manapicore/json/ManapiJson.hpp>
+#include <manapicore/rt/ManapiEasyCancelToken.hpp>
 
 #include "./utest.h"
 #include "./tools.hpp"
@@ -35,17 +34,17 @@ UTEST (http_and_fetch, keep_alive_1) {
                 {"method", "GET"}
             };
 
-            auto fetch_res = co_await manapi::io::fetch2::http_client("http://127.0.0.1:" HTTP1PORT "/keep_alive", std::move(jparams));
+            auto fetch_res = co_await manapi::io::fetch2::fetch("http://127.0.0.1:" HTTP1PORT "/keep_alive", std::move(jparams));
 
-            manapi_log_trace2 ("manapicore::http_client", "fetch2:response finish#3");
-            auto http_client = fetch_res.unwrap();
-            manapi_log_trace2 ("manapicore::http_client", "fetch2:response finish#4");
+            manapi_log_trace2 ("manapicore::fetch", "fetch2:response finish#3");
+            auto fetch = fetch_res.unwrap();
+            manapi_log_trace2 ("manapicore::fetch", "fetch2:response finish#4");
 #define return co_return
-            ASSERT_TRUE_MSG((http_client->ok()), "check response status");
+            ASSERT_TRUE_MSG((fetch->ok()), "check response status");
 #undef return
-            manapi_log_trace2 ("manapicore::http_client", "fetch2:response finish#5");
+            manapi_log_trace2 ("manapicore::fetch", "fetch2:response finish#5");
 
-            auto text_res = co_await http_client->text();
+            auto text_res = co_await fetch->text();
             auto text = text_res.unwrap();
 
 #define return co_return

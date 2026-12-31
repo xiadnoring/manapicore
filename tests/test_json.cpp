@@ -1,9 +1,9 @@
 //#ifdef MANAPICORE_HTTP_AS_EXECUTABLE
-#   include "json/ManapiJson.hpp"
-#   include "json/ManapiJsonMask.hpp"
-#   include "json/ManapiJsonBuilder.hpp"
-#include "ManapiInitTools.hpp"
-#include "std/ManapiSlice.hpp"
+#   include <manapicore/json/ManapiJson.hpp>
+#   include <manapicore/json/ManapiJsonMask.hpp>
+#   include <manapicore/json/ManapiJsonBuilder.hpp>
+#include <manapicore/log/ManapiInitTools.hpp>
+#include <manapicore/mem/ManapiSlice.hpp>
 // #else
 // #   include <manapicore/json/ManapiJson.hpp>
 // #   include <manapicore/json/ManapiJsonMask.hpp>

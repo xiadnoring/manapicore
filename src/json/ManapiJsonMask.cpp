@@ -1,13 +1,13 @@
 #include <utility>
 
-#include "ManapiDebug.hpp"
-#include "json/ManapiJsonMask.hpp"
-#include "json/ManapiJsonBuilder.hpp"
-#include "std/ManapiContext.hpp"
-#include "encoding/ManapiUnicode.hpp"
-#include "../include/ManapiUtils.hpp"
-#include "../include/ManapiJsonMaskUtils.hpp"
-#include "json/ManapiJsonInternal.hpp"
+#include <manapicore/log/ManapiDebug.hpp>
+#include <manapicore/json/ManapiJsonMask.hpp>
+#include <manapicore/json/ManapiJsonBuilder.hpp>
+#include <manapicore/rt/ManapiRuntime.hpp>
+#include <manapicore/encoding/ManapiUnicode.hpp>
+#include "../detail/ManapiUtils.hpp"
+#include "../detail/ManapiJsonMaskUtils.hpp"
+#include <manapicore/json/ManapiJsonInternal.hpp>
 
 #define MANAPICORE_JSON_ANY (-1)
 #define MANAPICORE_JSON_NONE (-2)
@@ -56,7 +56,7 @@ manapi::json_error::status::status(errc code, std::string_view msg, std::size_t 
 
 manapi::json_error::status::~status() = default;
 
-manapi::json_error::status::status(const status &err) {
+manapi::json_error::status::status(const status &err) : manapi::status (err) {
     this->m_pos = 0;
     manapi::status::operator=(std::forward<decltype(err)>(err));
 }
@@ -605,11 +605,11 @@ manapi::json_mask_type_t & manapi::json_mask_type_t::operator=(manapi::json_mask
     return *this;
 }
 
-std::size_t manapi::json_source::dump_size(manapi::json_dump_buffer *p, manapi::json_dump_data_t *data) const {
+std::size_t manapi::json_source::dump_size(manapi::json_dump_buffer *, manapi::json_dump_data_t *) const {
     return sizeof ("undefined") - 1;
 }
 
-void manapi::json_source::dump(manapi::json_dump_buffer *p, manapi::json_dump_data_t *data) const {
+void manapi::json_source::dump(manapi::json_dump_buffer *p, manapi::json_dump_data_t *) const {
     p->push_back("undefined", sizeof ("undefined") - 1);
 }
 
@@ -632,7 +632,7 @@ manapi::json_error::status json_mask_cmp_value(const T &val, const manapi::json_
     return manapi::json_error::status_ok();
 }
 
-static manapi::json_error::status json_mask_valid_val (int flags, const manapi::json &z, const manapi::json_mask_type_t &p, std::vector<::manapi::json_mask_path_t> &paths) {
+static manapi::json_error::status json_mask_valid_val (int, const manapi::json &z, const manapi::json_mask_type_t &p, std::vector<::manapi::json_mask_path_t> &paths) {
 
     if (p.type == manapi::json::type_string) {
         // invalid type

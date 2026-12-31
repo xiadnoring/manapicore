@@ -1,11 +1,11 @@
 #include <memory>
 
-#include "ManapiTimerObject.hpp"
-#include "ManapiTimerPool.hpp"
-#include "ManapiThreadPool.hpp"
-#include "std/ManapiCancelToken.hpp"
-#include "std/ManapiContext.hpp"
-#include "../include/ManapiUtils.hpp"
+#include <manapicore/rt/ManapiTimer.hpp>
+#include <manapicore/rt/ManapiTimerPool.hpp>
+#include <manapicore/rt/ManapiThreadPool.hpp>
+#include <manapicore/rt/ManapiCancelToken.hpp>
+#include <manapicore/rt/ManapiRuntime.hpp>
+#include "../detail/ManapiUtils.hpp"
 
 enum manapi__ctoken_status_flags {
     MANAPI__CTOKEN_FLAG_CANCEL = 0x1,
@@ -22,7 +22,7 @@ struct manapi::ctoken_data_t {
     ctoken_data_t *parent;
 
     ~ctoken_data_t () {
-        if (this->cancel_sync_callback) manapi::rt::etaskpool()->release_tasks( manapi::TASK_TYPE_FUNC, 1 );
+        if (this->cancel_sync_callback) manapi::rt::task_pool()->release_tasks( manapi::TASK_TYPE_FUNC, 1 );
     }
 };
 
@@ -39,9 +39,9 @@ static void manapi__ctoken_cancel( std::shared_ptr<manapi::ctoken_data_t> m_data
     if (m_data->cancel_sync_callback) {
         auto cb = std::move(m_data->cancel_sync_callback);
         m_data->cancel_sync_callback=nullptr;
-        manapi::rt::etaskpool()->release_tasks( manapi::TASK_TYPE_FUNC, 1 );
+        manapi::rt::task_pool()->release_tasks( manapi::TASK_TYPE_FUNC, 1 );
         if (!(m_data->status & MANAPI__CTOKEN_FLAG_DISABLED)) {
-            manapi::rt::etaskpool()->append_task(std::move(cb));
+            manapi::rt::task_pool()->append_task(std::move(cb));
         }
     }
 
@@ -153,7 +153,7 @@ void manapi::cancel_token::reset() {
 
 void manapi::cancel_token::cancel_callback (std::move_only_function<void()> callback) MANAPICORE_NOEXCEPT {
     if (this->m_data) {
-        if (!this->m_data->cancel_sync_callback) manapi::rt::etaskpool()->reserve_tasks( manapi::TASK_TYPE_FUNC, 1 );
+        if (!this->m_data->cancel_sync_callback) manapi::rt::task_pool()->reserve_tasks( manapi::TASK_TYPE_FUNC, 1 );
         this->m_data->cancel_sync_callback = (std::move(callback));
     }
 }
@@ -209,8 +209,8 @@ manapi::status manapi::cancel_token::timeout(size_t timeout) MANAPICORE_NOEXCEPT
     if (this->m_data) {
         if (timeout > 0) {
             try {
-                auto handler = manapi::rt::current()->timerpool()
-                    ->append_timer_sync(timeout, [wdata = std::weak_ptr (this->m_data)] (const manapi::timer& t) mutable
+                auto handler = manapi::rt::current()->timer_pool()
+                    ->append_timer_sync(timeout, [wdata = std::weak_ptr (this->m_data)] (const manapi::timer&) mutable
                     -> void {
                         auto data = wdata.lock();
                         assert ( !!data );

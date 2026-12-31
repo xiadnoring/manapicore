@@ -1,10 +1,12 @@
+#include <manapicore/rt/ManapiRuntime.hpp>
+#include <manapicore/mem/ManapiSlice.hpp>
 #include <sstream>
 #include <array>
 
-#include "encoding/ManapiUnicode.hpp"
-#include "json/ManapiJsonBuilder.hpp"
-#include "../include/ManapiUtils.hpp"
-#include "../include/ManapiJsonMaskUtils.hpp"
+#include <manapicore/encoding/ManapiUnicode.hpp>
+#include <manapicore/json/ManapiJsonBuilder.hpp>
+#include "../detail/ManapiUtils.hpp"
+#include "../detail/ManapiJsonMaskUtils.hpp"
 
 enum json_builder_callbacks {
     JSON_CALLBACK_CHECK_TYPE,
@@ -56,7 +58,7 @@ static constexpr auto manapi__js_is_space2 = [] {
 
 static constexpr auto manapi__utf8_octet_type = [] {
     std::array<uint8_t, 256> tbl{};
-    for (uint8_t i = 0; i < (uint8_t)256; i++) {
+    for (int i = 0; i < 256; i++) {
         if ((i & 0x80) == 0)        tbl[i] = 0;   // ASCII
         else if ((i & 0xE0) == 0xC0) tbl[i] = 2;  // 110xxxxx
         else if ((i & 0xF0) == 0xE0) tbl[i] = 3;  // 1110xxxx
@@ -90,7 +92,7 @@ static constexpr auto manapi__is_valid_escape = [] {
 
 static constexpr auto manapi__hex_to_val = [] {
     std::array<uint8_t, 256> tbl{};
-    for (uint8_t i = 0; i < (uint8_t)256; i++) tbl[i] = 0xFF; // invalid
+    for (int i = 0; i < 256; i++) tbl[i] = 0xFF; // invalid
     for (uint8_t i = '0'; i <= '9'; i++) tbl[i] = i - '0';
     for (uint8_t i = 'a'; i <= 'f'; i++) tbl[i] = i - 'a' + 10;
     for (uint8_t i = 'A'; i <= 'F'; i++) tbl[i] = i - 'A' + 10;
@@ -158,7 +160,7 @@ enum json_report_errors {
 //     return manapi::json_error::status_invalid_argument("json: unexpected end of JSON input at", data->i, {});
 // }
 
-static manapi::json_error::status json_report_error (::json_report_errors z, std::string_view n, std::size_t posj, manapi::json_builder::data_t *data) {
+static manapi::json_error::status json_report_error (::json_report_errors z, std::string_view, std::size_t, manapi::json_builder::data_t *data) {
     const char *msg;
     switch (z) {
         case JSON_REPORT_INLD_CHAR: msg = "json:invalid char"; break;
@@ -496,7 +498,7 @@ void manapi::json_dump_buf_sv::push_back(char c) {
     this->push_back(&c, 1);
 }
 
-static bool json_builder_check_max_mean(manapi::json_builder::data_t *data, manapi::json_error::status *st) {
+[[maybe_unused]] static bool json_builder_check_max_mean(manapi::json_builder::data_t *data, manapi::json_error::status *st) {
 
     if (data->flags & JSON_FLAG_SKIP_TYPE) {
         return true;
@@ -540,7 +542,7 @@ static bool json_builder_check_max_mean(manapi::json_builder::data_t *data, mana
     return true;
 }
 
-static bool json_builder_check_min_mean(manapi::json_builder::data_t *data, manapi::json_error::status *st) {
+[[maybe_unused]] static bool json_builder_check_min_mean(manapi::json_builder::data_t *data, manapi::json_error::status *st) {
 
     if (data->flags & JSON_FLAG_SKIP_TYPE)
         return true;
@@ -1353,11 +1355,10 @@ manapi::json_error::status_or<manapi::json> manapi::json_builder::get() {
             if (::json_builder_call_state(this->m_data.get(), {}, j)) {
                 auto res = std::move(this->m_data->st);
                 this->clear();
-                return std::move(res);
+                return res;
             }
 
             if (!this->is_ready()) {
-                auto const indx = this->m_data->i;
                 this->clear();
                 return ::json_report_error(JSON_REPORT_UNEXP_END, "", 0, this->m_data.get());
             }
@@ -1366,7 +1367,7 @@ manapi::json_error::status_or<manapi::json> manapi::json_builder::get() {
             this->clear();
         }
 
-        return std::move(result);
+        return result;
     }
     catch (...) {
         if (this->m_data->flags & JSON_FLAG_FIN)

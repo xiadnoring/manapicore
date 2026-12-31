@@ -1,5 +1,5 @@
-#include "ManapiEventLoop.hpp"
-#include "std/ManapiThreadsMutex.hpp"
+#include <manapicore/rt/ManapiEventLoop.hpp>
+#include <manapicore/rt/ManapiThreadsMutex.hpp>
 
 struct manapi::rt::tmutex::tmutex_promise {
     tmutex *parent;

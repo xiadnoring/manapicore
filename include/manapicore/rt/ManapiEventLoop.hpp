@@ -1,0 +1,399 @@
+#pragma once
+
+#include <map>
+#include <atomic>
+
+#include <manapicore/ManapiUtils.hpp>
+#include <manapicore/num/ManapiInt.hpp>
+#include <manapicore/rt/ManapiFuture.hpp>
+#include <manapicore/rt/ManapiMutex.hpp>
+#include <manapicore/rt/ManapiPromise.hpp>
+#include <manapicore/rt/ManapiTimer.hpp>
+#include <manapicore/rt/ManapiEventStructures.hpp>
+#include <manapicore/rt/ManapiCancelToken.hpp>
+#include <manapicore/rt/ManapiStopToken.hpp>
+#include <manapicore/rt/ManapiRef.hpp>
+
+#ifdef _WIN32
+#   pragma comment(lib, "crypt32")
+#   pragma comment(lib, "ws2_32.lib")
+#   pragma comment(lib, "wldap32.lib")
+#endif
+
+namespace manapi::ev {
+    typedef std::move_only_function<void(const ev::shared_tcp &, size_t suggested_size, ev::buff_t* buf)> tcp_alloc_cb;
+
+    typedef std::move_only_function<void(const ev::shared_udp &, size_t suggested_size, ev::buff_t* buf)> udp_alloc_cb;
+
+    typedef std::move_only_function<void(const ev::shared_async &)> async_cb;
+
+    typedef std::move_only_function<void(const ev::shared_tcp &w, int status)> tcp_accept_cb;
+
+    typedef std::move_only_function<void(const ev::shared_timer &)> timer_cb;
+
+    typedef std::move_only_function<void(const ev::shared_prepare &)> prepare_cb;
+
+    typedef std::move_only_function<void(const ev::shared_check &)> check_cb;
+
+    typedef std::move_only_function<void(const ev::shared_idle &)> idle_cb;
+
+    typedef std::move_only_function<void(const ev::shared_io &, int status, int revents)> io_cb;
+
+    typedef std::move_only_function<void(const ev::shared_tcp &, int status)> connect_tcp_cb;
+
+    typedef std::move_only_function<void(const ev::shared_tcp &, ssize_t nread, const uv_buf_t *buf)> tcp_connection_cb;
+
+    typedef std::move_only_function<void(const ev::shared_udp &, ssize_t nread, const uv_buf_t *buf, const sockaddr *addr, unsigned m_flags)> udp_cb;
+
+    typedef std::move_only_function<void(const ev::shared_udp_send &, int status)> udp_send_cb;
+
+    typedef std::move_only_function<void(const ev::shared_write &, int status)> write_cb;
+
+    typedef std::move_only_function<bool(const ev::shared_fs &)> fs_cb;
+
+    typedef std::move_only_function<void(const ev::shared_random &w, int status, void *buff, std::size_t size)> random_cb;
+
+    typedef std::move_only_function<void(const ev::shared_getaddrinfo &w, int status, struct addrinfo *res)> getaddrinfo_cb;
+
+    typedef std::move_only_function<void(const ev::shared_getnameinfo &w, int status, const char *hostname, const char *service)> getnameinfo_cb;
+
+    typedef std::move_only_function<void(const ev::shared_work &w)> work_cb;
+
+    typedef std::move_only_function<void(const ev::shared_work &w, int status)> after_work_cb;
+
+    template<typename T>
+    using close_cb_t = std::move_only_function<void(const std::shared_ptr<T> &)>;
+}
+
+namespace manapi::ev::internal {
+#if MANAPICORE_CURL_DEPENDENCY
+
+    struct curl_res_value_t;
+
+    struct curl_watcher_t;
+#endif
+
+    struct request_callback_t;
+}
+
+namespace manapi {
+    class logger;
+
+    class event_loop : public std::enable_shared_from_this<event_loop> {
+        friend runtime;
+        friend timer_pool;
+
+        event_loop();
+    public:
+
+        struct finish_cb_data_t {
+            std::move_only_function<void(manapi::stop_token)> cb;
+            manapi::stop_token token;
+            uint32_t refcnt;
+        };
+
+        enum flags {
+            FLAG_WORKER_THREAD = 1<<0
+        };
+
+        static manapi::ev::status_or<std::shared_ptr<event_loop>> create (int flags, std::shared_ptr<worker_pool> taskpool, std::shared_ptr<timer_pool> tmpool, std::shared_ptr<manapi::logger> logger);
+
+        ~event_loop();
+
+        void setup_handle_interrupt () MANAPICORE_NOEXCEPT;
+
+        void send_stop ( manapi::stop_token token ) MANAPICORE_NOEXCEPT;
+
+        manapi::future<> stop ();
+
+        size_t subscribe_finish (int priority, std::move_only_function<void(manapi::stop_token token)> cb);
+
+        void unsubscribe_finish (std::size_t id);
+
+        std::size_t subscribe_clean_up (std::move_only_function<void()> cb);
+
+        void unsubscribe_clean_up (std::size_t id);
+
+        MANAPICORE_NODISCARD manapi::ev::loop_ref loop() const MANAPICORE_NOEXCEPT;
+
+        /**
+         *
+         * @param callback Callback
+         * @return
+         * @throws manapi::exception with ERR_INTERNAL code
+         */
+        manapi::ev::status_or<std::shared_ptr<ev::tcp>> create_watcher_tcp_accept (ev::tcp_accept_cb callback) MANAPICORE_NOEXCEPT;
+        /**
+         *
+         * @param read Callback
+         * @return
+         * @throws manapi::exception with ERR_INTERNAL code
+         */
+        manapi::ev::status_or<std::shared_ptr<ev::tcp>> create_watcher_tcp_connection (ev::tcp_connection_cb read, ev::tcp_alloc_cb alloc_cb) MANAPICORE_NOEXCEPT;
+        /**
+         *
+         * @param read Callback
+         * @return
+         * @throws manapi::exception with ERR_INTERNAL code
+         */
+        manapi::ev::status_or<std::pair<std::shared_ptr<ev::connect>, std::shared_ptr<ev::tcp>>> connect_tcp (const sockaddr *addr, ev::connect_tcp_cb on_connect, ev::tcp_connection_cb read, ev::tcp_alloc_cb alloc_cb) MANAPICORE_NOEXCEPT;
+        /**
+         *
+         * @param recv Callback
+         * @return
+         * @throws manapi::exception with ERR_INTERNAL code
+         */
+        manapi::ev::status_or<std::shared_ptr<ev::udp>> create_watcher_udp (ev::udp_cb recv, ev::udp_alloc_cb alloc_cb) MANAPICORE_NOEXCEPT;
+        /**
+         *
+         * @param callback Callback
+         * @return
+         * @throws manapi::exception with ERR_INTERNAL code
+         */
+        manapi::ev::status_or<std::shared_ptr<ev::io>> create_watcher_fd (int fd, ev::io_cb callback) MANAPICORE_NOEXCEPT;
+
+        /**
+         *
+         * @param callback Callback (can be null)
+         * @return
+         * @throws manapi::exception with ERR_INTERNAL code
+         */
+        manapi::ev::status_or<std::shared_ptr<ev::idle>> create_watcher_idle (ev::idle_cb callback) MANAPICORE_NOEXCEPT;
+
+        /**
+         *
+         * @param callback Callback
+         * @return
+         * @throws manapi::exception with ERR_INTERNAL code
+         */
+        manapi::ev::status_or<std::shared_ptr<ev::io>> create_watcher_socket (socket_t sock, ev::io_cb callback) MANAPICORE_NOEXCEPT;
+        /**
+         *
+         * @param callback Callback (can be null)
+         * @return
+         * @throws manapi::exception with ERR_INTERNAL code
+         */
+        manapi::ev::status_or<std::shared_ptr<ev::async>> create_watcher_async (ev::async_cb callback) MANAPICORE_NOEXCEPT;
+        /**
+         *
+         * @param callback Callback (can be null)
+         * @return
+         * @throws manapi::exception with ERR_INTERNAL code
+         */
+        manapi::ev::status_or<std::shared_ptr<ev::timer>> create_watcher_timer (ev::timer_cb callback) MANAPICORE_NOEXCEPT;
+        /**
+         *
+         * @param callback Callback (can be null)
+         * @return
+         * @throws manapi::exception with ERR_INTERNAL code
+         */
+        manapi::ev::status_or<std::shared_ptr<ev::prepare>> create_watcher_prepare (ev::prepare_cb callback) MANAPICORE_NOEXCEPT;
+        /**
+         *
+         * @param callback Callback
+         * @return
+         * @throws manapi::exception with ERR_INTERNAL code
+         */
+        manapi::ev::status_or<std::shared_ptr<ev::fs>> create_watcher_fs (ev::fs_cb callback, manapi::cancel_token token = nullptr) MANAPICORE_NOEXCEPT;
+
+        /**
+         *
+         * @param callback Callback
+         * @return
+         * @throws manapi::exception with ERR_INTERNAL code
+         */
+        manapi::ev::status_or<std::shared_ptr<ev::getaddrinfo>> create_watcher_getaddrinfo (const char *node, const char *service, const addrinfo *hints, ev::getaddrinfo_cb callback, manapi::cancel_token token = nullptr) MANAPICORE_NOEXCEPT;
+
+        /**
+         *
+         * @param callback Callback
+         * @return
+         * @throws manapi::exception with ERR_INTERNAL code
+         */
+        manapi::ev::status_or<std::shared_ptr<ev::getnameinfo>> create_watcher_getnameinfo (const struct sockaddr *addr, int m_flags, ev::getnameinfo_cb callback, manapi::cancel_token token = nullptr) MANAPICORE_NOEXCEPT;
+
+        /**
+         *
+         * @param callback Callback
+         * @return
+         * @throws manapi::exception with ERR_INTERNAL code
+         */
+        manapi::ev::status_or<std::shared_ptr<ev::random>> create_watcher_random (char *buff, std::size_t size, ev::random_cb callback, manapi::cancel_token token = nullptr) MANAPICORE_NOEXCEPT;
+
+        /**
+         *
+         * @param conn TCP connection
+         * @param callback Callback
+         * @param bufs
+         * @param nbuf
+         * @throws manapi::exception with ERR_INTERNAL code
+         * @return
+         */
+        manapi::ev::status_or<std::shared_ptr<ev::write>> create_watcher_write (ev::tcp *conn, ev::write_cb callback, const ev::buff_t *bufs, uint32_t nbuf) MANAPICORE_NOEXCEPT;
+
+
+        /**
+         *
+         * @param conn UDP connection
+         * @param callback Callback
+         * @param bufs
+         * @param nbuf
+         * @throws manapi::exception with ERR_INTERNAL code
+         * @return
+         */
+        manapi::ev::status_or<std::shared_ptr<ev::udp_send>> create_watcher_udp_send (ev::udp *conn, ev::udp_send_cb callback, const ev::buff_t *bufs, uint32_t nbuf, sockaddr *addr) MANAPICORE_NOEXCEPT;
+
+        ev::status_or<ev::shared_work> append_task (std::move_only_function<void(const ev::shared_work &w)> work, std::move_only_function<void(const ev::shared_work &w, int status)> after_work) MANAPICORE_NOEXCEPT;
+
+        manapi::future<manapi::ev::status> wait_task ( std::move_only_function< void ( const std::atomic<bool> & ) > cb, manapi::cancel_token token = nullptr);
+
+        manapi::future<manapi::ev::status> wait_async_task ( std::move_only_function< manapi::future<> ( const std::atomic<bool> & ) > cb, manapi::cancel_token token = nullptr);
+
+        void stop_watcher_ptr (ev::io *w) MANAPICORE_NOEXCEPT;
+
+        void stop_watcher_ptr (ev::async *w) MANAPICORE_NOEXCEPT;
+
+        void stop_watcher_ptr (ev::idle *w) MANAPICORE_NOEXCEPT ;
+
+        void stop_watcher_ptr (ev::udp *w) MANAPICORE_NOEXCEPT;
+
+        void stop_watcher_ptr (ev::check *w) MANAPICORE_NOEXCEPT;
+
+        void stop_watcher_ptr (ev::timer *w) MANAPICORE_NOEXCEPT;
+
+        void stop_watcher_ptr (ev::prepare *w) MANAPICORE_NOEXCEPT;
+
+        void stop_watcher_ptr (ev::write *w) MANAPICORE_NOEXCEPT;
+
+        void stop_watcher_ptr (ev::random *w) MANAPICORE_NOEXCEPT;
+
+        void stop_watcher_ptr (ev::udp_send *w) MANAPICORE_NOEXCEPT;
+
+        void stop_watcher_ptr (ev::fs *w) MANAPICORE_NOEXCEPT;
+
+        void stop_watcher_ptr (ev::getaddrinfo *w) MANAPICORE_NOEXCEPT;
+
+        void stop_watcher_ptr (ev::getnameinfo *w) MANAPICORE_NOEXCEPT;
+
+        void stop_watcher_ptr (ev::connect *w) MANAPICORE_NOEXCEPT;
+
+        template<typename T>
+        void stop_watcher (std::shared_ptr<T> w) MANAPICORE_NOEXCEPT { this->stop_watcher_ptr(w.get()); }
+
+        void stop_callback (const std::shared_ptr<ev::tcp> &s, ev::close_cb_t<ev::tcp> cb);
+        
+        void stop_callback (const std::shared_ptr<ev::udp> &s, ev::close_cb_t<ev::udp> cb);
+
+        bool has_stop_callback (const std::shared_ptr<ev::tcp> &s);
+
+        bool has_stop_callback (const std::shared_ptr<ev::udp> &s);
+
+        void read_callback (const std::shared_ptr<ev::tcp> &s, ev::tcp_connection_cb cb);
+
+        void alloc_callback (const std::shared_ptr<ev::tcp> &s, ev::tcp_alloc_cb cb);
+
+        void stop_watcher (std::shared_ptr<ev::tcp> s) MANAPICORE_NOEXCEPT;
+
+        MANAPICORE_NODISCARD const std::shared_ptr<task_pool> &taskpool () const MANAPICORE_NOEXCEPT;
+#if MANAPICORE_CURL_DEPENDENCY
+        manapi::status watch_curl (void *shared_curl, std::move_only_function<void(int result)> cb) MANAPICORE_NOEXCEPT;
+
+        manapi::status unwatch_curl (void *shared_curl) MANAPICORE_NOEXCEPT;
+
+        manapi::status unpause_watch_curl (void *shared_curl) MANAPICORE_NOEXCEPT;
+
+        manapi::status pause_watch_curl (void *shared_curl) MANAPICORE_NOEXCEPT;
+#endif
+        manapi::status request_callback (std::move_only_function<void(event_loop *ev)> *cb) MANAPICORE_NOEXCEPT;
+
+        manapi::status request_callback (std::move_only_function<void(event_loop *ev)> cb) MANAPICORE_NOEXCEPT;
+
+        static void interrupt (int sig) MANAPICORE_NOEXCEPT;
+
+//        static void lock_mutex (const rt::shared_loop_thread &ctx, std::mutex &mx) MANAPICORE_NOEXCEPT;
+//
+//        static void unlock_mutex (const rt::shared_loop_thread& ctx, std::mutex &mx) MANAPICORE_NOEXCEPT;
+
+        manapi::ev::status run () MANAPICORE_NOEXCEPT;
+
+        void shutdown () MANAPICORE_NOEXCEPT;
+
+        /**
+         * Run Event Loop
+         * @param mode Run Mode
+         * @return AbortedError when event loop is m_interrupted or stopped (you must to finish the current runtime),
+         * AlreadExists when event loop already exists,
+         * returns Ok in other cases
+         */
+        manapi::ev::status run (manapi::ev::run_modes mode) MANAPICORE_NOEXCEPT;
+
+        MANAPICORE_NODISCARD bool is_stopping () const MANAPICORE_NOEXCEPT;
+
+        MANAPICORE_NODISCARD bool is_active () const MANAPICORE_NOEXCEPT;
+
+        MANAPICORE_NODISCARD bool is_worker () const MANAPICORE_NOEXCEPT;
+
+        void increase_deps () MANAPICORE_NOEXCEPT;
+
+        void decrease_deps () MANAPICORE_NOEXCEPT;
+    protected:
+        void custom_watcher_callback_async (const std::shared_ptr<ev::async>  &w);
+
+        void wait_all (bool shutdown) MANAPICORE_NOEXCEPT;
+    private:
+#if MANAPICORE_CURL_DEPENDENCY
+        static manapi::ev::status_or<std::shared_ptr<ev::io>> handle_curl_watcher_gen(event_loop *data, socket_t fd) MANAPICORE_NOEXCEPT;
+
+        static socket_t handle_curl_open_socket (void *cbp, int socktype, void *addr);
+
+        static int handle_curl_socket (void *curl, socket_t fd, int revents, void *userp, void *) MANAPICORE_NOEXCEPT;
+
+        static int timeout_curl_socket (void *multi, long timeout_ms, void *userp) MANAPICORE_NOEXCEPT;
+
+        static int handle_curl_close_socket (void *cbp, socket_t socket);
+#endif
+        static std::atomic<bool> m_interrupted;
+
+        static std::unordered_map <size_t, std::shared_ptr<event_loop>> m_events;
+
+        static std::mutex m_stop_mx;
+
+        int m_flags;
+
+        std::shared_ptr<task_pool> m_task_pool;
+
+        std::unique_ptr<uv_loop_t> m_loop;
+
+        std::shared_ptr<worker_pool> m_taskpool;
+
+        std::unordered_map <size_t, int> m_finish_ids_cbs;
+
+        std::map <std::pair <int, std::size_t>, manapi::reference<finish_cb_data_t>> m_finish_cbs;
+
+        std::map <std::size_t, std::move_only_function<void()>> m_clean_up_cbs;
+
+        std::size_t m_callback_last_id;
+
+        std::shared_ptr<ev::async> m_interrupted_watcher;
+
+#if MANAPICORE_CURL_DEPENDENCY
+        std::unique_ptr<ev::internal::curl_watcher_t> m_curl_watcher;
+#endif
+
+        std::unique_ptr<ev::internal::request_callback_t> m_callback_watcher;
+
+        std::shared_ptr<ev::idle> m_idle_tasks;
+
+        std::shared_ptr<ev::idle> m_idle_worker_tasks;
+
+        std::shared_ptr<ev::prepare> m_prepare_tasks;
+
+        std::shared_ptr<manapi::logger> m_logger;
+
+        std::size_t m_deps;
+
+        manapi::stop_token m_stopping;
+
+        manapi::stop_token *m_stopping_last;
+    };
+}

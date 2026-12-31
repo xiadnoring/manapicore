@@ -1,9 +1,9 @@
-#include "ManapiEventStructures.hpp"
-#include "ManapiAsync.hpp"
-#include "ManapiEventLoop.hpp"
-#include "std/ManapiContext.hpp"
-#include "./include/ManapiEventStructuresInternal.hpp"
-#include "./include/ManapiDebug.hpp"
+#include <manapicore/rt/ManapiEventStructures.hpp>
+#include <manapicore/rt/ManapiFuture.hpp>
+#include <manapicore/rt/ManapiEventLoop.hpp>
+#include <manapicore/rt/ManapiRuntime.hpp>
+#include "./detail/ManapiEventStructuresInternal.hpp"
+#include "detail/ManapiDebug.hpp"
 
 #ifdef _WIN32
 #   define NOMINMAX

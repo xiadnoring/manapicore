@@ -4,9 +4,9 @@
 #include <stdexcept>
 #include <utility>
 
-#include "std/ManapiBuffer.hpp"
-#include "std/ManapiContext.hpp"
-#include "../include/ManapiUtils.hpp"
+#include <manapicore/mem/ManapiBuffer.hpp>
+#include <manapicore/rt/ManapiRuntime.hpp>
+#include "../detail/ManapiUtils.hpp"
 
 manapi::buffer::buffer() {
     this->m_src = nullptr;

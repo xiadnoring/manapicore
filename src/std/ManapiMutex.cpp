@@ -1,6 +1,6 @@
-#include "std/ManapiMutex.hpp"
-#include "std/ManapiContext.hpp"
-#include "ManapiThreadPool.hpp"
+#include <manapicore/rt/ManapiMutex.hpp>
+#include <manapicore/rt/ManapiRuntime.hpp>
+#include <manapicore/rt/ManapiThreadPool.hpp>
 
 struct manapi::rt::mutex::mutex_promise {
     mutex *parent;
@@ -127,7 +127,7 @@ void manapi::rt::mutex::unlock() MANAPICORE_NOEXCEPT {
     auto promise = this->m_stack.back();
     this->m_stack.pop_back();
 
-    manapi::rt::current()->etaskpool()->append_task(promise->handle);
+    manapi::rt::current()->task_pool()->append_task(promise->handle);
 }
 
 manapi::future<manapi::rt::mutex_locker> manapi::rt::mutex::lock_guard()  {

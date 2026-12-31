@@ -33,7 +33,7 @@
 #ifndef SHEREDOM_UTEST_H_INCLUDED
 #define SHEREDOM_UTEST_H_INCLUDED
 
-#include "ManapiInitTools.hpp"
+#include <manapicore/log/ManapiInitTools.hpp>
 
 #ifdef _MSC_VER
 /*

@@ -3,11 +3,11 @@
 #include <cstring>
 #include <unordered_map>
 
-#include "ManapiErrors.hpp"
-#include "ManapiDebug.hpp"
-#include "json/ManapiJson.hpp"
-#include "std/ManapiContext.hpp"
-#include "./include/ManapiUtils.hpp"
+#include <manapicore/ManapiErrors.hpp>
+#include <manapicore/log/ManapiDebug.hpp>
+#include <manapicore/json/ManapiJson.hpp>
+#include <manapicore/rt/ManapiRuntime.hpp>
+#include "detail/ManapiUtils.hpp"
 
 static const char* manapi__level_strings[] = {
     "TRACE", "DEBUG", "INFO", "WARN", "ERROR", "FATAL"
@@ -158,7 +158,7 @@ manapi::status_or<std::string> manapi::vsprintf(const char *data, va_list args) 
         message.resize(static_cast<std::size_t>(size));
         vsnprintf(message.data(), message.size() + 1, data, args);
 
-        return std::move(message);
+        return message;
     }
     catch (...) {
         return manapi::status_resource_exhausted("vsprintf");
@@ -507,7 +507,7 @@ void manapi::debug::flogit(log_level type, const char *file, const char *func, i
     va_end(args);
 }
 
-void manapi::debug::flogit(log_level type, const char *file, const char *func, int line, const char *name, int level, const char *fmt,...) MANAPICORE_NOEXCEPT {
+void manapi::debug::flogit(log_level type, const char *file, const char *func, int line, const char *name, int, const char *fmt,...) MANAPICORE_NOEXCEPT {
     va_list args;
     va_start(args, fmt);
     ::manapi__log(type, LOG_TRACE_HIGH, file, func, line, name, fmt, args);

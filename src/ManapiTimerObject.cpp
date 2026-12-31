@@ -1,8 +1,8 @@
-#include "ManapiTimerObject.hpp"
-#include "ManapiTimerPool.hpp"
-#include "std/ManapiContext.hpp"
-#include "./include/ManapiEventStructuresInternal.hpp"
-#include "./include/ManapiAsyncInternal.hpp"
+#include <manapicore/rt/ManapiTimer.hpp>
+#include <manapicore/rt/ManapiTimerPool.hpp>
+#include <manapicore/rt/ManapiRuntime.hpp>
+#include "./detail/ManapiEventStructuresInternal.hpp"
+#include "./detail/ManapiAsyncInternal.hpp"
 
 static void manapi__destroy_timer_data_cb (int *flags, manapi::timer::timer_data_t::timer_data_cb_t *cb, bool renew = true) MANAPICORE_NOEXCEPT {
     try {
@@ -59,7 +59,7 @@ manapi::status_or<manapi::timer> manapi::timer::create (bool interval,timer_type
 
         new (&w.m_data->cb.sync_cb) sync_cb_t (std::move(sync_cb));
 
-        return std::move(w);
+        return w;
     }
     catch (std::exception const &) {
         return manapi::status_resource_exhausted();
@@ -85,7 +85,7 @@ manapi::status_or<manapi::timer> manapi::timer::create(bool interval,timer_types
 
         new (&w.m_data->cb.async_cb) async_cb_t (std::move(async_cb));
 
-        return std::move(w);
+        return w;
     }
     catch (std::exception const &) {
         return manapi::status_resource_exhausted();
@@ -202,7 +202,7 @@ void manapi::timer::stop() MANAPICORE_NOEXCEPT {
         return;
     }
 
-    manapi::rt::current()->timerpool()->remove_timer(this->m_data);
+    manapi::rt::current()->timer_pool()->remove_timer(this->m_data);
 }
 
 void manapi::timer::callback_async(async_cb_t cb) MANAPICORE_NOEXCEPT {
@@ -232,14 +232,14 @@ void manapi::timer::callback_sync(sync_cb_t cb) MANAPICORE_NOEXCEPT {
 manapi::status manapi::timer::again(std::size_t ms) MANAPICORE_NOEXCEPT {
 
     if (this->m_data->flags & TIMER_TASK_ACTIVE)
-        manapi::rt::current()->timerpool()->remove_timer(this->m_data);
+        manapi::rt::current()->timer_pool()->remove_timer(this->m_data);
 
     this->m_data->flags |= TIMER_TASK_ENABLED;
 
     this->m_data->delay = std::chrono::milliseconds{ms};
     this->m_data->point = std::chrono::steady_clock::now() + this->m_data->delay;
 
-    return manapi::rt::current()->timerpool()->again_timer(this->m_data);
+    return manapi::rt::current()->timer_pool()->again_timer(this->m_data);
 }
 
 std::chrono::milliseconds manapi::timer::interval() const MANAPICORE_NOEXCEPT {

@@ -1,7 +1,7 @@
-#include "crypto/ManapiAES.hpp"
-#include "crypto/ManapiCryptoUtils.hpp"
-#include "std/ManapiBeforeDelete.hpp"
-#include "../include/ManapiUtils.hpp"
+#include <manapicore/crypto/ManapiAES.hpp>
+#include <manapicore/crypto/ManapiCryptoUtils.hpp>
+#include <manapicore/rt/ManapiBeforeDelete.hpp>
+#include "../detail/ManapiUtils.hpp"
 
 #if MANAPICORE_OPENSSL_DEPENDENCY
 # include <openssl/evp.h>

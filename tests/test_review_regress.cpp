@@ -8,17 +8,17 @@
 #include <string>
 #include <vector>
 
-#include "ManapiString.hpp"
-#include "ManapiMath.hpp"
-#include "crypto/ManapiBase64.hpp"
-#include "ManapiInitTools.hpp"
-#include "std/ManapiSlice.hpp"
+#include <manapicore/text/ManapiString.hpp>
+#include <manapicore/num/ManapiMath.hpp>
+#include <manapicore/text/ManapiBase64.hpp>
+#include <manapicore/log/ManapiInitTools.hpp>
+#include <manapicore/mem/ManapiSlice.hpp>
 
 #include "./utest.h"
 #include "./tools.hpp"
 
 #ifdef MANAPICORE_BIGINT_SUPPORT
-#   include "ManapiBigint.hpp"
+#   include <manapicore/num/ManapiBigint.hpp>
 #endif
 
 /* utest.h has no ASSERT_THROW — provide one */

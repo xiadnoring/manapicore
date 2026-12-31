@@ -1,9 +1,9 @@
 #include <cstring>
 
-#include "ManapiAsync.hpp"
-#include "ManapiMemoryPool.hpp"
-#include "std/ManapiSlice.hpp"
-#include "std/ManapiContext.hpp"
+#include <manapicore/rt/ManapiFuture.hpp>
+#include <manapicore/mem/ManapiAllocator.hpp>
+#include <manapicore/mem/ManapiSlice.hpp>
+#include <manapicore/rt/ManapiRuntime.hpp>
 
 enum slice__flags {
     SLICE__FLAG_CAN_FREE = 1<<0,
@@ -89,15 +89,23 @@ static manapi::status slice_rshift_add( manapi::slice_data_t *data, std::size_t 
         return manapi::status_ok();
     }
 
-#ifdef _MSC_VER
-    manapi::slice_part_t** parts = static_cast<manapi::slice_part_t**>(alloca(sizeof (manapi::slice_part_t*)*data->m_count));
-#else
-    manapi::slice_part_t *parts[data->m_count];
-#endif
+    // OVERFLOW-002 fix: VLA/alloca by unbounded m_count -> heap fallback
+    std::size_t parts_buf[64];
+    std::unique_ptr<std::size_t[]> parts_heap;
+    std::size_t *parts;
+    if (data->m_count <= 64) {
+        parts = parts_buf;
+    }
+    else {
+        parts_heap.reset(new (std::nothrow) std::size_t[data->m_count]);
+        if (!parts_heap)
+            return manapi::status_resource_exhausted("slice: no memory for rshift parts");
+        parts = parts_heap.get();
+    }
 
     auto current = data->m_first;
     for (uint32_t i = 0; i < data->m_count; i++) {
-        parts[i] = current;
+        parts[i] = reinterpret_cast<std::size_t>(current);
         current = current->next;
     }
 
@@ -116,7 +124,7 @@ static manapi::status slice_rshift_add( manapi::slice_data_t *data, std::size_t 
         data->m_count --;
 
         if (data->m_count) {
-            data->m_last = parts[data->m_count - 1];
+            data->m_last = reinterpret_cast<manapi::slice_part_t *>(parts[data->m_count - 1]);
             data->m_last->next = nullptr;
         }
         else {
@@ -254,7 +262,7 @@ static manapi::status_or<manapi::slice_base> slice_subslice (const manapi::slice
         auto const rshift = data->m_size - tmp_pos - size;
         auto z = manapi::slice_base (current, data->m_last, data->m_count - cnt, pos, rshift, data->m_size - tmp_pos + pos - rshift - pos);
         if (lastfirst) *lastfirst = lastfirst1;
-        return std::move(z);
+        return z;
     }
 
     cnt = 0;
@@ -632,7 +640,7 @@ manapi::status_or<manapi::slice_base> manapi::slice_base::subslice(std::size_t p
     auto z = *this;
     z.shift_add(pos).unwrap();
 
-    return std::move(z);
+    return z;
 }
 
 const manapi::slice_part_t * manapi::slice_base::slices_begin() const {
@@ -1306,7 +1314,7 @@ manapi::status_or<manapi::slice> manapi::slice::split(std::size_t start, std::si
             }
         }
 
-        return std::move(res);
+        return res;
     }
     catch (std::bad_alloc const &) {
         return manapi::status_resource_exhausted();

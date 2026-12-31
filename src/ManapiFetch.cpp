@@ -1,4 +1,4 @@
-#include "ManapiFetch.hpp"
+#include <manapicore/io/ManapiFetch.hpp>
 
 #if MANAPICORE_CURL_DEPENDENCY
 
@@ -7,13 +7,12 @@
 
 #   include <curl/curl.h>
 
-#   include "ManapiHttp.hpp"
-#   include "ManapiString.hpp"
-#   include "std/ManapiPromise.hpp"
-#   include "http/ManapiHttpUtils.hpp"
-#   include "http/ManapiHttpTypes.hpp"
-#   include "fs/ManapiFileStream.hpp"
-#   include "./include/ManapiUtils.hpp"
+#   include <manapicore/text/ManapiString.hpp>
+#   include <manapicore/rt/ManapiPromise.hpp>
+#   include <manapicore/io/http/ManapiHttpUtils.hpp>
+#   include <manapicore/io/http/ManapiHttpTypes.hpp>
+#   include <manapicore/io/ManapiFileStream.hpp>
+#   include <manapicore/ManapiUtils.hpp>
 
 #   define MANAPICORE_CURL_VERSION_REQUIRE(major, minor, patch) MANAPICORE_SINCE_AT_CUSTOM(LIBCURL_VERSION_MAJOR,LIBCURL_VERSION_MINOR,LIBCURL_VERSION_PATCH, major, minor, patch)
 
@@ -73,8 +72,8 @@ union manapi__fetch_recv_body_t {
 };
 
 union manapi__fetch_handler_headers_t {
-    std::move_only_function<bool(const std::shared_ptr<manapi::io::http_client> &)> sync_cb{};
-    std::move_only_function<manapi::future<bool>(const std::shared_ptr<manapi::io::http_client> &)> async_cb;
+    std::move_only_function<bool(const std::shared_ptr<manapi::io::fetch> &)> sync_cb{};
+    std::move_only_function<manapi::future<bool>(const std::shared_ptr<manapi::io::fetch> &)> async_cb;
 
     ~manapi__fetch_handler_headers_t() {}
 
@@ -199,7 +198,7 @@ struct manapi__fetch_builder_t {
     uint32_t deps;
 };
 
-struct manapi::io::http_client::data_t {
+struct manapi::io::fetch::data_t {
     uint32_t flags;
 
     std::shared_ptr<CURL> curl;
@@ -210,15 +209,15 @@ struct manapi::io::http_client::data_t {
 
     manapi__fetch_cb_t cbs;
 
-    manapi::io::http_client *parent;
+    manapi::io::fetch *parent;
 };
 
-static manapi::future<> manapi__curl_header_handler__async (std::shared_ptr<manapi::io::http_client> parent, manapi::io::http_client::data_t *m_data, bool finish) {
+static manapi::future<> manapi__curl_header_handler__async (std::shared_ptr<manapi::io::fetch> parent, manapi::io::fetch::data_t *m_data, bool finish) {
     try {
 
-        manapi_log_trace2 ("manapicore::http_client", "http_client:calling async_cb");
+        manapi_log_trace2 ("manapicore::fetch", "fetch:calling async_cb");
         auto rhs = co_await m_data->cbs.headers.async_cb ( parent );
-        manapi_log_trace2 ("manapicore::http_client", "http_client:finish calling async_cb result = %d", (int)rhs);
+        manapi_log_trace2 ("manapicore::fetch", "fetch:finish calling async_cb result = %d", (int)rhs);
 
 
         if (rhs) {
@@ -248,7 +247,7 @@ static manapi::future<> manapi__curl_header_handler__async (std::shared_ptr<mana
 
         assert(m_data->builder.deps);
 
-        manapi_log_trace2 ("manapicore::http_client", "http_client:deps=%u", m_data->builder.deps);
+        manapi_log_trace2 ("manapicore::fetch", "fetch:deps=%u", m_data->builder.deps);
 
         if (!--m_data->builder.deps) {
             m_data->builder.resolve();
@@ -263,7 +262,7 @@ static manapi::future<> manapi__curl_header_handler__async (std::shared_ptr<mana
     }
 }
 
-static manapi::future<> manapi__curl_write_handler__async (std::shared_ptr<manapi::io::http_client> parent, manapi::io::http_client::data_t *m_data, bool finish) {
+static manapi::future<> manapi__curl_write_handler__async (std::shared_ptr<manapi::io::fetch>, manapi::io::fetch::data_t *m_data, bool finish) {
     try {
         while (m_data->builder.send.empty()) {
             ssize_t rhs = -1;
@@ -289,7 +288,7 @@ static manapi::future<> manapi__curl_write_handler__async (std::shared_ptr<manap
         }
     }
     catch (std::exception const &e) {
-        manapi_log_trace ( "http_client:set_async_body failed due to %s", e.what());
+        manapi_log_trace ( "fetch:set_async_body failed due to %s", e.what());
         m_data->flags |= MANAPI__CURL_FLAG_FAILED;
     }
 
@@ -301,7 +300,7 @@ static manapi::future<> manapi__curl_write_handler__async (std::shared_ptr<manap
 
     if (! (m_data->flags & MANAPI__CURL_FLAG_SENDING) ) {
         assert(m_data->builder.deps);
-        manapi_log_trace2 ("manapicore::http_client", "http_client:deps=%u", m_data->builder.deps);
+        manapi_log_trace2 ("manapicore::fetch", "fetch:deps=%u", m_data->builder.deps);
         if (!--m_data->builder.deps) {
             m_data->builder.resolve();
         }
@@ -316,7 +315,7 @@ static manapi::future<> manapi__curl_write_handler__async (std::shared_ptr<manap
     }
 }
 
-static manapi::future<> manapi__curl_recv_handler__async (std::shared_ptr<manapi::io::http_client> parent, manapi::io::http_client::data_t * m_data, bool finish) {
+static manapi::future<> manapi__curl_recv_handler__async (std::shared_ptr<manapi::io::fetch>, manapi::io::fetch::data_t * m_data, bool finish) {
     try {
         ssize_t rhs ;
 
@@ -352,7 +351,7 @@ static manapi::future<> manapi__curl_recv_handler__async (std::shared_ptr<manapi
 
     if (! (m_data->flags & MANAPI__CURL_FLAG_RECVING) ) {
         assert(m_data->builder.deps);
-        manapi_log_trace2 ("manapicore::http_client", "http_client:deps=%u", m_data->builder.deps);
+        manapi_log_trace2 ("manapicore::fetch", "fetch:deps=%u", m_data->builder.deps);
         if (!--m_data->builder.deps) {
             m_data->builder.resolve();
         }
@@ -367,7 +366,7 @@ static manapi::future<> manapi__curl_recv_handler__async (std::shared_ptr<manapi
 }
 
 std::size_t manapi::io::curl_header_handler (char *buffer, std::size_t size, std::size_t n_items, void *userdata) {
-    auto const data = static_cast <http_client::data_t *> (userdata);
+    auto const data = static_cast <fetch::data_t *> (userdata);
     try {
         if (data->flags & MANAPI__CURL_FLAG_STATUS_PASSED) {
             std::string_view const str (buffer, size * n_items - 2);
@@ -388,14 +387,14 @@ std::size_t manapi::io::curl_header_handler (char *buffer, std::size_t size, std
         return n_items * size;
     }
     catch (std::exception const &e) {
-        manapi_log_error("%s: %s failed due to %s", "http_client", "curl_header_handler", e.what());
+        manapi_log_error("%s: %s failed due to %s", "fetch", "curl_header_handler", e.what());
     }
 
     return 0;
 }
 
 std::size_t manapi::io::curl_read_handler(char *buffer, std::size_t size, std::size_t nitems, void *user_p) {
-    auto m_data = static_cast<http_client::data_t *> (user_p);
+    auto m_data = static_cast<fetch::data_t *> (user_p);
     size = static_cast<std::size_t> (size * nitems);
 
     try {
@@ -455,14 +454,14 @@ std::size_t manapi::io::curl_read_handler(char *buffer, std::size_t size, std::s
         }
     }
     catch (std::exception const &e) {
-        manapi_log_error("%s: %s failed due to %s", "http_client", "curl_read_handler", e.what());
+        manapi_log_error("%s: %s failed due to %s", "fetch", "curl_read_handler", e.what());
     }
 
     return CURL_READFUNC_ABORT;
 }
 
 std::size_t manapi::io::curl_write_handler (char *buffer, std::size_t size, std::size_t nitems, void *user_p) {
-    auto m_data = static_cast <http_client::data_t *> (user_p);
+    auto m_data = static_cast <fetch::data_t *> (user_p);
 
     try {
         // call user handler
@@ -549,7 +548,7 @@ std::size_t manapi::io::curl_write_handler (char *buffer, std::size_t size, std:
         }
     }
     catch (std::exception const &e) {
-        manapi_log_error("%s: %s failed due to %s", "http_client", "curl_write_handler", e.what());
+        manapi_log_error("%s: %s failed due to %s", "fetch", "curl_write_handler", e.what());
 
         if (m_data->flags & MANAPI__CURL_FLAG_RECVING)
             m_data->flags ^= MANAPI__CURL_FLAG_RECVING;
@@ -569,17 +568,17 @@ static size_t manapi__curl_send_formdata_cb_read (char *buffer, size_t size, siz
     return func (buffer, size * nitems);
 }
 
-static int manapi__curl_send_formdata_cb_seek (void *userp, curl_off_t offset, int origin) {
+static int manapi__curl_send_formdata_cb_seek (void *, curl_off_t, int) {
     return CURL_SEEKFUNC_OK;
 }
 
-static void manapi__curl_send_formdata_cb_free (void *userp) {
+static void manapi__curl_send_formdata_cb_free (void *) {
     // pass
 }
 
 // main functions
 
-static void manapi__fetch_cleanup(manapi::io::http_client *p, manapi::io::http_client::data_t *data) {
+static void manapi__fetch_cleanup(manapi::io::fetch *, manapi::io::fetch::data_t *data) {
 
     data->cbs.headers.reset(data->flags, false);
     data->cbs.recv.reset(data->flags, false);
@@ -597,21 +596,21 @@ static void manapi__fetch_cleanup(manapi::io::http_client *p, manapi::io::http_c
     data->flags = 0;
 }
 
-manapi::io::http_client::http_client(std::string url) {
+manapi::io::fetch::fetch(std::string url) {
 
-    this->m_data = std::make_unique <http_client::data_t>();
+    this->m_data = std::make_unique <fetch::data_t>();
     this->m_data->parent = this;
 
     this->init(std::move(url)).unwrap();
 }
 
-manapi::io::http_client::~http_client() {
+manapi::io::fetch::~fetch() {
 
     this->clear();
 
 }
 
-manapi::status manapi::io::http_client::init(std::string url) {
+manapi::status manapi::io::fetch::init(std::string url) {
     try {
         if ( this->m_data->flags & MANAPI__CURL_FLAG_IS_PROCESSING) return manapi::status_unavailable();
 
@@ -630,11 +629,11 @@ manapi::status manapi::io::http_client::init(std::string url) {
     }
 }
 
-manapi::status_or<std::shared_ptr<manapi::io::http_client>> manapi::io::http_client::create(std::string url) MANAPICORE_NOEXCEPT {
-    return std::shared_ptr<http_client>(new http_client(std::move(url)));
+manapi::status_or<std::shared_ptr<manapi::io::fetch>> manapi::io::fetch::create(std::string url) MANAPICORE_NOEXCEPT {
+    return std::shared_ptr<fetch>(new fetch(std::move(url)));
 }
 
-manapi::future<manapi::status> manapi::io::http_client::perform(manapi::cancel_token token) {
+manapi::future<manapi::status> manapi::io::fetch::perform(manapi::cancel_token token) {
     auto st = manapi::status_ok();
     CURLcode status;
 
@@ -729,7 +728,7 @@ manapi::future<manapi::status> manapi::io::http_client::perform(manapi::cancel_t
                     auto st = manapi::rt::current()->eventloop()->unwatch_curl(&z);
                     if (!st.ok()) {
                         manapi_log_trace(manapi::debug::LOG_TRACE_HIGH, "%s: %s failed due to %.*s",
-                                         "http_client", "cancellation", st.msg().size(), st.msg().data());
+                                         "fetch", "cancellation", st.msg().size(), st.msg().data());
                     }
                 });
             }
@@ -738,7 +737,7 @@ manapi::future<manapi::status> manapi::io::http_client::perform(manapi::cancel_t
 
             {
                 struct perform_data_t {
-                    manapi::io::http_client *p;
+                    manapi::io::fetch *p;
                     CURLcode status;
                 } perform_data(this);
 
@@ -750,12 +749,12 @@ manapi::future<manapi::status> manapi::io::http_client::perform(manapi::cancel_t
                         manapi::rt::current()->eventloop()->watch_curl(&perform_data.p->m_data->curl,
                             [&perform_data](int status)
                                   -> void {
-                            manapi_log_trace2 ( "manapicore::http_client", "watch_curl:Unbind perform_data=%p deps=%u", &perform_data, perform_data.p->m_data->builder.deps);
+                            manapi_log_trace2 ( "manapicore::fetch", "watch_curl:Unbind perform_data=%p deps=%u", &perform_data, perform_data.p->m_data->builder.deps);
                             perform_data.status = static_cast<CURLcode> (status);
                             if (!--perform_data.p->m_data->builder.deps) {
                                 perform_data.p->m_data->builder.resolve();
                             }
-                            manapi_log_trace2 ( "manapicore::http_client", "watch_curl:Finish unbind perform_data=%p", &perform_data);
+                            manapi_log_trace2 ( "manapicore::fetch", "watch_curl:Finish unbind perform_data=%p", &perform_data);
                         }).unwrap();
                     }
                     catch (...) {
@@ -772,7 +771,7 @@ manapi::future<manapi::status> manapi::io::http_client::perform(manapi::cancel_t
             if (status == CURLE_OK) {
 
                 if ( this->m_data->flags & MANAPI__CURL_FLAG_FAILED ) {
-                    st = manapi::status_unknown("http_client:failed");
+                    st = manapi::status_unknown("fetch:failed");
                     goto errst;
                 }
 
@@ -783,7 +782,7 @@ manapi::future<manapi::status> manapi::io::http_client::perform(manapi::cancel_t
                     }
                     else if (this->m_data->cbs.headers.sync_cb) {
                         if (this->m_data->cbs.headers.sync_cb ( this->shared_from_this() )) {
-                            st = manapi::status_unknown("http_client:failed");
+                            st = manapi::status_unknown("fetch:failed");
                             goto errst;
                         }
                     }
@@ -804,13 +803,13 @@ manapi::future<manapi::status> manapi::io::http_client::perform(manapi::cancel_t
 
                         while (total < sv.size()) {
                             auto rhs = this->m_data->cbs.recv.sync_cb ( const_cast<char *>(sv.data()), sv.size() );
-                            if (rhs < 0) co_return manapi::status_unknown("http_client:failed");
+                            if (rhs < 0) co_return manapi::status_unknown("fetch:failed");
                             total += static_cast<std::size_t> (rhs);
                         }
                     }
                 }
 
-                manapi_log_trace(debug::LOG_TRACE_LOW, "http_client(%p):jobs have been finished", this->m_data.get());
+                manapi_log_trace(debug::LOG_TRACE_LOW, "fetch(%p):jobs have been finished", this->m_data.get());
 
                 st = manapi::status_ok();
                 goto errst;
@@ -820,7 +819,7 @@ manapi::future<manapi::status> manapi::io::http_client::perform(manapi::cancel_t
             }
         }
         catch (std::exception const &e) {
-            manapi_log_trace(manapi::debug::LOG_TRACE_HIGH, "%s failed due to %s", "http_client", e.what());
+            manapi_log_trace(manapi::debug::LOG_TRACE_HIGH, "%s failed due to %s", "fetch", e.what());
             status = CURLE_AGAIN;
         }
     }
@@ -828,8 +827,8 @@ manapi::future<manapi::status> manapi::io::http_client::perform(manapi::cancel_t
         st = status_resource_exhausted();
     }
     catch (std::exception const &e) {
-        manapi_log_error("%s due to %s", "http_client:Failed", e.what());
-        st = status_internal("http_client:Failed");
+        manapi_log_error("%s due to %s", "fetch:Failed", e.what());
+        st = status_internal("fetch:Failed");
     }
 
     goto errst;
@@ -844,17 +843,17 @@ errst:
     co_return std::move(st);
 }
 
-std::map <std::string, std::string, std::less<>> &manapi::io::http_client::headers() {
+std::map <std::string, std::string, std::less<>> &manapi::io::fetch::headers() {
     return this->m_data->builder.recv_headers;
 }
 
-void manapi::io::http_client::clear() {
+void manapi::io::fetch::clear() {
     if ( this->m_data->flags & MANAPI__CURL_FLAG_IS_PROCESSING) throw std::runtime_error ("unavailable");
 
     manapi__fetch_cleanup (this, this->m_data.get());
 }
 
-manapi::status manapi::io::http_client::recv_body(std::move_only_function<ssize_t(char *, std::size_t)> handler) MANAPICORE_NOEXCEPT {
+manapi::status manapi::io::fetch::recv_body(std::move_only_function<ssize_t(char *, std::size_t)> handler) MANAPICORE_NOEXCEPT {
     if (this->m_data->flags & MANAPI__CURL_FLAG_HEADERS_RECEIVED) return manapi::status_unavailable();
 
     this->m_data->cbs.recv.reset( this->m_data->flags, false );
@@ -863,7 +862,7 @@ manapi::status manapi::io::http_client::recv_body(std::move_only_function<ssize_
     return manapi::status_ok();
 }
 
-manapi::future<manapi::status_or<std::string>> manapi::io::http_client::text() {
+manapi::future<manapi::status_or<std::string>> manapi::io::fetch::text() {
     try {
         std::string content;
 
@@ -890,12 +889,12 @@ manapi::future<manapi::status_or<std::string>> manapi::io::http_client::text() {
         co_return manapi::status_resource_exhausted();
     }
     catch (std::exception const &e) {
-        manapi_log_error("%s due to %s", "http_client:Text failed", e.what());
-        co_return manapi::status_internal("http_client:Text failed");
+        manapi_log_error("%s due to %s", "fetch:Text failed", e.what());
+        co_return manapi::status_internal("fetch:Text failed");
     }
 }
 
-manapi::future<manapi::status_or<manapi::json>> manapi::io::http_client::json() {
+manapi::future<manapi::status_or<manapi::json>> manapi::io::fetch::json() {
     auto res = co_await text();
 
     if (!res.ok())
@@ -905,7 +904,7 @@ manapi::future<manapi::status_or<manapi::json>> manapi::io::http_client::json() 
 }
 
 
-manapi::status manapi::io::http_client::recv_async_body(std::move_only_function<manapi::future<ssize_t>(manapi::slice_view buffs, bool fin)> handler) MANAPICORE_NOEXCEPT {
+manapi::status manapi::io::fetch::recv_async_body(std::move_only_function<manapi::future<ssize_t>(manapi::slice_view buffs, bool fin)> handler) MANAPICORE_NOEXCEPT {
 
     if (this->m_data->flags & MANAPI__CURL_FLAG_HEADERS_RECEIVED) return manapi::status_unavailable();
 
@@ -915,7 +914,7 @@ manapi::status manapi::io::http_client::recv_async_body(std::move_only_function<
     return manapi::status_ok();
 }
 
-manapi::status manapi::io::http_client::recv_headers(std::move_only_function<bool(const std::shared_ptr<manapi::io::http_client> &)> handler) MANAPICORE_NOEXCEPT {
+manapi::status manapi::io::fetch::recv_headers(std::move_only_function<bool(const std::shared_ptr<manapi::io::fetch> &)> handler) MANAPICORE_NOEXCEPT {
     if ( this->m_data->flags & MANAPI__CURL_FLAG_IS_PROCESSING) return manapi::status_unavailable();
 
     this->m_data->cbs.headers.reset( this->m_data->flags, false );
@@ -924,7 +923,7 @@ manapi::status manapi::io::http_client::recv_headers(std::move_only_function<boo
     return manapi::status_ok();
 }
 
-manapi::status manapi::io::http_client::recv_async_headers(std::move_only_function<manapi::future<bool>(const std::shared_ptr<manapi::io::http_client> &)> handler) MANAPICORE_NOEXCEPT {
+manapi::status manapi::io::fetch::recv_async_headers(std::move_only_function<manapi::future<bool>(const std::shared_ptr<manapi::io::fetch> &)> handler) MANAPICORE_NOEXCEPT {
     if ( this->m_data->flags & MANAPI__CURL_FLAG_IS_PROCESSING) return manapi::status_unavailable();
 
     this->m_data->cbs.headers.reset( this->m_data->flags, true );
@@ -933,7 +932,7 @@ manapi::status manapi::io::http_client::recv_async_headers(std::move_only_functi
     return manapi::status_ok();
 }
 
-manapi::status manapi::io::http_client::send_body(form_data params) MANAPICORE_NOEXCEPT {
+manapi::status manapi::io::fetch::send_body(form_data params) MANAPICORE_NOEXCEPT {
     if ( this->m_data->flags & MANAPI__CURL_FLAG_IS_PROCESSING) return manapi::status_unavailable();
 
     this->m_data->body.reset( this->m_data->flags, MANAPI__CURL_FLAG_BODY_FORMDATA );
@@ -943,7 +942,7 @@ manapi::status manapi::io::http_client::send_body(form_data params) MANAPICORE_N
 }
 
 
-manapi::status manapi::io::http_client::method(std::string_view method) MANAPICORE_NOEXCEPT {
+manapi::status manapi::io::fetch::method(std::string_view method) MANAPICORE_NOEXCEPT {
     if ( this->m_data->flags & MANAPI__CURL_FLAG_IS_PROCESSING) return manapi::status_unavailable();
 
     if (!manapi::text::equals("get", method, 0b01)) {
@@ -971,7 +970,7 @@ manapi::status manapi::io::http_client::method(std::string_view method) MANAPICO
     return manapi::status_ok();
 }
 
-manapi::status manapi::io::http_client::send_body(std::string str) MANAPICORE_NOEXCEPT {
+manapi::status manapi::io::fetch::send_body(std::string str) MANAPICORE_NOEXCEPT {
     if ( this->m_data->flags & MANAPI__CURL_FLAG_IS_PROCESSING) return manapi::status_unavailable();
 
     this->m_data->body.reset( this->m_data->flags, MANAPI__CURL_FLAG_BODY_PLAIN );
@@ -980,7 +979,7 @@ manapi::status manapi::io::http_client::send_body(std::string str) MANAPICORE_NO
     return manapi::status_ok();
 }
 
-manapi::status manapi::io::http_client::send_body(manapi::slice_view str) MANAPICORE_NOEXCEPT {
+manapi::status manapi::io::fetch::send_body(manapi::slice_view str) MANAPICORE_NOEXCEPT {
     if ( this->m_data->flags & MANAPI__CURL_FLAG_IS_PROCESSING) return manapi::status_unavailable();
 
 
@@ -998,7 +997,7 @@ manapi::status manapi::io::http_client::send_body(manapi::slice_view str) MANAPI
     return this->send_content_length ( static_cast<ssize_t>(str.size()) );
 }
 
-manapi::future<manapi::status> manapi::io::http_client::send_body(http::file_transfer_info file_info) {
+manapi::future<manapi::status> manapi::io::fetch::send_body(http::file_transfer_info file_info) {
     if ( this->m_data->flags & MANAPI__CURL_FLAG_IS_PROCESSING) co_return manapi::status_unavailable();
 
     auto file = manapi::io::fs::fstream::create (file_info.filelocal()).unwrap();
@@ -1023,7 +1022,7 @@ manapi::future<manapi::status> manapi::io::http_client::send_body(http::file_tra
     });
 }
 
-manapi::status manapi::io::http_client::send_async_body(std::move_only_function<manapi::future<ssize_t>(slice_view buffs, bool &fin)> handler) MANAPICORE_NOEXCEPT {
+manapi::status manapi::io::fetch::send_async_body(std::move_only_function<manapi::future<ssize_t>(slice_view buffs, bool &fin)> handler) MANAPICORE_NOEXCEPT {
 
     if ( this->m_data->flags & MANAPI__CURL_FLAG_IS_PROCESSING) return manapi::status_unavailable();
 
@@ -1035,7 +1034,7 @@ manapi::status manapi::io::http_client::send_async_body(std::move_only_function<
     return manapi::status_ok();
 }
 
-manapi::status manapi::io::http_client::send_body(std::move_only_function<ssize_t(char *, std::size_t)> handler) MANAPICORE_NOEXCEPT {
+manapi::status manapi::io::fetch::send_body(std::move_only_function<ssize_t(char *, std::size_t)> handler) MANAPICORE_NOEXCEPT {
     if ( this->m_data->flags & MANAPI__CURL_FLAG_IS_PROCESSING) return manapi::status_unavailable();
 
     this->m_data->body.reset( this->m_data->flags, MANAPI__CURL_FLAG_BODY_CALLBACK );
@@ -1046,7 +1045,7 @@ manapi::status manapi::io::http_client::send_body(std::move_only_function<ssize_
     return manapi::status_ok();
 }
 
-manapi::status manapi::io::http_client::send_header(std::string_view key, std::string_view value) MANAPICORE_NOEXCEPT {
+manapi::status manapi::io::fetch::send_header(std::string_view key, std::string_view value) MANAPICORE_NOEXCEPT {
     if ( this->m_data->flags & MANAPI__CURL_FLAG_IS_PROCESSING) return manapi::status_unavailable();
 
     try {
@@ -1093,11 +1092,11 @@ manapi::status manapi::io::http_client::send_header(std::string_view key, std::s
     }
 }
 
-void *manapi::io::http_client::custom() MANAPICORE_NOEXCEPT {
+void *manapi::io::fetch::custom() MANAPICORE_NOEXCEPT {
     return this->m_data->curl.get();
 }
 
-uint16_t manapi::io::http_client::status_code() const MANAPICORE_NOEXCEPT {
+uint16_t manapi::io::fetch::status_code() const MANAPICORE_NOEXCEPT {
     long code;
 
     CURLcode status;
@@ -1109,22 +1108,22 @@ uint16_t manapi::io::http_client::status_code() const MANAPICORE_NOEXCEPT {
     return static_cast<uint16_t>(code);
 }
 
-manapi::status manapi::io::http_client::option(manapi::io::http_client::option_type type, int32_t value) MANAPICORE_NOEXCEPT {
+manapi::status manapi::io::fetch::option(manapi::io::fetch::option_type type, int32_t value) MANAPICORE_NOEXCEPT {
     if ( this->m_data->flags & MANAPI__CURL_FLAG_IS_PROCESSING) return manapi::status_unavailable();
 
     CURLoption curlopt_type;
 
     switch (type) {
-        case http_client::OPTION_HTTP1_1: curlopt_type = CURLOPT_HTTP_VERSION; value = CURL_HTTP_VERSION_1_1; break;
-        case http_client::OPTION_HTTP2: curlopt_type = CURLOPT_HTTP_VERSION; value = CURL_HTTP_VERSION_2_PRIOR_KNOWLEDGE; break;
-        case http_client::OPTION_HTTP3: curlopt_type = CURLOPT_HTTP_VERSION; value = CURL_HTTP_VERSION_3; break;
-        case http_client::OPTION_ALPN: curlopt_type = CURLOPT_SSL_ENABLE_ALPN; break;
-        case http_client::OPTION_VERBOSE: curlopt_type = CURLOPT_VERBOSE; break;
-        case http_client::OPTION_TCP_NO_DELAY: curlopt_type = CURLOPT_TCP_NODELAY; break;
-        case http_client::OPTION_VERIFY_HOST: curlopt_type = CURLOPT_SSL_VERIFYHOST; break;
-        case http_client::OPTION_VERIFY_PEER: curlopt_type = CURLOPT_SSL_VERIFYPEER; break;
-        case http_client::OPTION_TIMEOUT: curlopt_type = CURLOPT_CONNECTTIMEOUT_MS; break;
-        default: return manapi::status_invalid_argument("http_client:option invalid");
+        case fetch::OPTION_HTTP1_1: curlopt_type = CURLOPT_HTTP_VERSION; value = CURL_HTTP_VERSION_1_1; break;
+        case fetch::OPTION_HTTP2: curlopt_type = CURLOPT_HTTP_VERSION; value = CURL_HTTP_VERSION_2_PRIOR_KNOWLEDGE; break;
+        case fetch::OPTION_HTTP3: curlopt_type = CURLOPT_HTTP_VERSION; value = CURL_HTTP_VERSION_3; break;
+        case fetch::OPTION_ALPN: curlopt_type = CURLOPT_SSL_ENABLE_ALPN; break;
+        case fetch::OPTION_VERBOSE: curlopt_type = CURLOPT_VERBOSE; break;
+        case fetch::OPTION_TCP_NO_DELAY: curlopt_type = CURLOPT_TCP_NODELAY; break;
+        case fetch::OPTION_VERIFY_HOST: curlopt_type = CURLOPT_SSL_VERIFYHOST; break;
+        case fetch::OPTION_VERIFY_PEER: curlopt_type = CURLOPT_SSL_VERIFYPEER; break;
+        case fetch::OPTION_TIMEOUT: curlopt_type = CURLOPT_CONNECTTIMEOUT_MS; break;
+        default: return manapi::status_invalid_argument("fetch:option invalid");
     }
 
     auto const res = curl_easy_setopt(this->m_data->curl.get(), curlopt_type, value);
@@ -1134,7 +1133,7 @@ manapi::status manapi::io::http_client::option(manapi::io::http_client::option_t
     return status_invalid_argument(curl_easy_strerror(res));
 }
 
-manapi::status manapi::io::http_client::send_content_length(int64_t length) MANAPICORE_NOEXCEPT {
+manapi::status manapi::io::fetch::send_content_length(int64_t length) MANAPICORE_NOEXCEPT {
     CURLcode status;
     if ((status = curl_easy_setopt(this->m_data->curl.get(), CURLOPT_POSTFIELDSIZE_LARGE, length)) != CURLE_OK)
         return manapi::status_unknown(::curl_easy_strerror(status));

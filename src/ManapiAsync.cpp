@@ -1,7 +1,7 @@
-#include "ManapiAsync.hpp"
-#include "ManapiThreadPool.hpp"
-#include "std/ManapiContext.hpp"
-#include "ManapiInitTools.hpp"
+#include <manapicore/rt/ManapiFuture.hpp>
+#include <manapicore/rt/ManapiThreadPool.hpp>
+#include <manapicore/rt/ManapiRuntime.hpp>
+#include <manapicore/log/ManapiInitTools.hpp>
 
 struct current_data_t {
     std::size_t st_cnt = 0;
@@ -39,7 +39,7 @@ const std::shared_ptr<manapi::loop_thread> & manapi::rt::try_current() MANAPICOR
     return current_ctxasync().loop_thread;
 }
 
-bool manapi::context_exists() MANAPICORE_NOEXCEPT {
+bool manapi::runtime_exists() MANAPICORE_NOEXCEPT {
     return !!current_ctxasync().loop_thread;
 }
 
@@ -65,7 +65,7 @@ void manapi::rt::internal::future_awaiter_suspend(promise_base_future *promise, 
     auto current_stack_cnt_ = manapi::rt::internal::current_stack_cnt_crt ();
     if (current_stack_cnt_ >= rt::internal::max_stack_depth_crt()) {
         auto &ctx = manapi::rt::try_current();
-        if (ctx) { ctx->etaskpool()->append_task( handle ); }
+        if (ctx) { ctx->task_pool()->append_task( handle ); }
 
         return;
     }

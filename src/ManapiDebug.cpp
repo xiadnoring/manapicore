@@ -1,2 +1,2 @@
-#include "./include/ManapiDebug.hpp"
+#include "detail/ManapiDebug.hpp"
 

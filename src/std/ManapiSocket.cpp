@@ -1,8 +1,8 @@
 #include <fcntl.h>
 
-#include "ManapiEventLoop.hpp"
-#include "std/ManapiSocket.hpp"
-#include "../include/ManapiUtils.hpp"
+#include <manapicore/rt/ManapiEventLoop.hpp>
+#include <manapicore/rt/ManapiSocket.hpp>
+#include "../detail/ManapiUtils.hpp"
 
 #if defined(__unix__)||defined(__APPLE__)
 #   include <arpa/inet.h>
@@ -19,7 +19,7 @@
 #endif
 
 
-static manapi::ev::io_cb manapi__pio_ready_mk(int flags, manapi::socket_t fd,manapi::rt::promise_sync<manapi::ev::status_or<int>>::resolve_t resolve, manapi::cancel_token cancellation) {
+static manapi::ev::io_cb manapi__pio_ready_mk(int flags, manapi::socket_t,manapi::rt::promise_sync<manapi::ev::status_or<int>>::resolve_t resolve, manapi::cancel_token cancellation) {
     try {
         return [flags, resolve = std::move(resolve), cancellation = std::move(cancellation)]
             (const std::shared_ptr<manapi::ev::io> &w, int status, int revents) mutable
@@ -99,11 +99,10 @@ manapi::status_or<manapi::socket_t> manapi::rt::create_socket(int family, int pr
 
 #ifdef _WIN32
     char param_true = 1;
-    char param_false = 0;
 #else
     int param_true = 1;
-    int param_false = 0;
 #endif
+    (void) 0;
 
     if (0 > setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &param_true, sizeof(param_true))) {
         manapi_log_trace(manapi::debug::LOG_TRACE_HIGH, "%s fd=%d", "setsockopt(): SO_REUSEADDR failed", fd);
@@ -129,7 +128,7 @@ void manapi::rt::close_descriptor(socket_t fd) MANAPICORE_NOEXCEPT {
 
 manapi::future<manapi::ev::status_or<int>> manapi::rt::custom_ready(int flags, socket_t fd) {
     typedef manapi::rt::promise_sync<manapi::ev::status_or<int>> promise;
-    co_return co_await promise ([flags, fd] (promise::resolve_t resolve, promise::reject_t reject) -> void {
+    co_return co_await promise ([flags, fd] (promise::resolve_t resolve, promise::reject_t) -> void {
         auto cb = manapi__pio_ready_mk(flags, fd, resolve, nullptr);
         auto wres = rt::current()->eventloop()->create_watcher_socket(fd, std::move(cb));
         if (!wres) {
@@ -152,7 +151,7 @@ manapi::future<manapi::ev::status> manapi::rt::write_ready(socket_t fd) {
 manapi::future<manapi::ev::status_or<int>> manapi::rt::custom_ready(int flags, socket_t fd, cancel_token cancellation) {
     using promise = promise_sync<manapi::ev::status_or<int>>;
 
-    auto res = co_await  promise([flags, fd, cancellation] (promise::resolve_t resolve, promise::reject_t reject) mutable -> void {
+    auto res = co_await  promise([flags, fd, cancellation] (promise::resolve_t resolve, promise::reject_t) mutable -> void {
         auto cb = manapi__pio_ready_mk(flags, fd, resolve, cancellation);
         manapi__pio_ready(fd, flags, std::move(cb), resolve, std::move(cancellation));
     });

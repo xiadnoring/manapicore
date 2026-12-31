@@ -1,8 +1,8 @@
 #include <filesystem>
 
-#include "crypto/ManapiCryptoUtils.hpp"
-#include "../include/ManapiWindows.hpp"
-#include "../include/ManapiDefaultErrors.hpp"
+#include <manapicore/crypto/ManapiCryptoUtils.hpp>
+#include "../detail/ManapiWindows.hpp"
+#include "../detail/ManapiDefaultErrors.hpp"
 
 #if MANAPICORE_OPENSSL_DEPENDENCY
 #   include <openssl/ssl.h>
@@ -81,7 +81,7 @@ manapi::future<manapi::status> manapi::crypto::async_random_string(char *buff, s
         res = co_await promise ([&] (promise::resolve_t resolve, promise::reject_t reject) mutable
             -> void {
             try {
-                auto w = manapi::rt::current()->eventloop()->create_watcher_random(buff, len, [resolve, reject] (const std::shared_ptr<ev::random> &w, int status, void *buff, std::size_t size) mutable
+                auto w = manapi::rt::current()->eventloop()->create_watcher_random(buff, len, [resolve, reject] (const std::shared_ptr<ev::random> &, int status, void *, std::size_t) mutable
                     -> void {
                         if (status) {
                             resolve(manapi::status_internal("random() failed"));
@@ -121,9 +121,9 @@ manapi::status_or<std::string> manapi::crypto::random_string(std::size_t len) {
 
         auto err = ::manapi__random_string(rnd.data(), rnd.size());
         if (err.ok())
-            return std::move(rnd);
+            return rnd;
 
-        return std::move(err);
+        return err;
     }
     catch (std::bad_alloc const &) {
         return status_resource_exhausted();
@@ -144,7 +144,7 @@ manapi::status_or<std::string> manapi::crypto::strdec2strhex(std::string_view in
             output.push_back(hex_digits[static_cast<uint8_t>(c) >> 4]);
             output.push_back(hex_digits[static_cast<uint8_t>(c) & 15]);
         }
-        return std::move(output);
+        return output;
     }
     catch (std::bad_alloc const &) {
         return status_resource_exhausted();
@@ -184,7 +184,7 @@ manapi::status_or<std::string> manapi::crypto::strhex2strdec(std::string_view he
 
             newString.push_back(static_cast<char>((static_cast<uint8_t>(a) << 4) | static_cast<uint8_t>(b)));
         }
-        return std::move(newString);
+        return newString;
     }
     catch (std::bad_alloc const &) {
         return status_resource_exhausted();

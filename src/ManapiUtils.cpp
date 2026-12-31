@@ -1,7 +1,7 @@
 #include <mutex>
 #include <stack>
 
-#include "./include/ManapiUtils.hpp"
+#include "detail/ManapiUtils.hpp"
 
 #if MANAPICORE_CPPTRACE_DEPENDENCY
 #   include <cpptrace/cpptrace.hpp>

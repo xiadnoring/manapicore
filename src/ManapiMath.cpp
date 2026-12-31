@@ -1,7 +1,7 @@
 #include <random>
 
-#include "ManapiMath.hpp"
-#include "./include/ManapiUtils.hpp"
+#include <manapicore/num/ManapiMath.hpp>
+#include "detail/ManapiUtils.hpp"
 
 int64_t manapi::num::binpow(int64_t a, int n) MANAPICORE_NOEXCEPT {
     int64_t res = 1;

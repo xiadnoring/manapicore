@@ -1,7 +1,7 @@
-#include "ManapiProcess.hpp"
-#include "ManapiDebug.hpp"
-#include "ManapiEventLoop.hpp"
-#include "./include/ManapiUtils.hpp"
+#include <manapicore/rt/ManapiProcess.hpp>
+#include <manapicore/log/ManapiDebug.hpp>
+#include <manapicore/rt/ManapiEventLoop.hpp>
+#include "detail/ManapiUtils.hpp"
 
 manapi::ev::status manapi::process::set_env(std::string_view name, std::string_view value) {
     if (auto rhs = uv_os_setenv(name.data(), value.data()))
@@ -24,5 +24,5 @@ manapi::ev::status_or<std::string> manapi::process::get_env(std::string_view nam
     }
 
     result.resize(size);
-    return std::move(result);
+    return result;
 }

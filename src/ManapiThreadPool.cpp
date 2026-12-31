@@ -2,10 +2,10 @@
 #include <cassert>
 #include <future>
 
-#include "ManapiThreadPool.hpp"
-#include "ManapiAsync.hpp"
-#include "ManapiDebug.hpp"
-#include "./include/ManapiUtils.hpp"
+#include <manapicore/rt/ManapiThreadPool.hpp>
+#include <manapicore/rt/ManapiFuture.hpp>
+#include <manapicore/log/ManapiDebug.hpp>
+#include "detail/ManapiUtils.hpp"
 
 #define THREADPOOL__PREALLOC_ALIGN ((std::size_t)512)
 
@@ -241,6 +241,8 @@ namespace manapi {
                 rez = this->m_data->m_tasks.size() + sz;
                 this->m_data->m_tasks.reserve((rez + (THREADPOOL__PREALLOC_ALIGN - 1)) & ~(THREADPOOL__PREALLOC_ALIGN - 1));
                 this->m_data->m_reserved_tasks += sz;
+                break;
+            case TASK_TYPE_HANDLE:
                 break;
         }
     }

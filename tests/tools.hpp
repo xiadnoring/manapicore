@@ -4,15 +4,14 @@
 #   undef MANAPICORE_BUILD_SHARED_LIBS
 #endif
 
-#include "ManapiInitTools.hpp"
-#include "ManapiProcess.hpp"
-#include "ManapiString.hpp"
-#include "ManapiHttp.hpp"
-#include "json/ManapiJson.hpp"
-#include "ManapiTimerPool.hpp"
-#include "std/ManapiEasyCancelToken.hpp"
-#include "std/ManapiContext.hpp"
-#include "ManapiEventLoop.hpp"
+#include <manapicore/log/ManapiInitTools.hpp>
+#include <manapicore/rt/ManapiProcess.hpp>
+#include <manapicore/text/ManapiString.hpp>
+#include <manapicore/json/ManapiJson.hpp>
+#include <manapicore/rt/ManapiTimerPool.hpp>
+#include <manapicore/rt/ManapiEasyCancelToken.hpp>
+#include <manapicore/rt/ManapiRuntime.hpp>
+#include <manapicore/rt/ManapiEventLoop.hpp>
 
 #define HTTP1PORT "8888"
 #define HTTP2PORT "8887"
@@ -21,17 +20,17 @@ int main(int argc, const char *const argv[]) { \
     try { manapi::init_tools::log_trace_init(manapi::debug::trace_level::LOG_TRACE_LOW); }\
     catch (...) { manapi::init_tools::log_trace_init(manapi::debug::LOG_TRACE_NONE); }\
     manapi::runtime::set_fs_threadpool_size(2); \
-    manapi::runtime::block_signals (manapi::runtime::blockedsignals()); \
+    manapi::runtime::block_signals (manapi::runtime::blocked_signals()); \
     return utest_main(argc, argv); \
 }
 
-inline manapi::rt::shared_ctx init_ctx (int *utest_result, std::size_t timout_in_ms = 30000, std::size_t threads = 0) {
+inline manapi::rt::shared_runtime init_ctx (int *utest_result, std::size_t timout_in_ms = 30000, std::size_t threads = 0) {
     auto ctx = manapi::runtime::create(threads).unwrap();
     /* task killer */
-    ctx->timerpool()->append_interval_sync(timout_in_ms, manapi::TIMER_DEFAULT,[utest_result, timout_in_ms, flg = bool(false)] (manapi::timer t) mutable -> void {
+    ctx->timer_pool()->append_interval_sync(timout_in_ms, manapi::TIMER_DEFAULT,[utest_result, timout_in_ms, flg = bool(false)] (manapi::timer t) mutable -> void {
         manapi_log_error("timeout in %zu ms was reached", timout_in_ms);
         *utest_result = UTEST_TEST_FAILURE;
-        if (manapi::context_exists()) {
+        if (manapi::runtime_exists()) {
             manapi_log_debug("Active handles:");
             ::uv_print_all_handles(manapi::rt::current()->eventloop()->loop(), stdout);
         }
@@ -45,11 +44,11 @@ inline manapi::rt::shared_ctx init_ctx (int *utest_result, std::size_t timout_in
 }
 
 inline void send_stop () {
-    manapi::rt::etaskpool()->append_task([] ()
+    manapi::rt::task_pool()->append_task([] ()
         -> void {  manapi::rt::eventloop()->send_stop( manapi::stop_token() ); });
 }
 
-inline void wait_ctx (manapi::rt::shared_ctx ctx) {
+inline void wait_ctx (manapi::rt::shared_runtime ctx) {
     ctx->run([] (std::function<void()> bind) -> void {
 
         bind();

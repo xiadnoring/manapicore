@@ -1,5 +1,5 @@
-#include "http/ManapiHttpTypes.hpp"
-#include "../include/ManapiUtils.hpp"
+#include <manapicore/io/http/ManapiHttpTypes.hpp>
+#include "../detail/ManapiUtils.hpp"
 
 static const std::map<uint16_t, std::string_view> status_to_string_map = {
     {100, manapi::io::http::S_CONTINUE_100},

@@ -1,8 +1,8 @@
 #include <array>
 #include <stdexcept>
 
-#include "crypto/ManapiHKDF.hpp"
-#include "../include/ManapiUtils.hpp"
+#include <manapicore/crypto/ManapiHKDF.hpp>
+#include "../detail/ManapiUtils.hpp"
 
 #if MANAPICORE_OPENSSL_DEPENDENCY
 # include <openssl/evp.h>
@@ -86,7 +86,7 @@ manapi::status_or<std::string> manapi::crypto::hkdf_expand(std::string_view prk,
             okm += t;
         }
         okm.resize(static_cast<std::size_t>(length));
-        return std::move(okm);
+        return okm;
     }
     catch (std::bad_alloc const &) {
         return status_resource_exhausted();

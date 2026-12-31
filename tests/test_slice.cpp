@@ -1,16 +1,15 @@
 #include <vector>
 
-#include "ManapiInitTools.hpp"
-#include "ManapiProcess.hpp"
-#include "ManapiFetch2.hpp"
-#include "ManapiString.hpp"
-#include "ManapiHttp.hpp"
-#include "json/ManapiJson.hpp"
-#include "std/ManapiEasyCancelToken.hpp"
+#include <manapicore/log/ManapiInitTools.hpp>
+#include <manapicore/rt/ManapiProcess.hpp>
+#include <manapicore/io/ManapiFetch2.hpp>
+#include <manapicore/text/ManapiString.hpp>
+#include <manapicore/json/ManapiJson.hpp>
+#include <manapicore/rt/ManapiEasyCancelToken.hpp>
 
-#include "ManapiMath.hpp"
-#include "crypto/ManapiAES.hpp"
-#include "std/ManapiSlice.hpp"
+#include <manapicore/num/ManapiMath.hpp>
+#include <manapicore/crypto/ManapiAES.hpp>
+#include <manapicore/mem/ManapiSlice.hpp>
 
 #include "./utest.h"
 #include "./tools.hpp"

@@ -1,11 +1,11 @@
 #include <fstream>
 #include <format>
 
-#include "compress/ManapiCompress.hpp"
-#include "fs/ManapiFilesystem.hpp"
-#include "fs/ManapiFileStream.hpp"
-#include "std/ManapiParallelRun.hpp"
-#include "../include/ManapiUtils.hpp"
+#include <manapicore/compress/ManapiCompress.hpp>
+#include <manapicore/io/ManapiFilesystem.hpp>
+#include <manapicore/io/ManapiFileStream.hpp>
+#include <manapicore/rt/ManapiParallelRun.hpp>
+#include "../detail/ManapiUtils.hpp"
 
 static manapi::future<manapi::status> manapi__compress_file_init (std::shared_ptr<manapi::io::fs::fstream> &input, std::shared_ptr<manapi::io::fs::fstream> &output, manapi::ev::file src, manapi::ev::file dest, manapi::cancel_token token = nullptr) {
     auto ires = manapi::io::fs::fstream::create (src, false, token.sub());
@@ -129,7 +129,7 @@ skip:
         out.resize(out.size() - sz + this->m_data->cursor);
     }
 
-    return std::move(out);
+    return out;
 }
 
 manapi::compress::brotli_compress::~brotli_compress() = default;
@@ -216,7 +216,7 @@ skip:
         out.resize(out.size() - sz + this->m_data->cursor);
     }
 
-    return std::move(out);
+    return out;
 }
 
 void manapi::compress::brotli_decompress::max_size(uint64_t max_size) {
@@ -440,7 +440,7 @@ manapi::compress::deflate_compress::deflate_compress(int method, int window_bits
     }
 }
 
-manapi::compress::deflate_compress::deflate_compress(int level, int strategy)  {
+manapi::compress::deflate_compress::deflate_compress(int level, int)  {
     this->m_data = std::make_unique<manapi::compress::deflate_compress::data_t>();
     if(deflateInit(&this->m_data->stream, level) != Z_OK) {
         throw manapi::exception ( ERR_UNKNOWN,  "deflate_compress:deflateInit failed");
@@ -523,7 +523,7 @@ skip:
         out.resize(out.size() - sz + this->m_data->cursor);
     }
 
-    return std::move(out);
+    return out;
 }
 
 struct manapi::compress::deflate_decompress::data_t {
@@ -621,7 +621,7 @@ skip:
         out.resize(out.size() - sz + this->m_data->cursor);
     }
 
-    return std::move(out);
+    return out;
 }
 
 manapi::compress::deflate_decompress::deflate_decompress(int window_bits) {
@@ -648,7 +648,7 @@ manapi::compress::gzip_decompress::gzip_decompress() : deflate_decompress (15 | 
 manapi::future<manapi::status>
 manapi::compress::compress_file(manapi::compress::compress_base *inst, manapi::ev::file src, manapi::ev::file dest, int64_t src_offset, int64_t dest_offset, manapi::cancel_token token) {
     manapi::status st;
-    manapi::unwrap(co_await manapi::rt::eventloop()->wait_async_task ([&] ( const std::atomic<bool> &is_cancelled ) -> manapi::future<> {
+    manapi::unwrap(co_await manapi::rt::eventloop()->wait_async_task ([&] ( const std::atomic<bool> & ) -> manapi::future<> {
         std::shared_ptr< manapi::io::fs::fstream  > fin, fout;
 
         if (! ( st = co_await manapi__compress_file_init (fin, fout, (src), (dest)) )) {
@@ -708,9 +708,9 @@ manapi::compress::compress_file(manapi::compress::compress_base *inst, manapi::e
 }
 
 manapi::future<manapi::status>
-manapi::compress::decompress_file(manapi::compress::decompress_base *inst, manapi::ev::file src, manapi::ev::file dest, int64_t src_offset, int64_t dest_offset, manapi::cancel_token token) {
+manapi::compress::decompress_file(manapi::compress::decompress_base *inst, manapi::ev::file src, manapi::ev::file dest, int64_t src_offset, int64_t dest_offset, manapi::cancel_token) {
     manapi::status st;
-    manapi::unwrap (co_await manapi::rt::eventloop()->wait_async_task([&] (const std::atomic<bool> &is_cancelled) -> manapi::future<> {
+    manapi::unwrap (co_await manapi::rt::eventloop()->wait_async_task([&] (const std::atomic<bool> &) -> manapi::future<> {
         std::shared_ptr< manapi::io::fs::fstream  > fin, fout;
 
         if (! ( st = co_await manapi__compress_file_init (fin, fout, (src), (dest)) ))

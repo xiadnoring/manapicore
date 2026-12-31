@@ -1,18 +1,16 @@
 #include <memory.h>
 #include <array>
 
-#include "ManapiString.hpp"
-#include "encoding/ManapiUnicode.hpp"
-#include "encoding/ManapiURL.hpp"
-#include "http/ManapiFormData.hpp"
-#include "http/ManapiHttpUtils.hpp"
-#include "http/ManapiHttpMime.hpp"
-#include "http/ManapiHttpTypes.hpp"
-#include "http/ManapiBaseHttp.hpp"
-#include "fs/ManapiFilesystem.hpp"
-#include "fs/ManapiFileStream.hpp"
-#include "../include/ManapiUtils.hpp"
-#include "../include/http/ManapiHttp1.hpp"
+#include <manapicore/text/ManapiString.hpp>
+#include <manapicore/encoding/ManapiUnicode.hpp>
+#include <manapicore/encoding/ManapiURL.hpp>
+#include <manapicore/io/http/ManapiFormData.hpp>
+#include <manapicore/io/http/ManapiHttpUtils.hpp>
+#include <manapicore/io/http/ManapiHttpMime.hpp>
+#include <manapicore/io/http/ManapiHttpTypes.hpp>
+#include <manapicore/io/ManapiFilesystem.hpp>
+#include <manapicore/io/ManapiFileStream.hpp>
+#include "../detail/ManapiUtils.hpp"
 
 constexpr int manapi__boundary_payload_size = 32;
 constexpr char manapi__boundary_end_symbols[] = "--";
@@ -118,7 +116,7 @@ manapi::future<manapi::status> manapi::io::formdata_recv::get(std::string_view c
 
         switch (type) {
             case CONTENT_TYPE_MULTIPART_FORM_DATA: {
-                status = co_await this->m_onrecv_cb ([this] (slice_view buffs, bool fin) -> manapi::future<ssize_t> {
+                status = co_await this->m_onrecv_cb ([this] (slice_view buffs, bool) -> manapi::future<ssize_t> {
                         return this->onrecv_multipart_(buffs);
                 });
 
@@ -128,7 +126,7 @@ manapi::future<manapi::status> manapi::io::formdata_recv::get(std::string_view c
                 break;
             }
             case CONTENT_TYPE_APPLICATION_X_WWW_FORM_URLENCODED: {
-                status = co_await this->m_onrecv_cb ([this] (slice_view buffs, bool fin) -> manapi::future<ssize_t> {
+                status = co_await this->m_onrecv_cb ([this] (slice_view buffs, bool) -> manapi::future<ssize_t> {
                         return this->onrecv_urlencoded_(buffs);
                 });
 
@@ -182,7 +180,7 @@ manapi::io::formdata_recv::ondata_cb_t manapi::io::formdata_recv::save_file(std:
     if (!status)
         return nullptr;
 
-    return [maxlen, mode, stream = status.unwrap()] (slice_view buffs, bool fin) mutable -> manapi::future<ssize_t> {
+    return [maxlen, mode, stream = status.unwrap()] (slice_view buffs, bool) mutable -> manapi::future<ssize_t> {
         if (maxlen >= 0) {
             maxlen -= static_cast<ssize_t>(buffs.size());
 
@@ -203,7 +201,7 @@ manapi::io::formdata_recv::ondata_cb_t manapi::io::formdata_recv::save_file(std:
 }
 
 manapi::io::formdata_recv::ondata_cb_t manapi::io::formdata_recv::save_string(std::string *str, ssize_t maxlen) {
-    return [maxlen, str] (slice_view buffs, bool fin) mutable -> manapi::future<ssize_t> {
+    return [maxlen, str] (slice_view buffs, bool) mutable -> manapi::future<ssize_t> {
         if (maxlen >= 0) {
             maxlen -= static_cast<ssize_t>(buffs.size());
 
@@ -220,7 +218,7 @@ manapi::io::formdata_recv::ondata_cb_t manapi::io::formdata_recv::save_string(st
 }
 
 manapi::io::formdata_recv::ondata_cb_t manapi::io::formdata_recv::skip(ssize_t maxlen) {
-    return [maxlen] (slice_view buffs, bool fin) mutable -> manapi::future<ssize_t> {
+    return [maxlen] (slice_view buffs, bool) mutable -> manapi::future<ssize_t> {
         if (maxlen >= 0) {
             maxlen -= static_cast<ssize_t>(buffs.size());
 

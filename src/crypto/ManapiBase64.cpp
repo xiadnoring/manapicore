@@ -5,8 +5,8 @@
 #include <array>
 #include <cassert>
 
-#include "crypto/ManapiBase64.hpp"
-#include "ManapiDebug.hpp"
+#include <manapicore/text/ManapiBase64.hpp>
+#include <manapicore/log/ManapiDebug.hpp>
 
 #if defined(__cpp_lib_bit_cast)
 #   include <bit>  // For std::bit_cast.

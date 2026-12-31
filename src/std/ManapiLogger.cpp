@@ -3,10 +3,10 @@
 #include <ctime>
 #include <cstring>
 
-#include "ManapiTime.hpp"
-#include "std/ManapiLogger.hpp"
-#include "std/ManapiContext.hpp"
-#include "std/ManapiThreadsMutex.hpp"
+#include <manapicore/ManapiTime.hpp>
+#include <manapicore/log/ManapiLogger.hpp>
+#include <manapicore/rt/ManapiRuntime.hpp>
+#include <manapicore/rt/ManapiThreadsMutex.hpp>
 
 const char debug_label[] = "DEBUG";
 const char warning_label[] = "WARNING";
@@ -149,7 +149,7 @@ void manapi::logger::fwarning(const char *fmt, ...) MANAPICORE_NOEXCEPT {
     va_end(args);
 }
 
-static std::string_view label_by_type(manapi::logger_type type) {
+[[maybe_unused]] static std::string_view label_by_type(manapi::logger_type type) {
     switch (type) {
         case manapi::logger_type::LOGGER_DEBUG:
             return debug_label;

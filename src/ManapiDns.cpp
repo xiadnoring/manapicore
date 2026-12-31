@@ -1,6 +1,6 @@
-#include "ManapiDns.hpp"
-#include "ManapiEventLoop.hpp"
-#include "std/ManapiPromise.hpp"
+#include <manapicore/io/ManapiDns.hpp>
+#include <manapicore/rt/ManapiEventLoop.hpp>
+#include <manapicore/rt/ManapiPromise.hpp>
 
 manapi::future<int> manapi::dns::getaddrinfo(const char * node, const char* service, const addrinfo *hints, addrinfo **res, cancel_token token) {
     try {
