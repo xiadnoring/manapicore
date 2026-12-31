@@ -18,12 +18,6 @@
 namespace manapi::io {
    class fetch;
 
-   std::size_t curl_header_handler (char *buffer, size_t size, size_t n_items, void *userdata);
-
-   std::size_t curl_write_handler (char *buffer, size_t size, size_t nitems, void *user_p);
-
-   std::size_t curl_read_handler (char *buffer, std::size_t size, std::size_t nitems, void *user_p);
-
     /**
      * A Fetch FormData interface to work with the Fetch and Fetch2 API.
      * Based on the curl formdata
@@ -118,9 +112,6 @@ namespace manapi::io {
      * Fetch API for C++. Based on cURL
      */
     class fetch : public std::enable_shared_from_this <fetch> {
-        friend std::size_t curl_header_handler (char *buffer, size_t size, size_t n_items, void *userdata);
-        friend std::size_t curl_write_handler (char *buffer, size_t size, size_t nitems, void *user_p);
-        friend std::size_t curl_read_handler (char *buffer, std::size_t size, std::size_t nitems, void *user_p);
 
         fetch(std::string url);
     public:

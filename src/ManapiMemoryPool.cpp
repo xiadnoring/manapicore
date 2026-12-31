@@ -79,7 +79,7 @@ static std::size_t level2bufflen (int lvl) {
     return 65536;
 }
 
-void object_item_pool_clear (const std::shared_ptr<manapi::object_pool_data_t> &data) {
+void pooled_clear (const std::shared_ptr<manapi::object_pool_data_t> &data) {
     for (auto &n : data->buffers) {
         while (!n.empty()) {
             auto pn = std::move(n.back());
@@ -110,18 +110,18 @@ struct object_pool_deleter {
     }
 };
 
-manapi::object_item_pool_root::object_item_pool_root() : object(nullptr) {}
+manapi::pooled_base::pooled_base() : object(nullptr) {}
 
-manapi::object_item_pool_root::object_item_pool_root(void *p) : object(p) {}
+manapi::pooled_base::pooled_base(void *p) : object(p) {}
 
-manapi::object_item_pool_root::~object_item_pool_root() = default;
+manapi::pooled_base::~pooled_base() = default;
 
-manapi::object_item_pool_root::object_item_pool_root(object_item_pool_root &&n) MANAPICORE_NOEXCEPT : object_item_pool_root() {
+manapi::pooled_base::pooled_base(pooled_base &&n) MANAPICORE_NOEXCEPT : pooled_base() {
     this->object = n.object;
     n.object = nullptr;
 }
 
-manapi::object_item_pool_root & manapi::object_item_pool_root::operator=(object_item_pool_root &&n) MANAPICORE_NOEXCEPT {
+manapi::pooled_base & manapi::pooled_base::operator=(pooled_base &&n) MANAPICORE_NOEXCEPT {
     if (this != &n) {
         this->object = n.object;
         n.object = nullptr;
@@ -285,7 +285,7 @@ void manapi::allocator::free(void *pointer, std::size_t size) MANAPICORE_NOEXCEP
 }
 
 void manapi::allocator::clear() {
-    ::object_item_pool_clear (this->data);
+    ::pooled_clear (this->data);
 }
 
 int manapi::allocator::mem_type(std::size_t size) MANAPICORE_NOEXCEPT {

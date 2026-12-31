@@ -11,17 +11,17 @@
 namespace manapi {
     struct object_pool_data_t;
 
-    class object_item_pool_root {
+    class pooled_base {
     public:
-        object_item_pool_root ();
+        pooled_base ();
 
-        object_item_pool_root (void *p);
+        pooled_base (void *p);
 
-        virtual ~object_item_pool_root ();
+        virtual ~pooled_base ();
 
-        object_item_pool_root (object_item_pool_root &&n) MANAPICORE_NOEXCEPT;
+        pooled_base (pooled_base &&n) MANAPICORE_NOEXCEPT;
 
-        object_item_pool_root& operator= (object_item_pool_root &&n) MANAPICORE_NOEXCEPT;
+        pooled_base& operator= (pooled_base &&n) MANAPICORE_NOEXCEPT;
 
         operator bool() const MANAPICORE_NOEXCEPT {
             return !!this->object;
@@ -31,15 +31,15 @@ namespace manapi {
     };
 
     template<typename T>
-    class object_item_pool : public object_item_pool_root {
+    class pooled : public pooled_base {
     public:
-        object_item_pool () : object_item_pool_root() {}
+        pooled () : pooled_base() {}
 
-        ~object_item_pool() override;
+        ~pooled() override;
 
-        object_item_pool (object_item_pool &&n) MANAPICORE_NOEXCEPT = default;
+        pooled (pooled &&n) MANAPICORE_NOEXCEPT = default;
 
-        object_item_pool &operator=(object_item_pool &&n) MANAPICORE_NOEXCEPT = default;
+        pooled &operator=(pooled &&n) MANAPICORE_NOEXCEPT = default;
 
         T *operator->() {
             return this->object;
@@ -82,15 +82,15 @@ namespace manapi {
         static constexpr std::size_t area_size () { return 4096; }
 
         template<typename T, typename ...Args>
-        object_item_pool<T> get (Args&&...args) {
+        pooled<T> get (Args&&...args) {
             auto b = this->buffer (sizeof (T)).unwrap();
             auto const p = new(b.data()) T (std::forward<decltype(args)>(args)...);
-            b.release(); return object_item_pool<T> (p);
+            b.release(); return pooled<T> (p);
         }
     };
 
     template<typename T>
-    manapi::object_item_pool<T>::~object_item_pool() {
+    manapi::pooled<T>::~pooled() {
         manapi::rt::allocator()->free(this->object, sizeof (T));
     }
 }

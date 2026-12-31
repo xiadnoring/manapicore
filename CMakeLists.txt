@@ -642,7 +642,6 @@ set(MANAPICORE_HTTP_FILES
         include/manapicore/ManapiUtils.hpp
         include/manapicore/ext/ManapiGrpc.hpp
         src/ManapiGrpc.cpp
-        include/manapicore/utils/ManapiConfig.hpp
         src/detail/ManapiInternalGrpc.hpp
         include/manapicore/io/ManapiDns.hpp
         src/ManapiDns.cpp

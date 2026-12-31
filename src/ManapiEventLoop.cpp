@@ -805,9 +805,7 @@ void manapi::event_loop::wait_all (bool shutdown) MANAPICORE_NOEXCEPT {
         this->m_data->m_prepare_tasks->unref();
 
         while (true) {
-//            MANAPICORE_MUST_ALLOC_START
 //            task_pool->set_notify_cb([task_pool, this] () -> void {
-//                MANAPICORE_MUST_ALLOC_START
 //                auto idle_tasks_res = this->create_watcher_idle(
 //                    [task_pool, this] (const ev::shared_idle &w) -> void {
 //                    while (true) {
@@ -844,9 +842,7 @@ void manapi::event_loop::wait_all (bool shutdown) MANAPICORE_NOEXCEPT {
 //                    manapi_log_error("%s:%s failed due to %s", "event loop", "idle taskpool start",
 //                        ev::strerror(rhs));
 //                }
-//                MANAPICORE_MUST_ALLOC_END
 //            });
-//            MANAPICORE_MUST_ALLOC_END
 
             this->m_data->m_flags |= EVENT_LOOP_FLAG_ACTIVE;
             while (this->m_data->m_task_pool->try_task()) {}

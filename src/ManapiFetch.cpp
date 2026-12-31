@@ -365,7 +365,7 @@ static manapi::future<> manapi__curl_recv_handler__async (std::shared_ptr<manapi
     }
 }
 
-std::size_t manapi::io::curl_header_handler (char *buffer, std::size_t size, std::size_t n_items, void *userdata) {
+static std::size_t curl_header_handler (char *buffer, std::size_t size, std::size_t n_items, void *userdata) {
     auto const data = static_cast <fetch::data_t *> (userdata);
     try {
         if (data->flags & MANAPI__CURL_FLAG_STATUS_PASSED) {
@@ -393,7 +393,7 @@ std::size_t manapi::io::curl_header_handler (char *buffer, std::size_t size, std
     return 0;
 }
 
-std::size_t manapi::io::curl_read_handler(char *buffer, std::size_t size, std::size_t nitems, void *user_p) {
+static std::size_t curl_read_handler (char *buffer, std::size_t size, std::size_t nitems, void *user_p) {
     auto m_data = static_cast<fetch::data_t *> (user_p);
     size = static_cast<std::size_t> (size * nitems);
 

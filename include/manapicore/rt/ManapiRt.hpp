@@ -5,6 +5,7 @@
 #include <manapicore/rt/ManapiFuture.hpp>
 #include <manapicore/rt/ManapiRuntime.hpp>
 #include <manapicore/rt/ManapiEventLoop.hpp>
+#include <manapicore/rt/ManapiEvCallbacks.hpp>
 #include <manapicore/rt/ManapiEventStructures.hpp>
 #include <manapicore/rt/ManapiTimerPool.hpp>
 #include <manapicore/rt/ManapiTimer.hpp>

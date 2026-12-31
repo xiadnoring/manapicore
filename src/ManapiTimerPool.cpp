@@ -14,14 +14,23 @@ enum timerpool_flags {
     TIMERPOOL_FLAG_RUNNING = 2
 };
 
+namespace manapi {
+    /* internal: was public sorted_storage typedefs */
+    using timer_sorted_key = std::pair<std::chrono::steady_clock::time_point, std::shared_ptr<timer::timer_data_t>>;
+    struct timer_sorted_compare_t {
+        bool operator()(const timer_sorted_key &a, const timer_sorted_key &b) const MANAPICORE_NOEXCEPT;
+    };
+    using timer_sorted_storage = std::set<timer_sorted_key, timer_sorted_compare_t>;
+}
+
 struct manapi::timer_pool::data_t {
-    sorted_storage sorted_tasks;
+    timer_sorted_storage sorted_tasks;
     int flags;
     std::shared_ptr<ev::timer> timer;
     std::size_t importants;
 };
 
-bool manapi::timer_pool::sorted_tasks_compare_t::operator()(const sorted_storage_key &a, const sorted_storage_key &b) const MANAPICORE_NOEXCEPT {
+bool manapi::timer_sorted_compare_t::operator()(const timer_sorted_key &a, const timer_sorted_key &b) const MANAPICORE_NOEXCEPT {
     return a.first < b.first;
 }
 
@@ -198,7 +207,7 @@ static manapi::status timerpool__init_timer(const std::shared_ptr<manapi::timer_
     }
 }
 
-static void timerpool__erase_task(const std::shared_ptr<manapi::timer_pool::data_t> &data, manapi::timer_pool::sorted_storage::iterator sorted_task) MANAPICORE_NOEXCEPT {
+static void timerpool__erase_task(const std::shared_ptr<manapi::timer_pool::data_t> &data, manapi::timer_sorted_storage::iterator sorted_task) MANAPICORE_NOEXCEPT {
     if (!data->sorted_tasks.empty()) {
         if (sorted_task->second->flags & manapi::TIMER_TASK_IMPORTANT) {
             data->importants--;
@@ -225,7 +234,7 @@ manapi::timer_pool::timer_pool() = default;
 manapi::status_or<std::shared_ptr<manapi::timer_pool>> manapi::timer_pool::create() MANAPICORE_NOEXCEPT {
     try {
         auto d = std::make_shared<timer_pool>();
-        d->m_data = std::make_shared<data_t>(sorted_storage(), 0, nullptr);
+        d->m_data = std::make_shared<data_t>(timer_sorted_storage(), 0, nullptr);
         return d;
     }
     catch (std::exception const &e) {

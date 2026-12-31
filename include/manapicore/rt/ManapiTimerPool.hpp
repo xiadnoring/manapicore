@@ -15,13 +15,6 @@
 namespace manapi {
     class timer_pool {
     public:
-        typedef std::pair <std::chrono::steady_clock::time_point, std::shared_ptr<timer::timer_data_t>> sorted_storage_key;
-        struct sorted_tasks_compare_t {
-            bool operator()(const sorted_storage_key &a, const sorted_storage_key &b) const MANAPICORE_NOEXCEPT;
-        };
-
-        typedef std::set <sorted_storage_key, sorted_tasks_compare_t> sorted_storage;
-
         struct data_t;
 
         timer_pool();
