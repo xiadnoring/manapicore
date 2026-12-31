@@ -38,7 +38,6 @@ OPTION(MANAPICORE_TQUIC_DEPENDENCY "The QUIC Implementation by Tencent" ON)
 OPTION(MANAPICORE_MSQUIC_DEPENDENCY "The QUIC Implementation by Microsoft" ON)
 OPTION(MANAPICORE_OPENSSL_DEPENDENCY "TLS, QUIC and etc implementations by OpenSSL" ON)
 OPTION(MANAPICORE_WOLFSSL_DEPENDENCY "TLS, QUIC and etc implementations by WolfSSL" ON)
-OPTION(MANAPICORE_GRPC_DEPENDENCY "gPRC implementations by Google" ON)
 OPTION(MANAPICORE_BROTLI_DEPENDENCY "Brotli Enabled" ON)
 OPTION(MANAPICORE_ZSTD_DEPENDENCY "ZSTD Enabled" ON)
 OPTION(MANAPICORE_BUILD_METHOD "Build method" "default")
@@ -66,7 +65,6 @@ OPTION(MANAPICORE_UNITY_BUILD "Unity Build" OFF)
 OPTION(CMAKE_BUILD_TYPE "Library build type" "Release")
 message(STATUS "C++ Stack Tracing: ${MANAPICORE_CPPTRACE_DEPENDENCY}")
 message(STATUS "MANAPICORE_BUILD_METHOD: ${MANAPICORE_BUILD_METHOD}")
-message(STATUS "gPRC implementations by Google: ${MANAPICORE_GRPC_DEPENDENCY}")
 message(STATUS "The QUIC Implementation by Cloudflare: ${MANAPICORE_QUICHE_DEPENDENCY}")
 message(STATUS "The QUIC Implementation by Tencent: ${MANAPICORE_TQUIC_DEPENDENCY}")
 message(STATUS "The QUIC Implementation by Microsoft: ${MANAPICORE_MSQUIC_DEPENDENCY}")
@@ -158,50 +156,6 @@ if (MANAPICORE_BUILD_METHOD STREQUAL "conan")
         find_package(zstd REQUIRED)
     endif ()
 
-    if (MANAPICORE_GRPC_DEPENDENCY)
-        find_package(protobuf REQUIRED)
-        find_package(gRPC REQUIRED)
-    endif ()
-
-    if (MANAPICORE_NGHTTP2_DEPENDENCY)
-        find_package(libnghttp2 REQUIRED)
-    endif ()
-
-    if (MANAPICORE_NGHTTP3_DEPENDENCY)
-        find_package(nghttp3 REQUIRED)
-    endif ()
-
-    if (MANAPICORE_CPPTRACE_DEPENDENCY)
-        find_package(cpptrace REQUIRED)
-    endif ()
-
-    if (MANAPICORE_BUILD_TYPE STREQUAL "exe")
-        # For Testing
-        find_package(PostgreSQL)
-    endif ()
-else ()
-    include(FetchContent)
-    include(ExternalProject)
-
-    set(MANAPICORE_DEPS_PREFIX "${CMAKE_BINARY_DIR}/deps")
-    set(MANAPICORE_PATCHES_DIR "${CMAKE_CURRENT_SOURCE_DIR}/cmake/patches")
-
-    message(STATUS "Build method: ${MANAPICORE_BUILD_METHOD}")
-
-    set(MANAPICORE_DEPENDENCY_FETCH OFF)
-
-    if (MANAPICORE_BUILD_METHOD STREQUAL "fetch")
-        set(MANAPICORE_DEPENDENCY_FETCH ON)
-    endif ()
-
-    find_package(PkgConfig)
-
-    # include finders
-    # include(./cmake/FindLibev.cmake)
-
-    if (MANAPICORE_BUILD_TYPE STREQUAL "exe")
-        find_package(PostgreSQL)
-    endif()
 
     include(./cmake/FindLibuv.cmake)
 
@@ -473,216 +427,6 @@ else ()
         endif ()
     endif ()
 
-    if (MANAPICORE_GRPC_DEPENDENCY)
-        pkg_search_module(GRPC grpc)
-        pkg_search_module(GRPCPP grpc++>=1.22.0)
-
-        find_library(GRPCPP_REFLECTION NAMES grpc++_reflection)
-        if (NOT GRPCPP_REFLECTION)
-            set(GRPCPP_REFLECTION "")
-        endif ()
-        pkg_check_modules(PROTOBUF protobuf)
-        message(STATUS "grpc found: ${GRPC_FOUND}")
-        message(STATUS "protobuf found: ${PROTOBUF_FOUND}")
-        message(STATUS "grpcpp found: ${GRPCPP_FOUND}")
-        if (NOT (GRPC_FOUND AND PROTOBUF_FOUND AND GRPCPP_FOUND))
-            set(MANAPICORE_GRPC_DEPENDENCY OFF)
-        endif ()
-    endif ()
-
-    if (MANAPICORE_ZSTD_DEPENDENCY)
-        include(./cmake/FindZSTD.cmake)
-        if (NOT ZSTD_FOUND)
-            set(MANAPICORE_ZSTD_DEPENDENCY OFF)
-        endif ()
-    endif ()
-
-    if (MANAPICORE_CPPTRACE_DEPENDENCY)
-        include(./cmake/FindCppTrace.cmake)
-        if (NOT CPPTRACE_FOUND)
-            set(MANAPICORE_CPPTRACE_DEPENDENCY OFF)
-        endif ()
-    endif ()
-
-    if (MANAPICORE_NGHTTP2_DEPENDENCY)
-        if (MANAPICORE_NGHTTP2_SYSTEM_DISABLE)
-            set(LIBNGHTTP2_FOUND OFF)
-        else ()
-            include(./cmake/FindLibNgHttp2.cmake)
-        endif ()
-        # set(LIBNGHTTP2_FOUND OFF)
-        set(MANAPICORE_NGHTTP2_DEPENDENCY_FETCH OFF)
-        if (NOT LIBNGHTTP2_FOUND OR MANAPICORE_NGHTTP2_DEPENDENCY_FETCH_ONLY)
-            if (MANAPICORE_DEPENDENCY_FETCH)
-                if (MANAPICORE_DEPENDENCY_FETCH_SHARED)
-                    set(MANAPICORE_LIBNGHTTP2_LIBNAME "${CMAKE_SHARED_LIBRARY_PREFIX}nghttp2${CMAKE_SHARED_LIBRARY_SUFFIX}")
-                else ()
-                    set(MANAPICORE_LIBNGHTTP2_LIBNAME "${CMAKE_STATIC_LIBRARY_PREFIX}nghttp2${CMAKE_STATIC_LIBRARY_SUFFIX}")
-                endif ()
-
-                set(MANAPICORE_LIBNGHTTP2_INSTALL_DIR ${MANAPICORE_DEPS_PREFIX}/${CMAKE_INSTALL_LIBDIR}/libnghttp2)
-
-                if (MANAPICORE_DEPENDENCY_FETCH_OUTPUT)
-                    set(LIBNGHTTP2_LIBRARIES "${MANAPICORE_DEPENDENCY_FETCH_OUTPUT}/nghttp2/${MANAPICORE_LIBNGHTTP2_LIBNAME}")
-                else ()
-                    set(LIBNGHTTP2_LIBRARIES "${MANAPICORE_LIBNGHTTP2_INSTALL_DIR}/${CMAKE_INSTALL_LIBDIR}/${MANAPICORE_LIBNGHTTP2_LIBNAME}")
-                endif ()
-
-                set(LIBNGHTTP2_INCLUDE_DIRS $<BUILD_INTERFACE:${MANAPICORE_LIBNGHTTP2_INSTALL_DIR}/include>)
-                set(LIBNGHTTP2_FOUND ON)
-
-                ExternalProject_Add(
-                        libnghttp2
-                        PREFIX "${MANAPICORE_DEPS_PREFIX}"
-                        GIT_REPOSITORY https://github.com/nghttp2/nghttp2
-                        GIT_TAG v1.66.0
-                        CMAKE_ARGS
-                        -DCMAKE_INSTALL_PREFIX:PATH=${MANAPICORE_LIBNGHTTP2_INSTALL_DIR}
-                        -DBUILD_SHARED_LIBS=${MANAPICORE_DEPENDENCY_FETCH_SHARED}
-                        -DBUILD_STATIC_LIBS=$<NOT:$<BOOL:${MANAPICORE_DEPENDENCY_FETCH_SHARED}>>
-                        -DENABLE_APP=OFF
-                        -DENABLE_EXAMPLES=OFF
-                        -DENABLE_HPACK_TOOLS=OFF
-                        -DBUILD_TESTING=OFF
-                        BUILD_BYPRODUCTS "${LIBNGHTTP2_LIBRARIES}"
-                )
-                set(MANAPICORE_NGHTTP2_DEPENDENCY_FETCH ON)
-            else ()
-                set(MANAPICORE_NGHTTP2_DEPENDENCY OFF)
-            endif ()
-        endif ()
-    endif ()
-
-    if (MANAPICORE_NGHTTP3_DEPENDENCY)
-
-        if (MANAPICORE_NGHTTP3_SYSTEM_DISABLE)
-            set(LIBNGHTTP3_FOUND OFF)
-        else ()
-            include(./cmake/FindLibNgHttp3.cmake)
-        endif ()
-        # set(LIBNGHTTP3_FOUND OFF)
-        set(MANAPICORE_NGHTTP3_DEPENDENCY_FETCH OFF)
-        if (NOT LIBNGHTTP3_FOUND OR MANAPICORE_NGHTTP3_DEPENDENCY_FETCH_ONLY)
-            if (MANAPICORE_DEPENDENCY_FETCH)
-                if (MANAPICORE_DEPENDENCY_FETCH_SHARED)
-                    set(MANAPICORE_LIBNGHTTP3_LIBNAME "${CMAKE_SHARED_LIBRARY_PREFIX}nghttp3${CMAKE_SHARED_LIBRARY_SUFFIX}")
-                else ()
-                    set(MANAPICORE_LIBNGHTTP3_LIBNAME "${CMAKE_STATIC_LIBRARY_PREFIX}nghttp3${CMAKE_STATIC_LIBRARY_SUFFIX}")
-                endif ()
-
-                set(MANAPICORE_LIBNGHTTP3_INSTALL_DIR ${MANAPICORE_DEPS_PREFIX}/${CMAKE_INSTALL_LIBDIR}/libnghttp3)
-
-                if (MANAPICORE_DEPENDENCY_FETCH_OUTPUT)
-                    set(LIBNGHTTP3_LIBRARIES "${MANAPICORE_DEPENDENCY_FETCH_OUTPUT}/nghttp3/${MANAPICORE_LIBNGHTTP3_LIBNAME}")
-                else ()
-                    set(LIBNGHTTP3_LIBRARIES "${MANAPICORE_LIBNGHTTP3_INSTALL_DIR}/${CMAKE_INSTALL_LIBDIR}/${MANAPICORE_LIBNGHTTP3_LIBNAME}")
-                endif ()
-
-
-                set(LIBNGHTTP3_INCLUDE_DIRS $<BUILD_INTERFACE:${MANAPICORE_LIBNGHTTP3_INSTALL_DIR}/include>)
-
-                ExternalProject_Add(
-                        libnghttp3
-                        PREFIX "${MANAPICORE_DEPS_PREFIX}"
-                        GIT_REPOSITORY https://github.com/ngtcp2/nghttp3
-                        GIT_TAG v1.11.0
-                        CMAKE_ARGS
-                        -DCMAKE_INSTALL_PREFIX:PATH=${MANAPICORE_LIBNGHTTP3_INSTALL_DIR}
-                        -DBUILD_SHARED_LIBS=${MANAPICORE_DEPENDENCY_FETCH_SHARED}
-                        BUILD_BYPRODUCTS "${LIBNGHTTP3_LIBRARIES}"
-                )
-                set(MANAPICORE_NGHTTP3_DEPENDENCY_FETCH ON)
-            else ()
-                set(MANAPICORE_NGHTTP3_DEPENDENCY OFF)
-            endif ()
-        endif ()
-    endif ()
-
-    if (MANAPICORE_CURL_DEPENDENCY)
-        if (MANAPICORE_CURL_SYSTEM_DISABLE)
-            set(CURL_FOUND OFF)
-        else ()
-            pkg_check_modules(CURL libcurl)
-        endif ()
-        set(MANAPICORE_CURL_DEPENDENCY_FETCH OFF)
-        # set(CURL_FOUND OFF)
-        if (NOT CURL_FOUND OR MANAPICORE_CURL_DEPENDENCY_FETCH_ONLY)
-            if (MANAPICORE_DEPENDENCY_FETCH)
-                set(MANAPICORE_CURL_INSTALL_DIR ${MANAPICORE_DEPS_PREFIX}/${CMAKE_INSTALL_LIBDIR}/curl)
-
-                if (MANAPICORE_DEPENDENCY_FETCH_SHARED)
-                    set(MANAPICORE_CURL_LIBNAME "${CMAKE_SHARED_LIBRARY_PREFIX}curl${CMAKE_SHARED_LIBRARY_SUFFIX}")
-                else ()
-                    set(MANAPICORE_CURL_LIBNAME "${CMAKE_STATIC_LIBRARY_PREFIX}curl${CMAKE_STATIC_LIBRARY_SUFFIX}")
-                endif ()
-
-                if (MANAPICORE_DEPENDENCY_FETCH_OUTPUT)
-                    set(CURL_LIBRARIES "${MANAPICORE_DEPENDENCY_FETCH_OUTPUT}/curl/${MANAPICORE_CURL_LIBNAME}")
-                else ()
-                    set(CURL_LIBRARIES "${MANAPICORE_CURL_INSTALL_DIR}/${CMAKE_INSTALL_LIBDIR}/${MANAPICORE_CURL_LIBNAME}")
-                endif ()
-
-                set(CURL_INCLUDE_DIRS $<BUILD_INTERFACE:${MANAPICORE_CURL_INSTALL_DIR}/include>)
-
-                set(CURL_EXTRA_CMAKE_ARGS)
-
-                if ("minimum" IN_LIST MANAPICORE_CURL_DEPENDENCY_FETCH_BUILD)
-                    list(APPEND CURL_EXTRA_CMAKE_ARGS
-                            -DBUILD_CURL_EXE=OFF
-                            -DBUILD_TESTING=OFF
-                            -DBUILD_LIBCURL_DOCS=OFF
-                            -DBUILD_MISC_DOCS=OFF
-                            -DENABLE_CURL_MANUAL=OFF
-
-                            # Только HTTP и HTTPS (отключает FTP, SFTP, SMTP, POP3, IMAP, TELNET, TFTP, GOPHER, RTSP, MQTT, DICT, SMB, FILE)
-                            -DHTTP_ONLY=ON
-                            -DCURL_DISABLE_LDAP=ON
-                            -DCURL_DISABLE_LDAPS=ON
-                            -DCURL_DISABLE_WEBSOCKETS=ON
-
-                            # Отключаем все сжатия
-                            -DCURL_BROTLI=OFF
-                            -DCURL_ZSTD=OFF
-                            -DCURL_ZLIB=OFF
-
-                            # Отключаем IDN, PSL и прочие сетевые/парсинговые библиотеки
-                            -DCURL_USE_LIBPSL=OFF
-                            -DUSE_LIBIDN2=OFF
-                            -DUSE_APPLE_IDN=OFF
-                            -DUSE_WIN32_IDN=OFF
-                            -DCURL_USE_LIBSSH2=OFF
-                            -DCURL_USE_LIBSSH=OFF
-                            -DUSE_LIBRTMP=OFF
-                            -DUSE_LIBUV=OFF
-                            -DENABLE_ARES=OFF
-
-                            # Отключаем системную аутентификацию и прокси-библиотеки (Kerberos, GSSAPI, NTLM, SASL)
-                            -DCURL_USE_GSASL=OFF
-                            -DCURL_USE_GSSAPI=OFF
-                            -DCURL_DISABLE_NTLM=ON
-                            -DCURL_DISABLE_NEGOTIATE_AUTH=ON
-                            -DCURL_DISABLE_KERBEROS_AUTH=ON
-                            -DCURL_DISABLE_AWS=ON
-
-                            # Отключаем HTTP/2 и HTTP/3 (затем включаются вашими флагами ниже)
-                            -DUSE_NGHTTP2=OFF
-                            -DUSE_NGHTTP3=OFF
-                            -DUSE_NGTCP2=OFF
-                            -DUSE_QUICHE=OFF
-                            -DUSE_MSH3=OFF
-
-                            # Отключаем все TLS-бэкенды (затем нужный включается вашими флагами ниже)
-                            -DCURL_USE_OPENSSL=OFF
-                            -DCURL_USE_WOLFSSL=OFF
-                            -DCURL_USE_MBEDTLS=OFF
-                            -DCURL_USE_GNUTLS=OFF
-                            -DCURL_USE_RUSTLS=OFF
-                            -DCURL_USE_BEARSSL=OFF
-                            -DCURL_USE_SECTRANSP=OFF
-                            -DCURL_USE_SCHANNEL=OFF
-
-                    )
-                endif()
 
                 set(CURL_EXTRA_DEPS_NGHTTP2 OFF)
                 set(CURL_EXTRA_DEPS_WOLFSSL OFF)
@@ -767,7 +511,6 @@ string(REPLACE "{{ VAR_MANAPICORE_WOLFSSL_WITH_ALPN }}" $<BOOL:${MANAPICORE_WOLF
 string(REPLACE "{{ VAR_MANAPICORE_WOLFSSL_WITH_ALPN }}" $<BOOL:${MANAPICORE_WOLFSSL_WITH_ALPN}> TEXT "${TEXT}")
 string(REPLACE "{{ VAR_MANAPICORE_WOLFSSL_WITH_ALPN }}" $<BOOL:${MANAPICORE_WOLFSSL_WITH_ALPN}> TEXT "${TEXT}")
 string(REPLACE "{{ VAR_MANAPICORE_BROTLI_DEPENDENCY }}" $<BOOL:${MANAPICORE_BROTLI_DEPENDENCY}> TEXT "${TEXT}")
-string(REPLACE "{{ VAR_MANAPICORE_GRPC_DEPENDENCY }}" $<BOOL:${MANAPICORE_GRPC_DEPENDENCY}> TEXT "${TEXT}")
 string(REPLACE "{{ VAR_MANAPICORE_ZSTD_DEPENDENCY }}" $<BOOL:${MANAPICORE_ZSTD_DEPENDENCY}> TEXT "${TEXT}")
 string(REPLACE "{{ VAR_MANAPICORE_NGHTTP2_DEPENDENCY }}" $<BOOL:${MANAPICORE_NGHTTP2_DEPENDENCY}> TEXT "${TEXT}")
 string(REPLACE "{{ VAR_MANAPICORE_NGHTTP3_DEPENDENCY }}" $<BOOL:${MANAPICORE_NGHTTP3_DEPENDENCY}> TEXT "${TEXT}")
@@ -932,147 +675,10 @@ if (MANAPICORE_BUILD_TYPE STREQUAL "exe" OR MANAPICORE_BUILD_TYPE STREQUAL "test
     # EXE
     message(STATUS "Build type 'exe'")
 
-    if (MANAPICORE_GRPC_DEPENDENCY)
-        if (MANAPICORE_BUILD_METHOD STREQUAL "conan")
-            if (DEFINED protobuf_BIN_DIRS_DEBUG)
-                set(Protobuf_PROTOC_EXECUTABLE ${protobuf_BIN_DIRS_DEBUG}/protoc)
-            else ()
-                set(Protobuf_PROTOC_EXECUTABLE ${protobuf_BIN_DIRS_RELEASE}/protoc)
-            endif ()
-        else ()
-            find_program(Protobuf_PROTOC_EXECUTABLE protoc)
-        endif ()
-
-        set (PROTOS protobuf/helloworld.proto)
-
-        foreach (FIL IN LISTS PROTOS)
-            get_filename_component(ABS_FIL ${FIL} ABSOLUTE)
-            get_filename_component(FIL_WE ${FIL} NAME_WE)
-            if(NOT PROTOBUF_GENERATE_CPP_APPEND_PATH)
-                get_filename_component(FIL_DIR ${FIL} DIRECTORY)
-                if(FIL_DIR)
-                    set(FIL_WE "${FIL_DIR}/${FIL_WE}")
-                endif()
             endif()
 
-            list(APPEND PROTO_SRCS "${CMAKE_CURRENT_BINARY_DIR}/generated/${FIL_WE}.grpc.pb.cc")
-            list(APPEND PROTO_HDRS "${CMAKE_CURRENT_BINARY_DIR}/generated/${FIL_WE}.grpc.pb.h")
-
-            list(APPEND PROTO_SRCS "${CMAKE_CURRENT_BINARY_DIR}/generated/${FIL_WE}.pb.cc")
-            list(APPEND PROTO_HDRS "${CMAKE_CURRENT_BINARY_DIR}/generated/${FIL_WE}.pb.h")
-
-            if (DEFINED grpc_LIB_DIRS_DEBUG)
-                set(MANAPI_grpc_LIB_DIRS ${grpc_LIB_DIRS_DEBUG})
-            else ()
-                set(MANAPI_grpc_LIB_DIRS ${grpc_LIB_DIRS_RELEASE})
-            endif ()
-
-            if (DEFINED protobuf_LIB_DIRS_DEBUG)
-                set(MANAPI_protobuf_LIB_DIRS ${protobuf_LIB_DIRS_DEBUG})
-            else ()
-                set(MANAPI_protobuf_LIB_DIRS ${protobuf_LIB_DIRS_RELEASE})
-            endif ()
-
-            add_custom_command(
-                    OUTPUT  "${CMAKE_CURRENT_BINARY_DIR}/generated/${FIL_WE}.pb.cc"
-                    "${CMAKE_CURRENT_BINARY_DIR}/generated/${FIL_WE}.pb.h"
-                    COMMAND ${Protobuf_PROTOC_EXECUTABLE}
-                    ARGS ${FIL} -I${CMAKE_SOURCE_DIR} --cpp_out=${CMAKE_BINARY_DIR}/generated
-                    DEPENDS ${Protobuf_PROTOC_EXECUTABLE}
-                    VERBATIM
-            )
 
 
-            if (MANAPICORE_BUILD_METHOD STREQUAL "conan")
-                set(GRPC_CPP_PLUGIN $<TARGET_FILE:gRPC::grpc_cpp_plugin>)
-            else ()
-                find_program(GRPC_CPP_PLUGIN grpc_cpp_plugin)
-            endif ()
-
-            message(STATUS "GRPC_CPP_PLUGIN=${GRPC_CPP_PLUGIN}")
-
-            if (WIN32)
-                add_custom_command(
-                        OUTPUT  "${CMAKE_CURRENT_BINARY_DIR}/generated/${FIL_WE}.grpc.pb.cc"
-                        "${CMAKE_CURRENT_BINARY_DIR}/generated/${FIL_WE}.grpc.pb.h"
-                        COMMAND set "PATH=${MANAPI_grpc_LIB_DIRS};${MANAPI_protobuf_LIB_DIRS};%PATH%"
-                        COMMAND ${Protobuf_PROTOC_EXECUTABLE}
-                        ARGS ${FIL} -I${CMAKE_SOURCE_DIR} --grpc_out=${CMAKE_BINARY_DIR}/generated --plugin=protoc-gen-grpc=${GRPC_CPP_PLUGIN}
-                        DEPENDS ${Protobuf_PROTOC_EXECUTABLE}
-                        VERBATIM
-                )
-            elseif (${CMAKE_SYSTEM_NAME} MATCHES "Darwin")
-                add_custom_command(
-                        OUTPUT  "${CMAKE_CURRENT_BINARY_DIR}/generated/${FIL_WE}.grpc.pb.cc"
-                        "${CMAKE_CURRENT_BINARY_DIR}/generated/${FIL_WE}.grpc.pb.h"
-                        COMMAND export LD_LIBRARY_PATH=${MANAPI_grpc_LIB_DIRS}:${MANAPI_protobuf_LIB_DIRS}
-                        COMMAND ${Protobuf_PROTOC_EXECUTABLE}
-                        ARGS ${FIL} -I${CMAKE_SOURCE_DIR} --grpc_out=${CMAKE_BINARY_DIR}/generated --plugin=protoc-gen-grpc=${GRPC_CPP_PLUGIN}
-                        DEPENDS ${Protobuf_PROTOC_EXECUTABLE}
-                        VERBATIM
-                )
-            else ()
-                add_custom_command(
-                        OUTPUT  "${CMAKE_CURRENT_BINARY_DIR}/generated/${FIL_WE}.grpc.pb.cc"
-                        "${CMAKE_CURRENT_BINARY_DIR}/generated/${FIL_WE}.grpc.pb.h"
-                        COMMAND LD_LIBRARY_PATH=${MANAPI_grpc_LIB_DIRS}:${MANAPI_protobuf_LIB_DIRS} ${Protobuf_PROTOC_EXECUTABLE}
-                        ARGS ${FIL} -I${CMAKE_SOURCE_DIR} --grpc_out=${CMAKE_BINARY_DIR}/generated --plugin=protoc-gen-grpc=${GRPC_CPP_PLUGIN}
-                        DEPENDS ${Protobuf_PROTOC_EXECUTABLE}
-                        VERBATIM
-                )
-            endif ()
-        endforeach ()
-
-        #        foreach (X IN LISTS PROTOS)
-        #            execute_process(COMMAND bash -c
-        #                    "${Protobuf_PROTOC_EXECUTABLE} --cpp_out :${CMAKE_BINARY_DIR}/include -I ${CMAKE_SOURCE_DIR} ${X}")
-        #        endforeach ()
-        #
-        # FILE(GLOB PROTO_SRCS ${CMAKE_BINARY_DIR}/include/protobuf/*.pb.*)
-
-        #        protobuf_generate(
-        #                ${PROJECT_NAME}
-        #                LANGUAGE grpc
-        #                OUT_VAR PROTO_SRCS
-        #                PROTOS ${PROTOS}
-        #                GENERATE_EXTENSIONS .grpc.pb.h .grpc.pb.cc
-        #                PROTOC_OUT_DIR ${CMAKE_BINARY_DIR}/include
-        #                PLUGIN protoc-gen-grpc=$<TARGET_FILE:gRPC::grpc_cpp_plugin>
-        #        )
-
-        message(STATUS "${Protobuf_PROTOC_EXECUTABLE} ${PROTO_SRCS} ${PROTO_HDRS}")
-
-        #        foreach (X IN LISTS PROTOS)
-        #            execute_process(COMMAND bash -c
-        #                    "${Protobuf_PROTOC_EXECUTABLE} --grpc_out :${CMAKE_BINARY_DIR}/include/grpc -I ${CMAKE_SOURCE_DIR} ${X} --plugin=protoc-gen-grpc=$<TARGET_FILE:gRPC::grpc_cpp_plugin>")
-        #        endforeach ()
-        #
-        #        FILE(GLOB PROTO_SRCS ${CMAKE_BINARY_DIR}/include/grpc/protobuf/*.pb.*)
-
-        #        protobuf_generate(${PROJECT_NAME} LANGUAGE cpp OUT_VAR PROTO_SRCS PROTOS protobuf/helloworld.proto
-        #            PROTOC_OUT_DIR ${CMAKE_BINARY_DIR}/include
-        #            PROTOC_EXE ${Protobuf_PROTOC_EXECUTABLE})
-    endif ()
-
-
-    if (MANAPICORE_BUILD_TYPE STREQUAL "exe")
-        add_executable(${PROJECT_NAME})
-    endif ()
-
-    target_compile_definitions(${PROJECT_NAME} PRIVATE MANAPICORE_HTTP_AS_EXECUTABLE)
-    target_sources(${PROJECT_NAME} PRIVATE main.cpp impl.cpp ${MANAPICORE_HTTP_FILES} ${PROTO_SRCS} ${PROTO_HDRS})
-
-#    target_sources(${PROJECT_NAME} PUBLIC
-#            FILE_SET CXX_MODULES
-#            BASE_DIRS ${CMAKE_SOURCE_DIR}/modules
-#            FILES ${MANAPICORE_MODULES}
-#    )
-
-else ()
-    if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
-        set(CMAKE_C_FLAGS_RELEASE "${CMAKE_C_FLAGS_RELEASE} -s")
-        set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -s")
-    endif()
     # LIB
     message(STATUS "Build type 'lib'")
 
@@ -1203,35 +809,6 @@ if (MANAPICORE_BUILD_METHOD STREQUAL "conan")
         target_link_libraries(${PROJECT_NAME} PUBLIC brotli::brotli)
     endif ()
 
-    if (MANAPICORE_GRPC_DEPENDENCY)
-        target_link_libraries(${PROJECT_NAME} PUBLIC protobuf::libprotobuf gRPC::grpc gRPC::grpc++_reflection)
-    endif ()
-
-    if (MANAPICORE_ZSTD_DEPENDENCY)
-        target_link_libraries(${PROJECT_NAME} PUBLIC ${zstd_COMPONENT_NAMES})
-    endif ()
-
-    if (MANAPICORE_NGHTTP2_DEPENDENCY)
-        target_link_libraries(${PROJECT_NAME} PUBLIC libnghttp2::libnghttp2)
-    endif ()
-
-    if (MANAPICORE_NGHTTP3_DEPENDENCY)
-        target_link_libraries(${PROJECT_NAME} PUBLIC nghttp3::nghttp3)
-    endif ()
-
-    target_link_libraries(${PROJECT_NAME} PUBLIC
-            ${CONAN_LIBS}
-    )
-else ()
-    message(STATUS "libuv: libs=${LIBUV_LIBRARIES} include=${LIBUV_INCLUDE_DIRS}")
-    target_link_libraries       (${PROJECT_NAME} PUBLIC "$<LINK_LIBRARY:WHOLE_ARCHIVE,${LIBUV_LIBRARIES}>")
-    target_include_directories  (${PROJECT_NAME} PUBLIC ${LIBUV_INCLUDE_DIRS})
-
-    if (MANAPICORE_BUILD_TYPE STREQUAL "exe")
-        message(STATUS "libpq: libs=${PostgreSQL_LIBRARIES} include=${PostgreSQL_INCLUDE_DIRS}")
-        target_link_libraries(${PROJECT_NAME} PUBLIC ${PostgreSQL_LIBRARIES})
-        target_include_directories(${PROJECT_NAME} PUBLIC ${PostgreSQL_INCLUDE_DIRS})
-    endif()
 
     if (MANAPICORE_QT_DEPENDENCY)
         message(STATUS "qt: libs=Qt6::Core Qt6::Widgets Qt6::Quick")
@@ -1299,52 +876,6 @@ else ()
         target_include_directories(${PROJECT_NAME} PUBLIC ${ZSTD_INCLUDE_DIRS})
     endif ()
 
-    if (MANAPICORE_GRPC_DEPENDENCY)
-        message(STATUS "grpc: libs=${GRPC_LIBRARIES} include=${GRPC_INCLUDE_DIRS}")
-        target_link_libraries(${PROJECT_NAME} PUBLIC ${GRPC_LIBRARIES})
-        target_include_directories(${PROJECT_NAME} PUBLIC ${GRPC_INCLUDE_DIRS})
-
-        message(STATUS "protobuf: libs=${PROTOBUF_LIBRARIES} include=${PROTOBUF_INCLUDE_DIRS}")
-        target_link_libraries(${PROJECT_NAME} PUBLIC ${PROTOBUF_LIBRARIES})
-        target_include_directories(${PROJECT_NAME} PUBLIC ${PROTOBUF_INCLUDE_DIRS})
-
-        message(STATUS "grpcpp: libs=${GRPCPP_LIBRARIES}${GRPCPP_REFLECTION} include=${GRPCPP_INCLUDE_DIRS}")
-        target_link_libraries(${PROJECT_NAME} PUBLIC ${GRPCPP_LIBRARIES} ${GRPCPP_REFLECTION})
-        target_include_directories(${PROJECT_NAME} PUBLIC ${GRPCPP_INCLUDE_DIRS})
-    endif ()
-
-    if (MANAPICORE_NGHTTP2_DEPENDENCY)
-        message(STATUS "nghttp2: libs=${LIBNGHTTP2_LIBRARIES} include=${LIBNGHTTP2_INCLUDE_DIRS}")
-        target_link_libraries(${PROJECT_NAME} PUBLIC ${LIBNGHTTP2_LIBRARIES})
-        target_include_directories(${PROJECT_NAME} PUBLIC ${LIBNGHTTP2_INCLUDE_DIRS})
-    endif ()
-
-    if (MANAPICORE_NGHTTP3_DEPENDENCY)
-        message(STATUS "nghttp3: libs=${LIBNGHTTP3_LIBRARIES} include=${LIBNGHTTP3_INCLUDE_DIRS}")
-        target_link_libraries(${PROJECT_NAME} PUBLIC ${LIBNGHTTP3_LIBRARIES})
-        target_include_directories(${PROJECT_NAME} PUBLIC ${LIBNGHTTP3_INCLUDE_DIRS})
-    endif ()
-
-    if (MANAPICORE_CPPTRACE_DEPENDENCY)
-        message(STATUS "cpptrace: libs=${CPPTRACE_LIBRARIES} ${CPPTRACE_DWARF_LIBRARIES} include=${CPPTRACE_INCLUDE_DIRS}")
-        target_link_libraries(${PROJECT_NAME} PUBLIC ${CPPTRACE_LIBRARIES} ${CPPTRACE_DWARF_LIBRARIES})
-        target_include_directories(${PROJECT_NAME} PUBLIC ${CPPTRACE_INCLUDE_DIRS})
-    endif ()
-
-    if (NOT EXISTS "${CMAKE_BINARY_DIR}/include/uv.h" AND EXISTS "${copy_MANAPICORE_LIBUV_INSTALL_DIR}/uv.h")
-        if (MANAPICORE_LIBUV_INSTALL_DIR)
-            set(copy_MANAPICORE_LIBUV_INSTALL_DIR ${MANAPICORE_LIBUV_INSTALL_DIR})
-        else()
-            if (LIBUV_INCLUDE_DIRS)
-                set(copy_MANAPICORE_LIBUV_INSTALL_DIR ${LIBUV_INCLUDE_DIRS})
-            else()
-                if (EXISTS "/usr/include/uv.h")
-                    set(copy_MANAPICORE_LIBUV_INSTALL_DIR "/usr/include")
-                elseif (EXISTS "/usr/include/x86_64-linux-gnu/uv.h")
-                    set(copy_MANAPICORE_LIBUV_INSTALL_DIR "/usr/include/x86_64-linux-gnu")
-                elseif (MANAPICORE_INSTALL_ARCH)
-                    set(copy_MANAPICORE_LIBUV_INSTALL_DIR "/usr/include${MANAPICORE_INSTALL_ARCH}")
-                endif()
             endif()
         endif()
 

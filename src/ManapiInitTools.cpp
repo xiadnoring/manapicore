@@ -56,36 +56,14 @@ void manapi::init_tools::log_name_enable(const char *name, bool enable) {
     manapi::debug::set_log_name_enabled(name, enable);
 }
 
-void manapi::init_tools::grpc_library_init() {
-#if MANAPICORE_GRPC_DEPENDENCY
-//    manapi::io::wgrpc::event_engine_wrapper::init_instance();
-#endif
-}
-
 void manapi::clear_tools::clear_all() MANAPICORE_NOEXCEPT {
     clear_tools::curl_library_clear();
     clear_tools::ssl_library_clear();
-    clear_tools::grpc_clear();
     clear_tools::ev_library_clear();
 }
 
 void manapi::clear_tools::clear_thread_all() MANAPICORE_NOEXCEPT {
     clear_tools::ssl_library_thread_clear();
-    clear_tools::grpc_thread_clear();
-}
-
-void manapi::clear_tools::grpc_clear() MANAPICORE_NOEXCEPT {
-    clear_tools::grpc_thread_clear();
-#if MANAPICORE_GRPC_DEPENDENCY
-//    google::protobuf::ShutdownProtobufLibrary();
-//    manapi::io::wgrpc::event_engine_wrapper::get_instance() = nullptr;
-#endif
-}
-
-void manapi::clear_tools::grpc_thread_clear() MANAPICORE_NOEXCEPT {
-#if MANAPICORE_GRPC_DEPENDENCY
-//    net::wgrpc::server_ctx::clean();
-#endif
 }
 
 void manapi::clear_tools::ssl_library_thread_clear() MANAPICORE_NOEXCEPT {

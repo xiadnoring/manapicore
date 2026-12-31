@@ -33,11 +33,6 @@ namespace manapi::init_tools {
     void curl_library_init ();
 
     /**
-     * Initialize grpc library
-     */
-    void grpc_library_init ();
-
-    /**
      * Enable Log Trace
      */
     void log_trace_init (manapi::debug::trace_level lvl);
@@ -57,10 +52,6 @@ namespace manapi::clear_tools {
     void clear_all () MANAPICORE_NOEXCEPT;
 
     void clear_thread_all () MANAPICORE_NOEXCEPT;
-
-    void grpc_clear () MANAPICORE_NOEXCEPT;
-
-    void grpc_thread_clear () MANAPICORE_NOEXCEPT;
 
     void ssl_library_thread_clear () MANAPICORE_NOEXCEPT;
 

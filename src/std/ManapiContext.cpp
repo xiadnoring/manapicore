@@ -156,7 +156,6 @@ manapi::status manapi::runtime::run(std::size_t loops, std::function<void(std::f
                     manapi::init_tools::ssl_library_init();
                     manapi::init_tools::ev_library_init();
                     manapi::init_tools::curl_library_init();
-                    manapi::init_tools::grpc_library_init();
 
                     try {
                         if (thr->eventloop()->is_worker()) {
