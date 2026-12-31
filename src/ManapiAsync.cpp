@@ -6,7 +6,7 @@
 struct current_data_t {
     std::size_t st_cnt = 0;
     std::size_t st_max = 15;
-    std::shared_ptr<manapi::cthread> cthread;
+    std::shared_ptr<manapi::loop_thread> loop_thread;
     std::coroutine_handle<> root;
 
     ~current_data_t () {
@@ -31,59 +31,59 @@ void manapi::init_tools::max_coro_stack(std::size_t sz) MANAPICORE_NOEXCEPT {
     current_ctxasync().st_max = sz;
 }
 
-void manapi::cthread::current(std::shared_ptr<cthread> ctx) MANAPICORE_NOEXCEPT {
-    current_ctxasync().cthread = std::move(ctx);
+void manapi::loop_thread::current(std::shared_ptr<loop_thread> ctx) MANAPICORE_NOEXCEPT {
+    current_ctxasync().loop_thread = std::move(ctx);
 }
 
-const std::shared_ptr<manapi::cthread> & manapi::async::try_current() MANAPICORE_NOEXCEPT {
-    return current_ctxasync().cthread;
+const std::shared_ptr<manapi::loop_thread> & manapi::rt::try_current() MANAPICORE_NOEXCEPT {
+    return current_ctxasync().loop_thread;
 }
 
 bool manapi::context_exists() MANAPICORE_NOEXCEPT {
-    return !!current_ctxasync().cthread;
+    return !!current_ctxasync().loop_thread;
 }
 
-std::size_t manapi::async::internal::current_stack_cnt_crt () MANAPICORE_NOEXCEPT {
+std::size_t manapi::rt::internal::current_stack_cnt_crt () MANAPICORE_NOEXCEPT {
     return current_ctxasync().st_cnt;
 }
 
-void manapi::async::internal::current_stack_cnt_set (std::size_t cnt) MANAPICORE_NOEXCEPT {
+void manapi::rt::internal::current_stack_cnt_set (std::size_t cnt) MANAPICORE_NOEXCEPT {
     current_ctxasync().st_cnt = cnt;
 }
 
-std::size_t manapi::async::internal::max_stack_depth_crt () MANAPICORE_NOEXCEPT {
+std::size_t manapi::rt::internal::max_stack_depth_crt () MANAPICORE_NOEXCEPT {
     return current_ctxasync().st_max;
 }
 
-bool manapi::async::internal::future_final_awaiter_ready() MANAPICORE_NOEXCEPT {
+bool manapi::rt::internal::future_final_awaiter_ready() MANAPICORE_NOEXCEPT {
     return false;
 }
 
-void manapi::async::internal::future_awaiter_suspend(promise_base_future *promise, const std::coroutine_handle<> &handle, const std::coroutine_handle<> &waiting) {
+void manapi::rt::internal::future_awaiter_suspend(promise_base_future *promise, const std::coroutine_handle<> &handle, const std::coroutine_handle<> &waiting) {
     promise->m_waiting = waiting;
 
-    auto current_stack_cnt_ = manapi::async::internal::current_stack_cnt_crt ();
-    if (current_stack_cnt_ >= async::internal::max_stack_depth_crt()) {
-        auto &ctx = manapi::async::try_current();
+    auto current_stack_cnt_ = manapi::rt::internal::current_stack_cnt_crt ();
+    if (current_stack_cnt_ >= rt::internal::max_stack_depth_crt()) {
+        auto &ctx = manapi::rt::try_current();
         if (ctx) { ctx->etaskpool()->append_task( handle ); }
 
         return;
     }
 
-    manapi::async::internal::current_stack_cnt_set (current_stack_cnt_ + 1);
-    async::coro_resume(handle);
-    manapi::async::internal::current_stack_cnt_set (current_stack_cnt_);
+    manapi::rt::internal::current_stack_cnt_set (current_stack_cnt_ + 1);
+    rt::coro_resume(handle);
+    manapi::rt::internal::current_stack_cnt_set (current_stack_cnt_);
 }
 
-manapi::async::internal::promise_base_future::promise_base_future() = default;
+manapi::rt::internal::promise_base_future::promise_base_future() = default;
 
-manapi::async::internal::promise_base_future::~promise_base_future() = default;
+manapi::rt::internal::promise_base_future::~promise_base_future() = default;
 
-void manapi::async::internal::promise_base_future::unhandled_exception() {
+void manapi::rt::internal::promise_base_future::unhandled_exception() {
     this->m_exception = std::current_exception();
 }
 
-std::coroutine_handle<> manapi::async::internal::promise_base_future::final_awaiter_suspend() MANAPICORE_NOEXCEPT {
+std::coroutine_handle<> manapi::rt::internal::promise_base_future::final_awaiter_suspend() MANAPICORE_NOEXCEPT {
     auto waiting = std::exchange(this->m_waiting, nullptr);
     if (!waiting)
         waiting = std::noop_coroutine();
@@ -91,40 +91,40 @@ std::coroutine_handle<> manapi::async::internal::promise_base_future::final_awai
     return waiting;
 }
 
-std::suspend_always manapi::async::internal::promise_base_future::initial_suspend() {
+std::suspend_always manapi::rt::internal::promise_base_future::initial_suspend() {
     return {};
 }
 
-manapi::async::internal::promise<void>::promise() : manapi::async::internal::promise_base_future () {
+manapi::rt::internal::promise<void>::promise() : manapi::rt::internal::promise_base_future () {
 
 }
 
-manapi::async::internal::promise<void>::promise(promise &&n) MANAPICORE_NOEXCEPT : promise_base_future(std::forward<decltype(n)>(n)) {
+manapi::rt::internal::promise<void>::promise(promise &&n) MANAPICORE_NOEXCEPT : promise_base_future(std::forward<decltype(n)>(n)) {
 
 }
 
-manapi::async::internal::promise<void>::~promise() = default;
+manapi::rt::internal::promise<void>::~promise() = default;
 
-void manapi::async::internal::promise<void>::return_void() {
+void manapi::rt::internal::promise<void>::return_void() {
 
 }
 
-void manapi::async::internal::promise<void>::run_finish_cb() MANAPICORE_NOEXCEPT {
+void manapi::rt::internal::promise<void>::run_finish_cb() MANAPICORE_NOEXCEPT {
     if (this->m_finish_cb) {
         this->m_finish_cb (std::move(this->m_exception));
     }
 }
 
-manapi::async::internal::final_awaiter<void> manapi::async::internal::promise<void>::promise::final_suspend() MANAPICORE_NOEXCEPT {
+manapi::rt::internal::final_awaiter<void> manapi::rt::internal::promise<void>::promise::final_suspend() MANAPICORE_NOEXCEPT {
     return {};
 }
 
-manapi::future<> manapi::async::internal::promise<void>::promise::get_return_object()  {
+manapi::future<> manapi::rt::internal::promise<void>::promise::get_return_object()  {
     return future<void>{ std::coroutine_handle<promise>::from_promise(*this) };
 }
 
 
-void manapi::async::coro_resume(std::coroutine_handle<> handle) {
+void manapi::rt::coro_resume(std::coroutine_handle<> handle) {
     assert(handle);
     auto &z = current_ctxasync();
 
@@ -149,7 +149,7 @@ void manapi::async::coro_resume(std::coroutine_handle<> handle) {
     }
 }
 
-void manapi::async::coro_finish(std::coroutine_handle<> handle) MANAPICORE_NOEXCEPT {
+void manapi::rt::coro_finish(std::coroutine_handle<> handle) MANAPICORE_NOEXCEPT {
     assert(!current_ctxasync().root);
     current_ctxasync().root = handle;
 }

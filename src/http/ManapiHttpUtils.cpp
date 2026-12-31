@@ -11,7 +11,7 @@
 static constexpr char header_delimiter[] = ": ";
 
 
-manapi::status_or<std::pair<std::string_view, std::string_view>> manapi::net::http::parse_header(std::string_view header) {
+manapi::status_or<std::pair<std::string_view, std::string_view>> manapi::io::http::parse_header(std::string_view header) {
     std::pair <std::string_view, std::string_view> parsed;
     auto const pos = header.find(':');
 
@@ -35,7 +35,7 @@ manapi::status_or<std::pair<std::string_view, std::string_view>> manapi::net::ht
     return std::move(parsed);
 }
 
-std::string manapi::net::http::stringify_header (const std::pair<std::string_view, std::string_view> &header) {
+std::string manapi::io::http::stringify_header (const std::pair<std::string_view, std::string_view> &header) {
     std::string res;
     res.resize(stringify_header_size(header));
     auto size = stringify_header(res.data(), res.size(), header);
@@ -44,7 +44,7 @@ std::string manapi::net::http::stringify_header (const std::pair<std::string_vie
     return std::move(res);
 }
 
-std::size_t manapi::net::http::stringify_header(char *buff, std::size_t sz, const std::pair<std::string_view, std::string_view> &header) {
+std::size_t manapi::io::http::stringify_header(char *buff, std::size_t sz, const std::pair<std::string_view, std::string_view> &header) {
     std::size_t i = 0;
     assert(sz >= header.first.size());
     sz -= header.first.size();
@@ -61,11 +61,11 @@ std::size_t manapi::net::http::stringify_header(char *buff, std::size_t sz, cons
     return i;
 }
 
-std::size_t manapi::net::http::stringify_header_size(const std::pair<std::string_view, std::string_view> &header) {
+std::size_t manapi::io::http::stringify_header_size(const std::pair<std::string_view, std::string_view> &header) {
     return header.first.size() + header.second.size() + (sizeof (header_delimiter) - 1);
 }
 //
-//void manapi::net::http::request_data_clear(request_data_t &data) {
+//void manapi::io::http::request_data_clear(request_data_t &data) {
 //    data.headers = {};
 //    data.http = {};
 //    data.method = {};
@@ -77,7 +77,7 @@ std::size_t manapi::net::http::stringify_header_size(const std::pair<std::string
 //    data.divided = -1;
 //}
 //
-manapi::status_or<std::vector <manapi::net::http::header_value_t>> manapi::net::http::parse_header_value (std::string_view header_value) MANAPICORE_NOEXCEPT {
+manapi::status_or<std::vector <manapi::io::http::header_value_t>> manapi::io::http::parse_header_value (std::string_view header_value) MANAPICORE_NOEXCEPT {
     try {
         enum header_value_parse_states {
             HTTP_HV_FIELD_START = 0,
@@ -422,7 +422,7 @@ manapi::status_or<std::vector <manapi::net::http::header_value_t>> manapi::net::
     }
 }
 
-std::string manapi::net::http::stringify_header_value (const std::vector <header_value_view_t> &header_value) {
+std::string manapi::io::http::stringify_header_value (const std::vector <header_value_view_t> &header_value) {
     std::string result;
 
     if (!header_value.empty()) {
@@ -463,7 +463,7 @@ std::string manapi::net::http::stringify_header_value (const std::vector <header
     return std::move(result);
 }
 //
-//int manapi::net::http::version_ip_by_addr(const sockaddr *addr) {
+//int manapi::io::http::version_ip_by_addr(const sockaddr *addr) {
 //    if (addr) {
 //        if (addr->sa_family == ev::IPv4)
 //            return ev::IPv4;
@@ -474,17 +474,17 @@ std::string manapi::net::http::stringify_header_value (const std::vector <header
 //    return -1;
 //}
 //
-bool manapi::net::http::header_has_more_fields(std::string_view name) MANAPICORE_NOEXCEPT {
-    if (name == manapi::net::http::H_CACHE_CONTROL
-        || name == manapi::net::http::H_WARNING
-        || name == manapi::net::http::H_SET_COOKIE) {
+bool manapi::io::http::header_has_more_fields(std::string_view name) MANAPICORE_NOEXCEPT {
+    if (name == manapi::io::http::H_CACHE_CONTROL
+        || name == manapi::io::http::H_WARNING
+        || name == manapi::io::http::H_SET_COOKIE) {
         return true;
     }
 
     return false;
 }
 //
-//manapi::status_or<std::pair<std::string, uint16_t>> manapi::net::http::strinfigy_ip(const sockaddr *addr) {
+//manapi::status_or<std::pair<std::string, uint16_t>> manapi::io::http::strinfigy_ip(const sockaddr *addr) {
 //    if (!addr)
 //        return status_invalid_argument("ip: null addr");
 //
@@ -530,7 +530,7 @@ bool manapi::net::http::header_has_more_fields(std::string_view name) MANAPICORE
 //    return status_invalid_argument("ip: invalid sin_family");
 //}
 //
-//manapi::status_or<uint16_t> manapi::net::http::port_by_addr(const sockaddr *addr) {
+//manapi::status_or<uint16_t> manapi::io::http::port_by_addr(const sockaddr *addr) {
 //    if (!addr)
 //        return status_invalid_argument("ip: null addr");
 //
@@ -543,7 +543,7 @@ bool manapi::net::http::header_has_more_fields(std::string_view name) MANAPICORE
 //    return status_invalid_argument("ip: invalid sin_family");
 //}
 //
-//manapi::status manapi::net::http::ip_by_addr(const sockaddr *addr, char *arr) {
+//manapi::status manapi::io::http::ip_by_addr(const sockaddr *addr, char *arr) {
 //    if (!addr)
 //        return status_invalid_argument("ip: null addr");
 //
@@ -557,7 +557,7 @@ bool manapi::net::http::header_has_more_fields(std::string_view name) MANAPICORE
 //    return status_ok();
 //}
 //
-bool manapi::net::http::split_http_port(std::string_view name, std::string_view &host, std::string_view &port, bool& has_port) {
+bool manapi::io::http::split_http_port(std::string_view name, std::string_view &host, std::string_view &port, bool& has_port) {
     has_port = false;
     if (!name.empty() && name[0] == '[') {
         // Parse a bracketed host, typically an IPv6 literal.

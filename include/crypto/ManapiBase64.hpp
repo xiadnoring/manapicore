@@ -14,7 +14,7 @@
 #include "../ManapiErrors.hpp"
 #include "../ManapiUtils.hpp"
 
-namespace manapi::crypto {
+namespace manapi::text {
     /**
      * base64 string encoder
      *

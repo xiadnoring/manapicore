@@ -40,15 +40,15 @@ namespace manapi::ext::pq {
 
         static manapi::status_or<std::shared_ptr<pq::connection>> create () MANAPICORE_NOEXCEPT;
 
-        manapi::future<manapi::ev::status> connect (std::string_view uri, manapi::ctoken token = nullptr);
+        manapi::future<manapi::ev::status> connect (std::string_view uri, manapi::cancel_token token = nullptr);
 
-        manapi::future<manapi::ev::status> connect (std::string host, std::string port, std::string username, std::string password, std::string database, manapi::ctoken token = nullptr);
+        manapi::future<manapi::ev::status> connect (std::string host, std::string port, std::string username, std::string password, std::string database, manapi::cancel_token token = nullptr);
 
-        manapi::future<manapi::ev::status> connect (manapi::json params, manapi::ctoken token = nullptr);
+        manapi::future<manapi::ev::status> connect (manapi::json params, manapi::cancel_token token = nullptr);
 
-        manapi::future<manapi::ev::status> connect (const char * const *keywords, const char * const *values, manapi::ctoken token = nullptr);
+        manapi::future<manapi::ev::status> connect (const char * const *keywords, const char * const *values, manapi::cancel_token token = nullptr);
 
-        manapi::future<pq::status_or<pq::result>> pexec (const char *command, std::size_t nParams, const Oid *paramTypes, const char * const *paramValues, const int *paramLengths, const int *paramFormats, int resultFormat, manapi::ctoken token = nullptr);
+        manapi::future<pq::status_or<pq::result>> pexec (const char *command, std::size_t nParams, const Oid *paramTypes, const char * const *paramValues, const int *paramLengths, const int *paramFormats, int resultFormat, manapi::cancel_token token = nullptr);
 
         template<typename ...Args>
         manapi::future<pq::status_or<pq::result>> exec (const std::string &sql, Args &&...args) {
@@ -69,7 +69,7 @@ namespace manapi::ext::pq {
         }
 
         template<typename ...Args>
-        manapi::future<pq::status_or<pq::result>> execl (const std::string &sql, ctoken token, Args &&...args) {
+        manapi::future<pq::status_or<pq::result>> execl (const std::string &sql, cancel_token token, Args &&...args) {
             std::string buffer;
             auto res = pq::serialize(buffer, std::make_tuple(args...));
             if (!res) co_return res.err();
@@ -78,7 +78,7 @@ namespace manapi::ext::pq {
         }
 
         template<typename ...Args>
-        manapi::future<pq::status_or<pq::result>> execl (const char *sql, ctoken token, Args &&...args) {
+        manapi::future<pq::status_or<pq::result>> execl (const char *sql, cancel_token token, Args &&...args) {
             std::string buffer;
             auto res = pq::serialize(buffer, std::make_tuple(args...));
             if (!res.ok()) co_return res.err();
@@ -110,17 +110,17 @@ namespace manapi::ext::pq {
 
         void notify_cb (std::move_only_function<manapi::future<>(notification notify)> cb) MANAPICORE_NOEXCEPT;
     private:
-        manapi::future<manapi::ev::status> connect_psql (manapi::ctoken token) MANAPICORE_NOEXCEPT;
+        manapi::future<manapi::ev::status> connect_psql (manapi::cancel_token token) MANAPICORE_NOEXCEPT;
 
         MANAPICORE_NODISCARD manapi::status check_conn_ () const MANAPICORE_NOEXCEPT;
 
         manapi::status_or<size_t> esc_to_buff (std::string_view text, char *buff) MANAPICORE_NOEXCEPT;
 
-        future<manapi::status> flush (manapi::ctoken token);
+        future<manapi::status> flush (manapi::cancel_token token);
 
-        future<pq::status_or<pq::result>> generic_single_result_query (manapi::ctoken token);
+        future<pq::status_or<pq::result>> generic_single_result_query (manapi::cancel_token token);
 
-        future<manapi::status_or<pq::result>> receive_result (manapi::ctoken token);
+        future<manapi::status_or<pq::result>> receive_result (manapi::cancel_token token);
 
         static error_code result_status_to_error_code (result &result) MANAPICORE_NOEXCEPT;
 

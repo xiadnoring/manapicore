@@ -13,11 +13,11 @@
 //#include "../include/ManapiHttpStructs.hpp"
 //#include "../include/ManapiHttpInternal.hpp"
 //
-//static manapi::future<manapi::status> manapi__http_req_read_async_body(manapi::net::worker::base *worker, manapi::net::worker::shared_conn *conn, manapi::net::http::request_data_t *req, manapi::net::http::request::onrecv_async_cb handler);
+//static manapi::future<manapi::status> manapi__http_req_read_async_body(manapi::io::worker::base *worker, manapi::io::worker::shared_conn *conn, manapi::io::http::request_data_t *req, manapi::io::http::request::onrecv_async_cb handler);
 //
-//static manapi::future<manapi::status> http_req_read_body_( manapi::net::worker::base *worker, manapi::net::worker::shared_conn *conn, manapi::net::http::request_data_t *req, manapi::net::http::request::onrecv_sync_cb handler);
+//static manapi::future<manapi::status> http_req_read_body_( manapi::io::worker::base *worker, manapi::io::worker::shared_conn *conn, manapi::io::http::request_data_t *req, manapi::io::http::request::onrecv_sync_cb handler);
 //
-//static manapi::json_error::status http_req_prepare_get_params (std::unique_ptr<std::map<std::string, std::string, std::less<>>> &params, manapi::net::http::request_data_t *req_data, const manapi::json_mask *mask) MANAPICORE_NOEXCEPT {
+//static manapi::json_error::status http_req_prepare_get_params (std::unique_ptr<std::map<std::string, std::string, std::less<>>> &params, manapi::io::http::request_data_t *req_data, const manapi::json_mask *mask) MANAPICORE_NOEXCEPT {
 //    using namespace manapi;
 //
 //    try {
@@ -25,7 +25,7 @@
 //            params = std::make_unique<std::map<std::string, std::string, std::less<>>>();
 //
 //            if (req_data->divided >= 0) {
-//                *params = manapi::net::http::parse_get_params (req_data->path[static_cast<std::size_t>(req_data->divided)]);
+//                *params = manapi::io::http::parse_get_params (req_data->path[static_cast<std::size_t>(req_data->divided)]);
 //            }
 //
 //            // verify params
@@ -46,7 +46,7 @@
 //    }
 //}
 //
-//manapi::net::http::request::request(std::unique_ptr<manapi::net::http::manapi_socket_information> ip_data, manapi::net::http::request_data_t *m_request_data, manapi::net::worker::shared_conn *conn, worker::shared_worker worker)  {
+//manapi::io::http::request::request(std::unique_ptr<manapi::io::http::manapi_socket_information> ip_data, manapi::io::http::request_data_t *m_request_data, manapi::io::worker::shared_conn *conn, worker::shared_worker worker)  {
 //    this->m_conn = (conn);
 //    this->m_ip_data = std::move(ip_data);
 //    this->m_request_data = m_request_data;
@@ -54,33 +54,33 @@
 //    this->m_flags = 0;
 //}
 //
-//manapi::net::http::request::~request () = default;
+//manapi::io::http::request::~request () = default;
 //
-//manapi::ctoken manapi::net::http::request::cancellation() {
+//manapi::cancel_token manapi::io::http::request::cancellation() {
 //    return this->m_conn->get()->cancellation;
 //}
 //
-//const manapi::net::http::manapi_socket_information &manapi::net::http::request::ip_data() const {
+//const manapi::io::http::manapi_socket_information &manapi::io::http::request::ip_data() const {
 //    return *this->m_ip_data;
 //}
 //
-//const std::string &manapi::net::http::request::method() const {
+//const std::string &manapi::io::http::request::method() const {
 //    return this->m_request_data->method;
 //}
 //
-//int manapi::net::http::request::http() const {
+//int manapi::io::http::request::http() const {
 //    return this->m_request_data->http;
 //}
 //
-//MANAPICORE_NODISCARD const std::map<std::string, std::string, std::less<>> &manapi::net::http::request::ref_headers () const {
+//MANAPICORE_NODISCARD const std::map<std::string, std::string, std::less<>> &manapi::io::http::request::ref_headers () const {
 //    return this->m_request_data->headers;
 //}
 //
-//std::map<std::string, std::string, std::less<>> manapi::net::http::request::headers() const {
+//std::map<std::string, std::string, std::less<>> manapi::io::http::request::headers() const {
 //    return std::move(this->m_request_data->headers);
 //}
 //
-//manapi::status_or<std::string_view> manapi::net::http::request::param(std::string_view param) const MANAPICORE_NOEXCEPT {
+//manapi::status_or<std::string_view> manapi::io::http::request::param(std::string_view param) const MANAPICORE_NOEXCEPT {
 //    auto it = this->m_request_data->params.find(param);
 //    if (it == this->m_request_data->params.end())
 //        return manapi::status_not_found("params:Not found");
@@ -88,7 +88,7 @@
 //    return std::string_view{it->second};
 //}
 //
-//manapi::status_or<std::pair<std::string, std::string>> manapi::net::http::request::param_extract( std::string_view param) MANAPICORE_NOEXCEPT {
+//manapi::status_or<std::pair<std::string, std::string>> manapi::io::http::request::param_extract( std::string_view param) MANAPICORE_NOEXCEPT {
 //    auto it = this->m_request_data->params.find(param);
 //    if (it == this->m_request_data->params.end())
 //        return manapi::status_not_found("params:Not found");
@@ -97,7 +97,7 @@
 //    return std::make_pair(std::move(data.key()), std::move(data.mapped()));
 //}
 //
-//manapi::future<manapi::status_or<std::string>> manapi::net::http::request::text() {
+//manapi::future<manapi::status_or<std::string>> manapi::io::http::request::text() {
 //    try {
 //        std::string body;
 //
@@ -137,7 +137,7 @@
 //    }
 //}
 //
-//manapi::future<manapi::status_or<manapi::slice>> manapi::net::http::request::slice() {
+//manapi::future<manapi::status_or<manapi::slice>> manapi::io::http::request::slice() {
 //    try {
 //        manapi::slice body;
 //
@@ -173,11 +173,11 @@
 //    }
 //}
 //
-//manapi::future<manapi::json_error::status_or<manapi::json>> manapi::net::http::request::json(manapi::json_mask *mask) {
+//manapi::future<manapi::json_error::status_or<manapi::json>> manapi::io::http::request::json(manapi::json_mask *mask) {
 //    return this->json(0, mask);
 //}
 //
-//manapi::future<manapi::json_error::status_or<manapi::json>> manapi::net::http::request::json(uint32_t flags,manapi::json_mask *mask) {
+//manapi::future<manapi::json_error::status_or<manapi::json>> manapi::io::http::request::json(uint32_t flags,manapi::json_mask *mask) {
 //    try {
 //        struct builder_callback_data_t {
 //            manapi::json_builder *builder;
@@ -252,7 +252,7 @@
 //    co_return json_error::status(status_internal("req:Json failed"));
 //}
 //
-//manapi::future<manapi::status> manapi::net::http::request::form (formdata_recv::onparam_cb_t cb) {
+//manapi::future<manapi::status> manapi::io::http::request::form (formdata_recv::onparam_cb_t cb) {
 //    try {
 //        formdata_recv fdata ([wrk = this->m_worker.get(), conn = this->m_conn, req_data = this->m_request_data]
 //                (formdata_recv::req_data_cb_t cb) -> manapi::future<manapi::status> {
@@ -268,16 +268,16 @@
 //    }
 //}
 //
-//manapi::future<manapi::status> manapi::net::http::request::callback_sync(onrecv_sync_cb callback) {
+//manapi::future<manapi::status> manapi::io::http::request::callback_sync(onrecv_sync_cb callback) {
 //    co_return co_await http_req_read_body_( this->m_worker.get(), this->m_conn, this->m_request_data,std::move(callback));
 //}
 //
-//manapi::future<manapi::status> manapi::net::http::request::callback_async(onrecv_async_cb callback) {
+//manapi::future<manapi::status> manapi::io::http::request::callback_async(onrecv_async_cb callback) {
 //    co_return co_await manapi__http_req_read_async_body( this->m_worker.get(), this->m_conn, this->m_request_data,std::move(callback));
 //}
 //
-//manapi::future<manapi::status> manapi::net::http::request::file(std::string filepath, int flags) {
-//    auto status = manapi::fs::fstream::create (std::move(filepath), this->cancellation().sub());
+//manapi::future<manapi::status> manapi::io::http::request::file(std::string filepath, int flags) {
+//    auto status = manapi::io::fs::fstream::create (std::move(filepath), this->cancellation().sub());
 //    if (!status)
 //        co_return status.err();
 //
@@ -295,15 +295,15 @@
 //    co_return std::move(res);
 //}
 //
-//int64_t manapi::net::http::request::left() {
+//int64_t manapi::io::http::request::left() {
 //    return this->m_request_data->body_size;
 //}
 //
-//manapi::json_error::status manapi::net::http::request::verify_get(const manapi::json_mask *mask) MANAPICORE_NOEXCEPT {
+//manapi::json_error::status manapi::io::http::request::verify_get(const manapi::json_mask *mask) MANAPICORE_NOEXCEPT {
 //    return ::http_req_prepare_get_params(this->m_get_params, this->m_request_data, mask);
 //}
 //
-//manapi::json_error::status_or<std::string_view> manapi::net::http::request::get(std::string_view key) {
+//manapi::json_error::status_or<std::string_view> manapi::io::http::request::get(std::string_view key) {
 //    auto err = ::http_req_prepare_get_params(this->m_get_params, this->m_request_data, nullptr);
 //    if (!err)
 //        return std::move(err);
@@ -315,7 +315,7 @@
 //    return std::string_view{it->second};
 //}
 //
-//manapi::json_error::status_or<std::pair<std::string, std::string>> manapi::net::http::request::get_extract(std::string_view key) {
+//manapi::json_error::status_or<std::pair<std::string, std::string>> manapi::io::http::request::get_extract(std::string_view key) {
 //    auto err = ::http_req_prepare_get_params(this->m_get_params, this->m_request_data, nullptr);
 //    if (!err)
 //        return std::move(err);
@@ -328,7 +328,7 @@
 //    return std::make_pair(std::move(data.key()), std::move(data.mapped()));
 //}
 //
-//manapi::json_error::status manapi::net::http::request::contains_get_param(std::string_view key) {
+//manapi::json_error::status manapi::io::http::request::contains_get_param(std::string_view key) {
 //    auto err = ::http_req_prepare_get_params(this->m_get_params, this->m_request_data, nullptr);
 //    if (!err)
 //        return std::move(err);
@@ -339,7 +339,7 @@
 //    return status_ok();
 //}
 //
-//manapi::status manapi::net::http::request::available_body_size(int64_t size) {
+//manapi::status manapi::io::http::request::available_body_size(int64_t size) {
 //    if (this->m_request_data->body_size < 0) {
 //        this->m_request_data->body_size = size;
 //        this->m_request_data->flags |= internal::REQ_DATA_FLAG_BODY_LIMITED;
@@ -349,18 +349,18 @@
 //    return manapi::status_ok();
 //}
 //
-//bool manapi::net::http::request::contains_header(std::string_view name) {
+//bool manapi::io::http::request::contains_header(std::string_view name) {
 //    return this->m_request_data->headers.find(name) != this->m_request_data->headers.end();
 //}
 //
-//manapi::status_or<std::string_view> manapi::net::http::request::header(std::string_view name) {
+//manapi::status_or<std::string_view> manapi::io::http::request::header(std::string_view name) {
 //    auto it = this->m_request_data->headers.find(name);
 //    if (it==this->m_request_data->headers.end())
 //        return status_not_found("headers:Not found");
 //    return std::string_view{it->second};
 //}
 //
-//manapi::status_or<std::pair<std::string, std::string>> manapi::net::http::request::header_extract( std::string_view name) {
+//manapi::status_or<std::pair<std::string, std::string>> manapi::io::http::request::header_extract( std::string_view name) {
 //    auto it = this->m_request_data->headers.find(name);
 //    if (it==this->m_request_data->headers.end())
 //        return status_not_found("headers:Not found");
@@ -368,11 +368,11 @@
 //    return std::make_pair(std::move(data.key()), std::move(data.mapped()));
 //}
 //
-//void manapi::net::http::request::stop_propagation() {
+//void manapi::io::http::request::stop_propagation() {
 //    this->propagation(false);
 //}
 //
-//void manapi::net::http::request::propagation(bool state) {
+//void manapi::io::http::request::propagation(bool state) {
 //    if (!state) {
 //        this->m_flags |= internal::REQUEST_FLAG_IS_NO_PROPAGATION;
 //    }
@@ -381,12 +381,12 @@
 //    }
 //}
 //
-//manapi::future<manapi::status_or<std::map<std::string, std::string, std::less<>>>> manapi::net::http::request::trailers () {
+//manapi::future<manapi::status_or<std::map<std::string, std::string, std::less<>>>> manapi::io::http::request::trailers () {
 //    auto &conn = *this->m_conn;
 //    auto flags = this->m_worker->event_flags(conn);
 //
 //    if (!(flags & worker::base::CONN_RECV_END)) {
-//        using promise = async::promise_sync<manapi::status>;
+//        using promise = rt::promise_sync<manapi::status>;
 //
 //        auto status = co_await promise ([this] (promise::resolve_t resolve, promise::reject_t reject) -> void {
 //            auto &conn = *this->m_conn;
@@ -418,19 +418,19 @@
 //    co_return std::move(this->m_request_data->trailers);
 //}
 //
-//bool manapi::net::http::request::propagation() const {
+//bool manapi::io::http::request::propagation() const {
 //    return !(this->m_flags & internal::REQUEST_FLAG_IS_NO_PROPAGATION);
 //}
 //
-//std::string_view manapi::net::http::request::url() const {
+//std::string_view manapi::io::http::request::url() const {
 //    return this->m_request_data->uri;
 //}
 //
-//const std::vector<std::string> &manapi::net::http::request::path() const {
+//const std::vector<std::string> &manapi::io::http::request::path() const {
 //    return this->m_request_data->path;
 //}
 //
-//bool manapi::net::http::request::has_body() const {
+//bool manapi::io::http::request::has_body() const {
 //    if (this->m_request_data->body_size == 0)
 //        return false;
 //
@@ -440,11 +440,11 @@
 //    return !!this->m_worker->wrk_recv_count(*this->m_conn);
 //}
 //
-//static manapi::future<manapi::status> http_req_read_body_( manapi::net::worker::base *worker, manapi::net::worker::shared_conn *conn, manapi::net::http::request_data_t *req, manapi::net::http::request::onrecv_sync_cb handler) {
+//static manapi::future<manapi::status> http_req_read_body_( manapi::io::worker::base *worker, manapi::io::worker::shared_conn *conn, manapi::io::http::request_data_t *req, manapi::io::http::request::onrecv_sync_cb handler) {
 //    using namespace manapi;
-//    using namespace manapi::net;
-//    using namespace manapi::net::http;
-//    using promise = manapi::async::promise_sync<manapi::status>;
+//    using namespace manapi::io;
+//    using namespace manapi::io::http;
+//    using promise = manapi::rt::promise_sync<manapi::status>;
 //
 //    manapi::status status;
 //    worker->waiting(*conn, true);
@@ -576,11 +576,11 @@
 //    co_return std::move(status);
 //}
 //
-//static manapi::future<manapi::status> manapi__http_req_read_async_body(manapi::net::worker::base *worker, manapi::net::worker::shared_conn *conn, manapi::net::http::request_data_t *req, manapi::net::http::request::onrecv_async_cb handler) {
+//static manapi::future<manapi::status> manapi__http_req_read_async_body(manapi::io::worker::base *worker, manapi::io::worker::shared_conn *conn, manapi::io::http::request_data_t *req, manapi::io::http::request::onrecv_async_cb handler) {
 //    using namespace manapi;
-//    using namespace manapi::net;
-//    using namespace manapi::net::http;
-//    using promise = manapi::async::promise_sync<manapi::status>;
+//    using namespace manapi::io;
+//    using namespace manapi::io::http;
+//    using promise = manapi::rt::promise_sync<manapi::status>;
 //    using handler_t = decltype(handler);
 //
 //    struct manapi__ctx_cb_t {
@@ -592,7 +592,7 @@
 //        worker::worker_watcher_cb prev{nullptr};
 //        int pflags;
 //        int cnt;
-//        async::mutex mx;
+//        rt::mutex mx;
 //    } ctx_cb {};
 //
 //    ctx_cb.handler = std::move(handler);
@@ -620,7 +620,7 @@
 //                    }
 //
 //                    if (m_flags & ev::READ) {
-//                        slice buffs = manapi::async::memory_fabric()->slice(nsize).unwrap();
+//                        slice buffs = manapi::rt::allocator()->slice(nsize).unwrap();
 //                        buffs.copy_from(buffer, 0, nsize).unwrap();
 //
 //                        while (ctx_cb.worker->wrk_recv_count(ctx_cb.conn))
@@ -632,7 +632,7 @@
 //                        ctx_cb.worker->waiting(conn, false);
 //                        ctx_cb.worker->event_toggle(conn, false, ev::READ);
 //                        ctx_cb.cnt++;
-//                        manapi::async::run (manapi::async::invoke(
+//                        manapi::rt::run (manapi::rt::invoke(
 //                            [] (const worker::shared_conn & conn, manapi::slice buffs, manapi__ctx_cb_t *ctx_cb, int m_flags) -> manapi::future<> {
 //                                try {
 //

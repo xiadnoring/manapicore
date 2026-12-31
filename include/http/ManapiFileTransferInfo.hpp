@@ -5,12 +5,12 @@
 #include "../fs/ManapiFilesystem.hpp"
 #include "./ManapiHttpMime.hpp"
 
-namespace manapi::net::http {
+namespace manapi::io::http {
     class file_transfer_info {
     public:
         explicit file_transfer_info (std::string filelocal) {
             this->m_filelocal = std::move(filelocal);
-            this->m_filename = fs::path::basename(this->m_filelocal);
+            this->m_filename = io::fs::path::basename(this->m_filelocal);
             this->m_filemime = mime::mime_by_file_path(this->m_filename);
         }
 

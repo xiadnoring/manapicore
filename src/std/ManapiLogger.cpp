@@ -18,7 +18,7 @@ static const char default_service[] = "manapicore";
 
 static std::mutex sync_mx_locker;
 
-static std::shared_ptr<manapi::async::tmutex> async_mx_locker;
+static std::shared_ptr<manapi::rt::tmutex> async_mx_locker;
 
 struct manapi::logger::data_t {
     callback_t callback;
@@ -166,13 +166,13 @@ void default_print_log (manapi::logger_type type, std::string_view service, int 
 }
 
 static void setup_default_callback_(const std::shared_ptr<manapi::logger::data_t> &data) {
-    if (manapi::async::try_current()) {
+    if (manapi::rt::try_current()) {
         std::lock_guard<std::mutex> lk (sync_mx_locker);
         if (!async_mx_locker)
-            async_mx_locker = std::make_shared<manapi::async::tmutex>();
+            async_mx_locker = std::make_shared<manapi::rt::tmutex>();
 
         data->callback = [] (manapi::logger_type type, std::string_view service, int error_code, std::string msg) -> void {
-            manapi::async::run(manapi::async::invoke(+[](std::shared_ptr<manapi::async::tmutex> mx, manapi::logger_type type, std::string_view service, int error_code, std::string msg) -> manapi::future<> {
+            manapi::rt::run(manapi::rt::invoke(+[](std::shared_ptr<manapi::rt::tmutex> mx, manapi::logger_type type, std::string_view service, int error_code, std::string msg) -> manapi::future<> {
                 auto lk = co_await mx->lock_guard();
                 default_print_log(type, service, error_code, std::move(msg));
             }, async_mx_locker, type, service, error_code, std::move(msg)));
@@ -181,7 +181,7 @@ static void setup_default_callback_(const std::shared_ptr<manapi::logger::data_t
     else {
         data->callback = [data = std::weak_ptr(data)] (manapi::logger_type type, std::string_view service, int error_code, std::string msg) mutable -> void {
             auto tmp = data.lock();
-            if (tmp && manapi::async::try_current()) {
+            if (tmp && manapi::rt::try_current()) {
                 setup_default_callback_(tmp);
                 tmp->callback(type, service, error_code, msg);
             }

@@ -15,7 +15,7 @@
 /**
  * Namespace with string utilities
  */
-namespace manapi::string {
+namespace manapi::text {
     /**
      * Fills the string on the right to the specified size of the string
      *
@@ -95,7 +95,7 @@ namespace manapi::string {
      * @return array of parts of the source string
      */
     inline std::vector<std::string_view> split (std::string_view s, char c, ssize_t cnt = -1) {
-        return manapi::string::split (s, std::string_view(&c, 1), cnt );
+        return manapi::text::split (s, std::string_view(&c, 1), cnt );
     }
 
     /**
@@ -106,7 +106,7 @@ namespace manapi::string {
      * @return array of indexes
      */
     inline std::vector<std::size_t> find_all (std::string_view s, char c, ssize_t cnt = -1) {
-        return manapi::string::find_all (s, std::string_view(&c, 1), cnt );
+        return manapi::text::find_all (s, std::string_view(&c, 1), cnt );
     }
 
     /**

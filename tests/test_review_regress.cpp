@@ -32,57 +32,57 @@
 
 UTEST(string, replace_shrink) {
     std::string s = "aXXbXXc";
-    auto n = manapi::string::replace(s, "XX", "Y");
+    auto n = manapi::text::replace(s, "XX", "Y");
     ASSERT_TRUE(n == 2);
     ASSERT_TRUE(s == "aYbYc");
 }
 
 UTEST(string, replace_grow) {
     std::string s = "a-b-c";
-    auto n = manapi::string::replace(s, "-", "--");
+    auto n = manapi::text::replace(s, "-", "--");
     ASSERT_TRUE(n == 2);
     ASSERT_TRUE(s == "a--b--c");
 }
 
 UTEST(string, replace_cnt_limit) {
     std::string s = "aaa";
-    auto n = manapi::string::replace(s, "a", "b", 2);
+    auto n = manapi::text::replace(s, "a", "b", 2);
     ASSERT_TRUE(n == 2);
     ASSERT_TRUE(s == "bba");
 }
 
 UTEST(string, replace_no_match) {
     std::string s = "abc";
-    ASSERT_TRUE(manapi::string::replace(s, "X", "Y") == 0);
+    ASSERT_TRUE(manapi::text::replace(s, "X", "Y") == 0);
     ASSERT_TRUE(s == "abc");
 }
 
 UTEST(string, replace_same_size) {
     std::string s = "aXbXc";
-    manapi::string::replace(s, "X", "Y");
+    manapi::text::replace(s, "X", "Y");
     ASSERT_TRUE(s == "aYbYc");
 }
 
 UTEST(string, strtoll_ok) {
-    ASSERT_TRUE(manapi::string::strtoll("123") == 123);
-    ASSERT_TRUE(manapi::string::strtoll("-42") == -42);
-    ASSERT_TRUE(manapi::string::strtoll("0") == 0);
+    ASSERT_TRUE(manapi::text::strtoll("123") == 123);
+    ASSERT_TRUE(manapi::text::strtoll("-42") == -42);
+    ASSERT_TRUE(manapi::text::strtoll("0") == 0);
 }
 
 UTEST(string, strtoll_throws_invalid) {
-    REGRESS_ASSERT_THROW(manapi::string::strtoll("abc"), std::invalid_argument);
+    REGRESS_ASSERT_THROW(manapi::text::strtoll("abc"), std::invalid_argument);
 }
 
 UTEST(string, strtoll_throws_trailing) {
-    REGRESS_ASSERT_THROW(manapi::string::strtoll("12abc"), std::invalid_argument);
+    REGRESS_ASSERT_THROW(manapi::text::strtoll("12abc"), std::invalid_argument);
 }
 
 UTEST(string, strtoll_throws_range) {
-    REGRESS_ASSERT_THROW(manapi::string::strtoll("99999999999999999999999"), std::out_of_range);
+    REGRESS_ASSERT_THROW(manapi::text::strtoll("99999999999999999999999"), std::out_of_range);
 }
 
 UTEST(string, random_len_and_alphabet) {
-    auto s = manapi::string::random(64);
+    auto s = manapi::text::random(64);
     ASSERT_TRUE(s.size() == 64);
     for (auto c : s) {
         ASSERT_TRUE((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_' || c == '-');
@@ -90,52 +90,52 @@ UTEST(string, random_len_and_alphabet) {
 }
 
 UTEST(string, random_custom_alphabet) {
-    auto s = manapi::string::random(32, "01");
+    auto s = manapi::text::random(32, "01");
     ASSERT_TRUE(s.size() == 32);
     for (auto c : s) { ASSERT_TRUE(c == '0' || c == '1'); }
 }
 
 UTEST(string, random_throws_on_empty_alphabet) {
-    REGRESS_ASSERT_THROW(manapi::string::random(4, ""), manapi::exception);
+    REGRESS_ASSERT_THROW(manapi::text::random(4, ""), manapi::exception);
 }
 
 /* -------------------------------- math -------------------------------- */
 
 UTEST(math, binpow_basic) {
-    ASSERT_TRUE(manapi::math::binpow(2, 10) == 1024);
-    ASSERT_TRUE(manapi::math::binpow(3, 0) == 1);
-    ASSERT_TRUE(manapi::math::binpow(-2, 3) == -8);
-    ASSERT_TRUE(manapi::math::binpow(0, 5) == 0);
+    ASSERT_TRUE(manapi::num::binpow(2, 10) == 1024);
+    ASSERT_TRUE(manapi::num::binpow(3, 0) == 1);
+    ASSERT_TRUE(manapi::num::binpow(-2, 3) == -8);
+    ASSERT_TRUE(manapi::num::binpow(0, 5) == 0);
 }
 
 UTEST(math, binpow_overflow_is_ub_documented) {
     // OVERFLOW-001: overflow is UB; just check a safe boundary value
-    ASSERT_TRUE(manapi::math::binpow(2, 62) == 4611686018427387904LL);
+    ASSERT_TRUE(manapi::num::binpow(2, 62) == 4611686018427387904LL);
 }
 
 UTEST(math, random_in_range) {
     for (int i = 0; i < 100; i++) {
-        auto v = manapi::math::random(5, 10);
+        auto v = manapi::num::random(5, 10);
         ASSERT_TRUE(v >= 5 && v <= 10);
     }
 }
 
 UTEST(math, random_single_point_range) {
     for (int i = 0; i < 10; i++) {
-        ASSERT_TRUE(manapi::math::random(7, 7) == 7);
+        ASSERT_TRUE(manapi::num::random(7, 7) == 7);
     }
 }
 
 UTEST(math, random32_in_range) {
     for (int i = 0; i < 100; i++) {
-        auto v = manapi::math::random32(100, 200);
+        auto v = manapi::num::random32(100, 200);
         ASSERT_TRUE(v >= 100 && v <= 200);
     }
 }
 
 UTEST(math, random64_in_range) {
     for (int i = 0; i < 100; i++) {
-        auto v = manapi::math::random64(1ull << 40, 1ull << 41);
+        auto v = manapi::num::random64(1ull << 40, 1ull << 41);
         ASSERT_TRUE(v >= (1ull << 40) && v <= (1ull << 41));
     }
 }
@@ -145,33 +145,33 @@ UTEST(math, random64_in_range) {
 UTEST(base64, decode_is_actually_encode_documented) {
     // BUG-012 (CRITICAL): base64_decode() calls encode_into() instead of
     // decode_into(), so "decoding" actually ENCODES the input again.
-    ASSERT_TRUE(manapi::crypto::base64_decode("Hello").unwrap() == "SGVsbG8=");
+    ASSERT_TRUE(manapi::text::base64_decode("Hello").unwrap() == "SGVsbG8=");
 }
 
 UTEST(base64, decode_size_not_multiple_of_4_documented) {
     // BUG-012: since decode() encodes, the size check never happens
-    ASSERT_TRUE(manapi::crypto::base64_decode("SGVsbG8").ok()); // must be !ok after fix
+    ASSERT_TRUE(manapi::text::base64_decode("SGVsbG8").ok()); // must be !ok after fix
 }
 
 UTEST(base64, decode_invalid_char_documented) {
     // BUG-012: since decode() encodes, invalid base64 chars are accepted
-    ASSERT_TRUE(manapi::crypto::base64_decode("SGVs!G8=").ok()); // must be !ok after fix
+    ASSERT_TRUE(manapi::text::base64_decode("SGVs!G8=").ok()); // must be !ok after fix
 }
 
 UTEST(base64, decode_too_much_padding_documented) {
     // BUG-012: since decode() encodes, padding is not validated
-    ASSERT_TRUE(manapi::crypto::base64_decode("SGVsbG8===").ok()); // must be !ok after fix
+    ASSERT_TRUE(manapi::text::base64_decode("SGVsbG8===").ok()); // must be !ok after fix
 }
 
 UTEST(base64, decode_padding_in_middle_group_documented) {
     // BUG-012: since decode() encodes, '=' in the middle is accepted
-    ASSERT_TRUE(manapi::crypto::base64_decode("SG==bG8=").ok()); // must be !ok after fix
+    ASSERT_TRUE(manapi::text::base64_decode("SG==bG8=").ok()); // must be !ok after fix
 }
 
 UTEST(base64, binary_roundtrip_with_zero_bytes) {
     // encode side only (decode is broken, see BUG-012)
     std::string src("\x00\x01\x02\xFF\x00", 5);
-    auto enc = manapi::crypto::base64_encode(src);
+    auto enc = manapi::text::base64_encode(src);
     ASSERT_TRUE(enc.ok());
     ASSERT_TRUE(enc.unwrap().size() == 8);
 }
@@ -544,7 +544,7 @@ UTEST(slice, push_back_many_parts) {
         manapi::slice s;
         std::string expect;
         for (int i = 0; i < 50; i++) {
-            auto part = manapi::string::random(10, "abcdefgh");
+            auto part = manapi::text::random(10, "abcdefgh");
             s.push_back(std::string_view(part));
             expect += part;
         }
@@ -575,31 +575,31 @@ MANAPICORE_TESTS_MAIN
 
 UTEST(string, rjust_pads_right) {
     std::string s = "ab";
-    manapi::string::rjust(s, 5, 'x');
+    manapi::text::rjust(s, 5, 'x');
     ASSERT_TRUE(s == "abxxx");
 }
 
 UTEST(string, rjust_no_op_when_bigger) {
     std::string s = "abcdef";
-    manapi::string::rjust(s, 3, 'x');
+    manapi::text::rjust(s, 3, 'x');
     ASSERT_TRUE(s == "abcdef");
 }
 
 UTEST(string, ljust_pads_left) {
     // BUG-005: ljust ignores the filler char and always pads with '0'
     std::string s = "12";
-    manapi::string::ljust(s, 5, '*');
+    manapi::text::ljust(s, 5, '*');
     ASSERT_TRUE(s == "00012");
 }
 
 UTEST(string, ljust_no_op_when_bigger) {
     std::string s = "abcdef";
-    manapi::string::ljust(s, 3, '0');
+    manapi::text::ljust(s, 3, '0');
     ASSERT_TRUE(s == "abcdef");
 }
 
 UTEST(string, split_basic) {
-    auto v = manapi::string::split("a,b,c", ",");
+    auto v = manapi::text::split("a,b,c", ",");
     ASSERT_TRUE(v.size() == 3);
     ASSERT_TRUE(v[0] == "a");
     ASSERT_TRUE(v[1] == "b");
@@ -607,26 +607,26 @@ UTEST(string, split_basic) {
 }
 
 UTEST(string, split_no_separator) {
-    auto v = manapi::string::split("abc", ",");
+    auto v = manapi::text::split("abc", ",");
     ASSERT_TRUE(v.size() == 1);
     ASSERT_TRUE(v[0] == "abc");
 }
 
 UTEST(string, split_cnt_limits_parts) {
-    auto v = manapi::string::split("a,b,c,d", ",", 2);
+    auto v = manapi::text::split("a,b,c,d", ",", 2);
     ASSERT_TRUE(v.size() == 3);
     ASSERT_TRUE(v[2] == "c,d");
 }
 
 UTEST(string, split_empty_string_with_sep) {
-    auto v = manapi::string::split("", ",");
+    auto v = manapi::text::split("", ",");
     ASSERT_TRUE(v.size() == 1);
     ASSERT_TRUE(v[0].empty());
 }
 
 UTEST(string, split_empty_sep_nonempty_string) {
     // BUG-006 (partial): documents current behavior for non-empty input
-    auto v = manapi::string::split("abc", "");
+    auto v = manapi::text::split("abc", "");
     ASSERT_TRUE(v.size() == 3);
     ASSERT_TRUE(v[0] == "a");
     ASSERT_TRUE(v[1] == "b");
@@ -634,84 +634,84 @@ UTEST(string, split_empty_sep_nonempty_string) {
 }
 
 UTEST(string, split_multi_char_sep) {
-    auto v = manapi::string::split("a::b::c", "::");
+    auto v = manapi::text::split("a::b::c", "::");
     ASSERT_TRUE(v.size() == 3);
     ASSERT_TRUE(v[2] == "c");
 }
 
 UTEST(string, split_adjacent_separators) {
-    auto v = manapi::string::split("a,,c", ",");
+    auto v = manapi::text::split("a,,c", ",");
     ASSERT_TRUE(v.size() == 3);
     ASSERT_TRUE(v[1].empty());
 }
 
 UTEST(string, find_all_basic) {
-    auto v = manapi::string::find_all("aXbXc", "X");
+    auto v = manapi::text::find_all("aXbXc", "X");
     ASSERT_TRUE(v.size() == 2);
     ASSERT_TRUE(v[0] == 1);
     ASSERT_TRUE(v[1] == 3);
 }
 
 UTEST(string, find_all_cnt) {
-    auto v = manapi::string::find_all("aXbXc", "X", 1);
+    auto v = manapi::text::find_all("aXbXc", "X", 1);
     ASSERT_TRUE(v.size() == 1);
 }
 
 UTEST(string, find_all_no_match) {
-    auto v = manapi::string::find_all("abc", "X");
+    auto v = manapi::text::find_all("abc", "X");
     ASSERT_TRUE(v.empty());
 }
 
 UTEST(string, find_all_overlapping) {
     // "aaa" contains "aa" at 0 and 1 (search advances by 1)
-    auto v = manapi::string::find_all("aaa", "aa");
+    auto v = manapi::text::find_all("aaa", "aa");
     ASSERT_TRUE(v.size() == 2);
 }
 
 UTEST(string, equals_exact) {
-    ASSERT_TRUE(manapi::string::equals("AbC", "AbC"));
-    ASSERT_TRUE(!manapi::string::equals("AbC", "abc"));
+    ASSERT_TRUE(manapi::text::equals("AbC", "AbC"));
+    ASSERT_TRUE(!manapi::text::equals("AbC", "abc"));
 }
 
 UTEST(string, equals_case_insensitive) {
-    ASSERT_TRUE(manapi::string::equals("AbC", "aBc", 0b11));
-    ASSERT_TRUE(!manapi::string::equals("AbC", "aBd", 0b11));
+    ASSERT_TRUE(manapi::text::equals("AbC", "aBc", 0b11));
+    ASSERT_TRUE(!manapi::text::equals("AbC", "aBd", 0b11));
 }
 
 UTEST(string, equals_different_sizes) {
-    ASSERT_TRUE(!manapi::string::equals("ab", "abc"));
-    ASSERT_TRUE(!manapi::string::equals("abc", "ab"));
+    ASSERT_TRUE(!manapi::text::equals("ab", "abc"));
+    ASSERT_TRUE(!manapi::text::equals("abc", "ab"));
 }
 
 UTEST(string, equals_flag_01_dead_branch) {
     // BUG-007: flags 0b01/0b10 branches are dead code; 0b01 behaves like 0b11
-    ASSERT_TRUE(manapi::string::equals("AbC", "aBc", 0b01));
+    ASSERT_TRUE(manapi::text::equals("AbC", "aBc", 0b01));
 }
 
 UTEST(string, lower_ascii) {
     std::string s = "AbC-1!";
-    manapi::string::lower_ascii(s);
+    manapi::text::lower_ascii(s);
     ASSERT_TRUE(s == "abc-1!");
 }
 
 UTEST(string, lower_ascii_non_alpha_untouched) {
     std::string s = "\x80\xFF";
-    manapi::string::lower_ascii(s);
+    manapi::text::lower_ascii(s);
     ASSERT_TRUE(s == "\x80\xFF");
 }
 
 UTEST(string, fill) {
-    auto s = manapi::string::fill(4, 'z');
+    auto s = manapi::text::fill(4, 'z');
     ASSERT_TRUE(s.size() == 4);
     ASSERT_TRUE(s == "zzzz");
 }
 
 UTEST(string, fill_zero) {
-    ASSERT_TRUE(manapi::string::fill(0, 'z').empty());
+    ASSERT_TRUE(manapi::text::fill(0, 'z').empty());
 }
 
 UTEST(string, count_char) {
-    ASSERT_TRUE(manapi::string::count('a', "banana") == 3);
-    ASSERT_TRUE(manapi::string::count('x', "banana") == 0);
-    ASSERT_TRUE(manapi::string::count('a', "") == 0);
+    ASSERT_TRUE(manapi::text::count('a', "banana") == 3);
+    ASSERT_TRUE(manapi::text::count('x', "banana") == 0);
+    ASSERT_TRUE(manapi::text::count('a', "") == 0);
 }

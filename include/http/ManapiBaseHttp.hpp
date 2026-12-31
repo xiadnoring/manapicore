@@ -11,12 +11,12 @@
 //#include "../worker/ManapiBaseWorker.hpp"
 //#include "../std/ManapiBuffer.hpp"
 //
-//namespace manapi::net::http {
+//namespace manapi::io::http {
 //    struct http_handler_page;
 //    class server;
 //}
 //
-//namespace manapi::net::http::internal {
+//namespace manapi::io::http::internal {
 //    typedef vbefore_delete<bool, false> cont_callback_cb_t;
 //    typedef std::unique_ptr<vbefore_delete<bool, false>> cont_callback_t;
 //

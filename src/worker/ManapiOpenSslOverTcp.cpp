@@ -158,7 +158,7 @@
 //    return c;
 //}
 //
-//manapi::net::worker::OpenSSL_TLS::OpenSSL_TLS() : TLS () {
+//manapi::io::worker::OpenSSL_TLS::OpenSSL_TLS() : TLS () {
 //    this->m_ssl_error_none = SSL_ERROR_NONE;
 //    this->m_ssl_error_syscall = SSL_ERROR_SYSCALL;
 //    this->m_ssl_error_want_read = SSL_ERROR_WANT_READ;
@@ -175,7 +175,7 @@
 //    this->m_ssl_shutdown_not_done = 0;
 //}
 //
-//manapi::net::worker::OpenSSL_TLS::~OpenSSL_TLS() {
+//manapi::io::worker::OpenSSL_TLS::~OpenSSL_TLS() {
 //    if (this->m_pool_data) {
 //        std::lock_guard<std::mutex> lk (this->m_pool_data->mx);
 //        auto &wdata = this->m_pool_data->data[this->m_deep_worker_id];
@@ -191,12 +191,12 @@
 //    }
 //}
 //
-//std::shared_ptr<manapi::net::worker::OpenSSL_TLS> manapi::net::worker::OpenSSL_TLS::create() {
+//std::shared_ptr<manapi::io::worker::OpenSSL_TLS> manapi::io::worker::OpenSSL_TLS::create() {
 //    auto worker = std::make_shared<worker::OpenSSL_TLS>();
 //    return std::move(worker);
 //}
 //
-//void manapi::net::worker::OpenSSL_TLS::stop(manapi::stoken token) {
+//void manapi::io::worker::OpenSSL_TLS::stop(manapi::stop_token token) {
 //    TLS::stop (std::move(token));
 //}
 //
@@ -224,7 +224,7 @@
 //    }
 //}
 //
-//manapi::future<manapi::status> manapi::net::worker::OpenSSL_TLS::init(std::size_t deep) {
+//manapi::future<manapi::status> manapi::io::worker::OpenSSL_TLS::init(std::size_t deep) {
 //    auto res = co_await TLS::init(deep + 1);
 //    if (!res.ok())
 //        co_return std::move(res);
@@ -246,7 +246,7 @@
 //        this->m_pool_data->data[deep].ref++;
 //
 //        if (!ctx_data->sessions_flush_timer) {
-//            ctx_data->sessions_flush_timer = manapi::async::current()->timerpool()->append_interval_sync(
+//            ctx_data->sessions_flush_timer = manapi::rt::current()->timerpool()->append_interval_sync(
 //                10000, manapi::TIMER_IMPORTANT,[ctx_data, &mx = this->m_pool_data->mx](const manapi::timer& t)
 //                    ->void {
 //                ssl_flush_sessions (mx, ctx_data);
@@ -276,77 +276,77 @@
 //    co_return status_internal("openssl_tls:Failed");
 //}
 //
-//bool manapi::net::worker::OpenSSL_TLS::ssl_is_init_fininshed(void *ssl) MANAPICORE_NOEXCEPT {
+//bool manapi::io::worker::OpenSSL_TLS::ssl_is_init_fininshed(void *ssl) MANAPICORE_NOEXCEPT {
 //    ERR_clear_error();
 //    return SSL_is_init_finished(static_cast<SSL*>(ssl));
 //}
 //
-//int manapi::net::worker::OpenSSL_TLS::ssl_get_error(void *ssl, int rhs) MANAPICORE_NOEXCEPT {
+//int manapi::io::worker::OpenSSL_TLS::ssl_get_error(void *ssl, int rhs) MANAPICORE_NOEXCEPT {
 //    return SSL_get_error(static_cast<SSL*>(ssl), rhs);
 //}
 //
-//int manapi::net::worker::OpenSSL_TLS::ssl_accept(void *ssl) MANAPICORE_NOEXCEPT {
+//int manapi::io::worker::OpenSSL_TLS::ssl_accept(void *ssl) MANAPICORE_NOEXCEPT {
 //    ERR_clear_error();
 //    return SSL_accept(static_cast<SSL*>(ssl));
 //}
 //
-//void * manapi::net::worker::OpenSSL_TLS::ssl_new(void *ctx) MANAPICORE_NOEXCEPT {
+//void * manapi::io::worker::OpenSSL_TLS::ssl_new(void *ctx) MANAPICORE_NOEXCEPT {
 //    ERR_clear_error();
 //    return SSL_new(static_cast<SSL_CTX*>(ctx));
 //}
 //
-//int manapi::net::worker::OpenSSL_TLS::ssl_write(void *ssl, const void *buff, int size) MANAPICORE_NOEXCEPT {
+//int manapi::io::worker::OpenSSL_TLS::ssl_write(void *ssl, const void *buff, int size) MANAPICORE_NOEXCEPT {
 //    ERR_clear_error();
 //    return SSL_write(static_cast<SSL*>(ssl), buff, size);
 //}
 //
-//int manapi::net::worker::OpenSSL_TLS::ssl_read(void *ssl, void *buff, int size) MANAPICORE_NOEXCEPT {
+//int manapi::io::worker::OpenSSL_TLS::ssl_read(void *ssl, void *buff, int size) MANAPICORE_NOEXCEPT {
 //    ERR_clear_error();
 //    return SSL_read(static_cast<SSL*>(ssl), buff, size);
 //}
 //
-//int manapi::net::worker::OpenSSL_TLS::ssl_shutdown(void *ssl) MANAPICORE_NOEXCEPT {
+//int manapi::io::worker::OpenSSL_TLS::ssl_shutdown(void *ssl) MANAPICORE_NOEXCEPT {
 //    ERR_clear_error();
 //    return SSL_shutdown(static_cast<SSL*>(ssl));
 //}
 //
-//void manapi::net::worker::OpenSSL_TLS::ssl_set_shutdown(void *ssl, int flags) MANAPICORE_NOEXCEPT {
+//void manapi::io::worker::OpenSSL_TLS::ssl_set_shutdown(void *ssl, int flags) MANAPICORE_NOEXCEPT {
 //    SSL_set_shutdown(static_cast<SSL*>(ssl), flags);
 //}
 //
-//void manapi::net::worker::OpenSSL_TLS::ssl_free(void *ssl) MANAPICORE_NOEXCEPT {
+//void manapi::io::worker::OpenSSL_TLS::ssl_free(void *ssl) MANAPICORE_NOEXCEPT {
 //    SSL_free(static_cast<SSL*>(ssl));
 //}
 //
-//int manapi::net::worker::OpenSSL_TLS::ssl_bio_read(void *wbio, void *buff, int size) MANAPICORE_NOEXCEPT {
+//int manapi::io::worker::OpenSSL_TLS::ssl_bio_read(void *wbio, void *buff, int size) MANAPICORE_NOEXCEPT {
 //    return BIO_read(static_cast<BIO*>(wbio), buff, static_cast<int>(size));
 //}
 //
-//int manapi::net::worker::OpenSSL_TLS::ssl_bio_write(void *rbio, const void *buff, int size) MANAPICORE_NOEXCEPT {
+//int manapi::io::worker::OpenSSL_TLS::ssl_bio_write(void *rbio, const void *buff, int size) MANAPICORE_NOEXCEPT {
 //    return BIO_write(static_cast<BIO*>(rbio), buff, static_cast<int>(size));
 //}
 //
-//int manapi::net::worker::OpenSSL_TLS::ssl_bio_should_retry(void *bio) MANAPICORE_NOEXCEPT {
+//int manapi::io::worker::OpenSSL_TLS::ssl_bio_should_retry(void *bio) MANAPICORE_NOEXCEPT {
 //    return BIO_should_retry(static_cast<BIO*>(bio));
 //}
 //
-//int manapi::net::worker::OpenSSL_TLS::ssl_read_early_data(void *ssl, void *buf, std::size_t num, std::size_t *readbytes) MANAPICORE_NOEXCEPT {
+//int manapi::io::worker::OpenSSL_TLS::ssl_read_early_data(void *ssl, void *buf, std::size_t num, std::size_t *readbytes) MANAPICORE_NOEXCEPT {
 //    ERR_clear_error();
 //    return SSL_read_early_data(static_cast<SSL*>(ssl), buf, num, readbytes);
 //}
 //
-//int manapi::net::worker::OpenSSL_TLS::ssl_write_early_data(void *ssl, const void *buf, std::size_t num, std::size_t *readbytes) MANAPICORE_NOEXCEPT {
+//int manapi::io::worker::OpenSSL_TLS::ssl_write_early_data(void *ssl, const void *buf, std::size_t num, std::size_t *readbytes) MANAPICORE_NOEXCEPT {
 //    ERR_clear_error();
 //    return SSL_write_early_data(static_cast<SSL*>(ssl), buf, num, readbytes);
 //}
 //
-//bool manapi::net::worker::OpenSSL_TLS::ssl_early_data_is_enabled(void *ctx) MANAPICORE_NOEXCEPT {
+//bool manapi::io::worker::OpenSSL_TLS::ssl_early_data_is_enabled(void *ctx) MANAPICORE_NOEXCEPT {
 //    return SSL_CTX_get_max_early_data(static_cast<SSL_CTX*>(ctx)) > 0;
 //}
 //
 //// SSL_SESSION *ssl_get_session(SSL *ssl, const unsigned char *data, int len, int *copy) MANAPICORE_NOEXCEPT {
 ////     auto const ctx = SSL_get_SSL_CTX(ssl);
-////     auto const w = static_cast<manapi::net::worker::OpenSSL_TLS*>(SSL_CTX_get_app_data(ctx));
+////     auto const w = static_cast<manapi::io::worker::OpenSSL_TLS*>(SSL_CTX_get_app_data(ctx));
 ////     if (!w)
 ////         return nullptr;
 ////
@@ -380,7 +380,7 @@
 //// int ssl_new_session(SSL *ssl, SSL_SESSION *sess) MANAPICORE_NOEXCEPT {
 ////     try {
 ////         auto const ctx = SSL_get_SSL_CTX(ssl);
-////         auto const w = static_cast<manapi::net::worker::OpenSSL_TLS*>(SSL_CTX_get_app_data(ctx));
+////         auto const w = static_cast<manapi::io::worker::OpenSSL_TLS*>(SSL_CTX_get_app_data(ctx));
 ////         if (!w || !sess)
 ////             return 0;
 ////
@@ -428,13 +428,13 @@
 ////
 //// void ssl_remove_session (SSL_CTX *ctx, SSL_SESSION *sess) MANAPICORE_NOEXCEPT {
 ////     std::size_t deep;
-////     manapi::net::worker::pool_t *pool_data;
+////     manapi::io::worker::pool_t *pool_data;
 ////     std::string_view id;
 ////     openssl_tls_worker_ctx_t *ctx_data;
 ////     const unsigned char*id_src;
 ////     uint32_t id_len;
 ////
-////     auto const w = static_cast<manapi::net::worker::OpenSSL_TLS*>(SSL_CTX_get_app_data(ctx));
+////     auto const w = static_cast<manapi::io::worker::OpenSSL_TLS*>(SSL_CTX_get_app_data(ctx));
 ////     if (!w || !sess)
 ////         goto finish;
 ////
@@ -463,7 +463,7 @@
 //// finish:
 //// }
 //
-//int manapi::net::worker::OpenSSL_TLS::recv_setup_connection(const shared_conn &conn, tls_connection_t *data) {
+//int manapi::io::worker::OpenSSL_TLS::recv_setup_connection(const shared_conn &conn, tls_connection_t *data) {
 //    ERR_clear_error();
 //
 //    data->wbio = BIO_new(BIO_s_mem());
@@ -486,7 +486,7 @@
 //}
 //
 //
-//manapi::status_or<void *> manapi::net::worker::OpenSSL_TLS::ssl_create_context(std::size_t version) {
+//manapi::status_or<void *> manapi::io::worker::OpenSSL_TLS::ssl_create_context(std::size_t version) {
 //    if (this->m_ctx) return this->m_ctx;
 //
 //    auto const cipher_list = this->m_config->get_config_param<std::string>(this->m_config->ssl, "ciphers", {});
@@ -663,11 +663,11 @@
 //    char *buf;
 //    ssize_t len = BIO_get_mem_data(bio.get(), &buf);
 //    assert(len >= 0);
-//    manapi_log_error("%s due to %.*s", "openssl_tls:create context failed", len, buf);
-//    return status_internal("openssl_tls:create context failed");
+//    manapi_log_error("%s due to %.*s", "openssl_tls:create runtime failed", len, buf);
+//    return status_internal("openssl_tls:create runtime failed");
 //}
 //
-//manapi::status manapi::net::worker::OpenSSL_TLS::ssl_configure_context(void*ctx) {
+//manapi::status manapi::io::worker::OpenSSL_TLS::ssl_configure_context(void*ctx) {
 //    ERR_clear_error();
 //
 //    auto verify_peer = this->m_config->get_config_param<bool>(this->m_config->ssl, "verify_peer", true);
@@ -690,11 +690,11 @@
 //    return status_ok();
 //}
 //
-//std::size_t manapi::net::worker::OpenSSL_TLS::ssl_bio_ctrl_pending(void *bio) MANAPICORE_NOEXCEPT {
+//std::size_t manapi::io::worker::OpenSSL_TLS::ssl_bio_ctrl_pending(void *bio) MANAPICORE_NOEXCEPT {
 //    return BIO_ctrl_pending ( static_cast<BIO*>(bio) );
 //}
 //
-//std::size_t manapi::net::worker::OpenSSL_TLS::ssl_pending(void *ssl) MANAPICORE_NOEXCEPT {
+//std::size_t manapi::io::worker::OpenSSL_TLS::ssl_pending(void *ssl) MANAPICORE_NOEXCEPT {
 //    auto rhs = SSL_pending (static_cast<SSL*> (ssl));
 //    assert(rhs >= 0);
 //    return static_cast<std::size_t>(rhs);

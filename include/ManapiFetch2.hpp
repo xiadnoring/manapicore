@@ -11,17 +11,17 @@
 
 #ifdef MANAPICORE_FETCH_SUPPORT
 
-namespace manapi::net {
+namespace manapi::io {
     class fetch2;
 
-    manapi::future<manapi::status> fetch2_response(std::shared_ptr<manapi::net::fetch2> fetch, manapi::ctoken token);
+    manapi::future<manapi::status> fetch2_response(std::shared_ptr<manapi::io::fetch2> http_client, manapi::cancel_token token);
 
     class fetch2 : public std::enable_shared_from_this<fetch2> {
 
-        friend manapi::future<manapi::status> fetch2_response(std::shared_ptr<manapi::net::fetch2> fetch, manapi::ctoken token);
+        friend manapi::future<manapi::status> fetch2_response(std::shared_ptr<manapi::io::fetch2> http_client, manapi::cancel_token token);
 
         template<typename T>
-        friend manapi::future<manapi::status_or<std::shared_ptr<manapi::net::fetch2>>> fetch2_init(std::string url, manapi::json params, T body, manapi::ctoken cancellation);
+        friend manapi::future<manapi::status_or<std::shared_ptr<manapi::io::fetch2>>> fetch2_init(std::string url, manapi::json params, T body, manapi::cancel_token cancellation);
 
         fetch2 (std::string url);
     public:
@@ -29,19 +29,19 @@ namespace manapi::net {
 
         ~fetch2();
 
-        static manapi::future<manapi::status_or<std::shared_ptr<fetch2>>> fetch (std::string url, manapi::json params = manapi::json::object(), ctoken cancellation = nullptr);
+        static manapi::future<manapi::status_or<std::shared_ptr<fetch2>>> http_client (std::string url, manapi::json params = manapi::json::object(), cancel_token cancellation = nullptr);
 
-        static manapi::future<manapi::status_or<std::shared_ptr<fetch2>>> fetch (std::string url, manapi::json params, fetch_formdata body, ctoken cancellation = nullptr);
+        static manapi::future<manapi::status_or<std::shared_ptr<fetch2>>> http_client (std::string url, manapi::json params, form_data body, cancel_token cancellation = nullptr);
 
-        static manapi::future<manapi::status_or<std::shared_ptr<fetch2>>> fetch (std::string url, manapi::json params, std::string body, ctoken cancellation = nullptr);
+        static manapi::future<manapi::status_or<std::shared_ptr<fetch2>>> http_client (std::string url, manapi::json params, std::string body, cancel_token cancellation = nullptr);
 
-        static manapi::future<manapi::status_or<std::shared_ptr<fetch2>>> fetch (std::string url, manapi::json params, manapi::slice_view body, ctoken cancellation = nullptr);
+        static manapi::future<manapi::status_or<std::shared_ptr<fetch2>>> http_client (std::string url, manapi::json params, manapi::slice_view body, cancel_token cancellation = nullptr);
 
-        static manapi::future<manapi::status_or<std::shared_ptr<fetch2>>> fetch (std::string url, manapi::json params, std::move_only_function<ssize_t(char *, ssize_t)> body, ctoken cancellation = nullptr);
+        static manapi::future<manapi::status_or<std::shared_ptr<fetch2>>> http_client (std::string url, manapi::json params, std::move_only_function<ssize_t(char *, ssize_t)> body, cancel_token cancellation = nullptr);
 
-        static manapi::future<manapi::status_or<std::shared_ptr<fetch2>>> fetch (std::string url, manapi::json params, std::move_only_function<manapi::future<ssize_t>(slice_view buffs, bool &fin)> body, ctoken cancellation = nullptr);
+        static manapi::future<manapi::status_or<std::shared_ptr<fetch2>>> http_client (std::string url, manapi::json params, std::move_only_function<manapi::future<ssize_t>(slice_view buffs, bool &fin)> body, cancel_token cancellation = nullptr);
 
-        static manapi::future<manapi::status_or<std::shared_ptr<fetch2>>> fetch (std::string url, manapi::json params, http::file_transfer_info body, ctoken cancellation = nullptr);
+        static manapi::future<manapi::status_or<std::shared_ptr<fetch2>>> http_client (std::string url, manapi::json params, http::file_transfer_info body, cancel_token cancellation = nullptr);
 
         MANAPICORE_NODISCARD bool ok () const MANAPICORE_NOEXCEPT;
 

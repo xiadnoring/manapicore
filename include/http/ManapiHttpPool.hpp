@@ -13,7 +13,7 @@
 //#include "../worker/ManapiBaseWorker.hpp"
 //#include "../std/ManapiStopToken.hpp"
 //
-//namespace manapi::net {
+//namespace manapi::io {
 //    namespace worker {
 //        class site;
 //    }
@@ -35,15 +35,15 @@
 //        /**
 //         * stop the server
 //         */
-//        void send_stop (manapi::stoken token);
+//        void send_stop (manapi::stop_token token);
 //
 //        /**
 //         * start the server
 //         * @return InternalError, ResourceExausted, FailedPrecondition on error
 //         */
-//        manapi::future<manapi::status> run (std::shared_ptr<worker::base_http> site, std::shared_ptr<manapi::net::worker::worker_data_t> wdata);
+//        manapi::future<manapi::status> run (std::shared_ptr<worker::base_http> site, std::shared_ptr<manapi::io::worker::worker_data_t> wdata);
 //
-//        MANAPICORE_NODISCARD const std::shared_ptr <manapi::net::http::config> &config() const;
+//        MANAPICORE_NODISCARD const std::shared_ptr <manapi::io::http::config> &config() const;
 //    private:
 //        std::size_t m_id;
 //

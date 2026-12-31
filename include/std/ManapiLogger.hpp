@@ -7,7 +7,7 @@
 #include "../ManapiUtils.hpp"
 
 namespace manapi {
-    class cthread;
+    class loop_thread;
 
     enum logger_type {
         LOGGER_DEBUG = 0,
@@ -40,18 +40,18 @@ namespace manapi {
 
         /**
          * Set callback on message event.
-         * Can't be called after async context start, otherwise it will be undefined behavior
+         * Can't be called after async runtime start, otherwise it will be undefined behavior
          *
          * @param callback Callback
          *
          * @code
-         * GCTX_OBJ = manapi::context::create();
+         * GCTX_OBJ = manapi::runtime::create();
          * GCTX_OBJ->eventloop()->setup_handle_interrupt();
          *
-         * GCTX_OBJ->logger()->callback([mx = std::make_shared<manapi::async::mutex>(GCTX_OBJ)] (manapi::logger_type type, std::string_view service, int error_code, std::string msg) mutable
+         * GCTX_OBJ->logger()->callback([mx = std::make_shared<manapi::rt::mutex>(GCTX_OBJ)] (manapi::logger_type type, std::string_view service, int error_code, std::string msg) mutable
          *     -> void {
-         *     manapi::async::run (GCTX(manapi::async::invoke(
-         *         +[](std::shared_ptr<manapi::async::mutex> mx, int error_code, std::string msg) -> manapi::future<> {
+         *     manapi::rt::run (GCTX(manapi::rt::invoke(
+         *         +[](std::shared_ptr<manapi::rt::mutex> mx, int error_code, std::string msg) -> manapi::future<> {
          *             auto lk = co_await mx->lock_guard();
          *             std::cout << error_code << " " << msg << "\n";
          *         }, mx, error_code, std::move(msg))

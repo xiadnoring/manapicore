@@ -64,20 +64,20 @@ enum form_data_urlencoded_states {
     FORMDATA_URLEN_ERR
 };
 
-struct manapi::net::formdata_recv::formdata_recv_headers_t {
+struct manapi::io::formdata_recv::formdata_recv_headers_t {
     std::string s1, s2;
 };
 
-manapi::net::formdata_recv::formdata_recv(onrecv_cb_t onrecv_cb) : m_ctx(), m_onrecv_cb(std::move(onrecv_cb)) {
+manapi::io::formdata_recv::formdata_recv(onrecv_cb_t onrecv_cb) : m_ctx(), m_onrecv_cb(std::move(onrecv_cb)) {
 }
 
-manapi::net::formdata_recv::~formdata_recv() = default;
+manapi::io::formdata_recv::~formdata_recv() = default;
 
-manapi::net::formdata_recv::formdata_recv(formdata_recv &&n) MANAPICORE_NOEXCEPT = default;
+manapi::io::formdata_recv::formdata_recv(formdata_recv &&n) MANAPICORE_NOEXCEPT = default;
 
-manapi::net::formdata_recv & manapi::net::formdata_recv::operator=(formdata_recv &&n) MANAPICORE_NOEXCEPT = default;
+manapi::io::formdata_recv & manapi::io::formdata_recv::operator=(formdata_recv &&n) MANAPICORE_NOEXCEPT = default;
 
-manapi::future<manapi::status> manapi::net::formdata_recv::get(std::string_view content_type, onparam_cb_t cb) {
+manapi::future<manapi::status> manapi::io::formdata_recv::get(std::string_view content_type, onparam_cb_t cb) {
     assert(this->m_onparam_cb == nullptr);
     manapi::status status;
 
@@ -96,7 +96,7 @@ manapi::future<manapi::status> manapi::net::formdata_recv::get(std::string_view 
                 goto finish;
             }
 
-            if (manapi::string::equals(hparams[0].value, mime::types.MULTIPART_FORM_DATA, 0b10)) {
+            if (manapi::text::equals(hparams[0].value, mime::types.MULTIPART_FORM_DATA, 0b10)) {
                 auto pit = hparams[0].params.find("boundary");
                 if (pit == hparams[0].params.end()) {
                     status =  status_invalid_argument("formdata:boundary is missing");
@@ -107,7 +107,7 @@ manapi::future<manapi::status> manapi::net::formdata_recv::get(std::string_view 
 
                 type = CONTENT_TYPE_MULTIPART_FORM_DATA;
             }
-            else if (manapi::string::equals(hparams[0].value, mime::types.APPLICATION_X_WWW_FORM_URLENCODED, 0b10)) {
+            else if (manapi::text::equals(hparams[0].value, mime::types.APPLICATION_X_WWW_FORM_URLENCODED, 0b10)) {
                 type = CONTENT_TYPE_APPLICATION_X_WWW_FORM_URLENCODED;
             }
             else {
@@ -176,8 +176,8 @@ finish:
     co_return std::move(status);
 }
 
-manapi::net::formdata_recv::ondata_cb_t manapi::net::formdata_recv::save_file(std::string file, int mode, ssize_t maxlen, manapi::ctoken cancellation) {
-    auto status = manapi::fs::fstream::create (std::move(file), std::move(cancellation));
+manapi::io::formdata_recv::ondata_cb_t manapi::io::formdata_recv::save_file(std::string file, int mode, ssize_t maxlen, manapi::cancel_token cancellation) {
+    auto status = manapi::io::fs::fstream::create (std::move(file), std::move(cancellation));
 
     if (!status)
         return nullptr;
@@ -202,7 +202,7 @@ manapi::net::formdata_recv::ondata_cb_t manapi::net::formdata_recv::save_file(st
     };
 }
 
-manapi::net::formdata_recv::ondata_cb_t manapi::net::formdata_recv::save_string(std::string *str, ssize_t maxlen) {
+manapi::io::formdata_recv::ondata_cb_t manapi::io::formdata_recv::save_string(std::string *str, ssize_t maxlen) {
     return [maxlen, str] (slice_view buffs, bool fin) mutable -> manapi::future<ssize_t> {
         if (maxlen >= 0) {
             maxlen -= static_cast<ssize_t>(buffs.size());
@@ -219,7 +219,7 @@ manapi::net::formdata_recv::ondata_cb_t manapi::net::formdata_recv::save_string(
     };
 }
 
-manapi::net::formdata_recv::ondata_cb_t manapi::net::formdata_recv::skip(ssize_t maxlen) {
+manapi::io::formdata_recv::ondata_cb_t manapi::io::formdata_recv::skip(ssize_t maxlen) {
     return [maxlen] (slice_view buffs, bool fin) mutable -> manapi::future<ssize_t> {
         if (maxlen >= 0) {
             maxlen -= static_cast<ssize_t>(buffs.size());
@@ -231,7 +231,7 @@ manapi::net::formdata_recv::ondata_cb_t manapi::net::formdata_recv::skip(ssize_t
     };
 }
 
-manapi::future<ssize_t> manapi::net::formdata_recv::onrecv_multipart_(slice_view buffs) {
+manapi::future<ssize_t> manapi::io::formdata_recv::onrecv_multipart_(slice_view buffs) {
     try {
         std::size_t total = 0;
         slice_ref slice_transfer;
@@ -604,7 +604,7 @@ manapi::future<ssize_t> manapi::net::formdata_recv::onrecv_multipart_(slice_view
     co_return -1;
 }
 
-manapi::future<ssize_t> manapi::net::formdata_recv::onrecv_urlencoded_(slice_view buffs) {
+manapi::future<ssize_t> manapi::io::formdata_recv::onrecv_urlencoded_(slice_view buffs) {
     try {
         std::size_t total = 0;
         manapi::slice buffs_transfered;
@@ -713,17 +713,17 @@ manapi::future<ssize_t> manapi::net::formdata_recv::onrecv_urlencoded_(slice_vie
     co_return -1;
 }
 
-manapi::net::formdata_send::formdata_send() {}
+manapi::io::formdata_send::formdata_send() {}
 
-manapi::net::formdata_send::~formdata_send() = default;
+manapi::io::formdata_send::~formdata_send() = default;
 
-manapi::net::formdata_send::formdata_send(formdata_send &&n) MANAPICORE_NOEXCEPT = default;
+manapi::io::formdata_send::formdata_send(formdata_send &&n) MANAPICORE_NOEXCEPT = default;
 
-manapi::net::formdata_send & manapi::net::formdata_send::operator=(formdata_send &&n) MANAPICORE_NOEXCEPT = default;
+manapi::io::formdata_send & manapi::io::formdata_send::operator=(formdata_send &&n) MANAPICORE_NOEXCEPT = default;
 
-manapi::status manapi::net::formdata_send::set_file(const std::string &name, std::string filepath) MANAPICORE_NOEXCEPT {
+manapi::status manapi::io::formdata_send::set_file(const std::string &name, std::string filepath) MANAPICORE_NOEXCEPT {
     try {
-        auto filename = manapi::fs::path::basename(filepath);
+        auto filename = manapi::io::fs::path::basename(filepath);
         auto filemime = manapi::mime::mime_by_file_path(filename);
 
         this->data[name].push_back({DATA_FILE,
@@ -736,7 +736,7 @@ manapi::status manapi::net::formdata_send::set_file(const std::string &name, std
     }
 }
 
-manapi::status manapi::net::formdata_send::set_file(const std::string &name, std::string filepath, std::string filename, std::string filemime) MANAPICORE_NOEXCEPT {
+manapi::status manapi::io::formdata_send::set_file(const std::string &name, std::string filepath, std::string filename, std::string filemime) MANAPICORE_NOEXCEPT {
     try {
         this->data[name].push_back({DATA_FILE,
             std::move(filepath), data_file_storage{std::move(filename), std::move(filemime)}});
@@ -748,7 +748,7 @@ manapi::status manapi::net::formdata_send::set_file(const std::string &name, std
     }
 }
 
-manapi::status manapi::net::formdata_send::set_text(const std::string &name, std::string data) MANAPICORE_NOEXCEPT {
+manapi::status manapi::io::formdata_send::set_text(const std::string &name, std::string data) MANAPICORE_NOEXCEPT {
     try {
         this->data[name].push_back({DATA_PLAIN,
             std::move(data), data_file_storage{}});
@@ -759,23 +759,23 @@ manapi::status manapi::net::formdata_send::set_text(const std::string &name, std
     }
 }
 
-void manapi::net::formdata_send::erase(std::string_view name) MANAPICORE_NOEXCEPT {
+void manapi::io::formdata_send::erase(std::string_view name) MANAPICORE_NOEXCEPT {
     auto it = this->data.find(name);
     if (it != this->data.end())
         this->data.erase(it);
 }
 
-bool manapi::net::formdata_send::contains(std::string_view name) const MANAPICORE_NOEXCEPT {
+bool manapi::io::formdata_send::contains(std::string_view name) const MANAPICORE_NOEXCEPT {
     return this->data.contains(name);
 }
 
-manapi::future<manapi::status_or<uint64_t>> manapi::net::formdata_send::payload_size() const {
+manapi::future<manapi::status_or<uint64_t>> manapi::io::formdata_send::payload_size() const {
     uint64_t s = 0;
     for (const auto &params : this->data) {
         for (const auto &param : params.second) {
             switch (param.type) {
                 case DATA_FILE: {
-                    auto res = co_await manapi::fs::file_size(param.data);
+                    auto res = co_await manapi::io::fs::file_size(param.data);
                     if (!res.ok())
                         co_return res.err();
                     s += res.unwrap();
@@ -792,7 +792,7 @@ manapi::future<manapi::status_or<uint64_t>> manapi::net::formdata_send::payload_
     co_return s;
 }
 
-manapi::status_or<uint64_t> manapi::net::formdata_send::multipart_size(std::size_t boundary_size) const MANAPICORE_NOEXCEPT {
+manapi::status_or<uint64_t> manapi::io::formdata_send::multipart_size(std::size_t boundary_size) const MANAPICORE_NOEXCEPT {
     try {
         auto s = (boundary_size + (sizeof ("--\r\n") - 1));
         for (const auto &params : this->data) {
@@ -834,17 +834,17 @@ manapi::status_or<uint64_t> manapi::net::formdata_send::multipart_size(std::size
 
 static constexpr char boundary_label[] = "--boundary";
 
-std::string manapi::net::formdata_send::generate_boundary() const {
+std::string manapi::io::formdata_send::generate_boundary() const {
     std::string boundary;
     size_t constexpr boundary_label_size = sizeof (boundary_label) - 1;
     boundary.resize(boundary_label_size + manapi__boundary_payload_size);
     memcpy (boundary.data(), boundary_label, boundary_label_size);
-    manapi::string::random(boundary.data() + boundary_label_size, manapi__boundary_payload_size,
+    manapi::text::random(boundary.data() + boundary_label_size, manapi__boundary_payload_size,
         "qwertyuiopasdfghjklzxcvbnmQWERTYUIOPASDFGHJKLZXCVBNM0123456789");
     return std::move(boundary);
 }
 
-manapi::future<manapi::status> manapi::net::formdata_send::data2multipart(std::string boundary, std::move_only_function<manapi::future<manapi::status>(manapi::slice_view slice, bool fin)> write) {
+manapi::future<manapi::status> manapi::io::formdata_send::data2multipart(std::string boundary, std::move_only_function<manapi::future<manapi::status>(manapi::slice_view slice, bool fin)> write) {
     manapi::status status;
 
     slice_part_t part{};
@@ -936,7 +936,7 @@ manapi::future<manapi::status> manapi::net::formdata_send::data2multipart(std::s
                 if (!status)
                     goto err;
 
-                auto fstatus = manapi::fs::fstream::create (param.data);
+                auto fstatus = manapi::io::fs::fstream::create (param.data);
                 if (!fstatus)
                     co_return fstatus.err();
                 auto f = fstatus.unwrap();
@@ -945,7 +945,7 @@ manapi::future<manapi::status> manapi::net::formdata_send::data2multipart(std::s
                 if (!status)
                     goto err;
 
-                auto res = manapi::async::current()->memory_fabric()->slice(65536);
+                auto res = manapi::rt::current()->allocator()->slice(65536);
                 if (!res.ok())
                     co_return res.err();
 

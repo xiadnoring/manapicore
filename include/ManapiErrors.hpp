@@ -19,7 +19,7 @@ namespace manapi {
     /**
      * base status codes
      */
-    enum err_num {
+    enum errc {
         /**
          * Not an error;
          * returned on success.
@@ -130,7 +130,7 @@ namespace manapi {
      * @param errnum the error code
      * @return
      */
-    std::string_view get_msg_by_err_num(err_num errnum);
+    std::string_view get_msg_by_err_num(errc errnum);
 
     /**
      * Extract data from the std::exception_ptr
@@ -171,9 +171,9 @@ namespace manapi {
 
         messages& operator= (const messages &n);
 
-        void errnum (manapi::err_num code) MANAPICORE_NOEXCEPT;
+        void errnum (manapi::errc code) MANAPICORE_NOEXCEPT;
 
-        MANAPICORE_NODISCARD manapi::err_num errnum () const MANAPICORE_NOEXCEPT;
+        MANAPICORE_NODISCARD manapi::errc errnum () const MANAPICORE_NOEXCEPT;
 
         MANAPICORE_NODISCARD std::string_view msg_view () const MANAPICORE_NOEXCEPT;
 
@@ -198,14 +198,14 @@ namespace manapi {
          * @param errnum error code
          * @param message error message
          */
-        explicit exception (manapi::err_num errnum, std::string message);
+        explicit exception (manapi::errc errnum, std::string message);
 
         /**
          * initialize exception
          * @param errnum error code
          * @param message error message. must contains a zero end
          */
-        explicit exception (manapi::err_num errnum, std::string_view message);
+        explicit exception (manapi::errc errnum, std::string_view message);
 
         /**
          * initialize exception
@@ -213,14 +213,14 @@ namespace manapi {
          * @param fmt error message. must contains a zero end
          * @param ... arguments
          */
-        explicit exception (manapi::err_num errnum, std::string_view fmt, ...);
+        explicit exception (manapi::errc errnum, std::string_view fmt, ...);
 
         /**
          * initialize exception
          * @param errnum error code
          * @param message error message
          */
-        explicit exception (manapi::err_num errnum, const char *message);
+        explicit exception (manapi::errc errnum, const char *message);
 
         exception (const exception &n);
 
@@ -235,7 +235,7 @@ namespace manapi {
          *
          * @return the error code
          */
-        MANAPICORE_NODISCARD manapi::err_num err_num () const;
+        MANAPICORE_NODISCARD manapi::errc errc () const;
     private:
         messages m_data;
     };
@@ -248,13 +248,13 @@ namespace manapi {
 
         status (messages msg);
 
-        status (err_num code, const char *msg);
+        status (errc code, const char *msg);
 
-        status (err_num code, std::string_view msg);
+        status (errc code, std::string_view msg);
 
-        status (err_num code, std::string_view msg, va_list args);
+        status (errc code, std::string_view msg, va_list args);
 
-        status (err_num code, std::string msg);
+        status (errc code, std::string msg);
 
         status (status &&n) MANAPICORE_NOEXCEPT;
 
@@ -276,7 +276,7 @@ namespace manapi {
          *
          * @return the error code
          */
-        MANAPICORE_NODISCARD err_num code () const;
+        MANAPICORE_NODISCARD errc code () const;
 
         /**
          * Is there no error
@@ -340,7 +340,7 @@ namespace manapi {
          *
          * @return the error code from the status
          */
-        MANAPICORE_NODISCARD manapi::err_num code () const {
+        MANAPICORE_NODISCARD manapi::errc code () const {
             return this->err_.code();
         }
 
@@ -435,4 +435,4 @@ namespace manapi {
 }
 
 template <>
-struct std::formatter<manapi::err_num> : std::formatter<int> {};
+struct std::formatter<manapi::errc> : std::formatter<int> {};

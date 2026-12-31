@@ -12,7 +12,7 @@ struct manapi::channel_data_t {
     manapi::slice sv;
     std::size_t max_size;
 
-    manapi::async::promise_sync<manapi::status>::resolve_t resolve_cb;
+    manapi::rt::promise_sync<manapi::status>::resolve_t resolve_cb;
 };
 
 std::shared_ptr<manapi::channel_data_t> manapi::create_channel(std::size_t max_size) {
@@ -39,7 +39,7 @@ manapi::future<manapi::status> manapi::channel_send::send(manapi::slice &&z, boo
         cb (manapi::status_ok());
     }
     if (this->m_data->sv.size() > this->m_data->max_size) {
-        co_return co_await async::promise_sync<manapi::status> ([data = this->m_data.get()] (auto resolve) -> void {
+        co_return co_await rt::promise_sync<manapi::status> ([data = this->m_data.get()] (auto resolve) -> void {
             if (data->resolve_cb) resolve (manapi::status_ok());
             else if (data->flags & CHANNEL__FLAG_RECV_FINISHED) resolve (manapi::status_aborted());
             else data->resolve_cb = std::move(resolve);
@@ -80,7 +80,7 @@ manapi::future<manapi::status_or<manapi::slice>> manapi::channel_recv::recv(ssiz
             if (this->m_data->flags & CHANNEL__FLAG_FINISHED)
                 co_return manapi::status_aborted();
 
-            auto z = co_await async::promise_sync<manapi::status> ([data = this->m_data.get()] (auto resolve) -> void {
+            auto z = co_await rt::promise_sync<manapi::status> ([data = this->m_data.get()] (auto resolve) -> void {
                 if (data->resolve_cb) resolve(manapi::status_ok());
                 else if (data->flags & CHANNEL__FLAG_FINISHED) resolve(manapi::status_aborted());
                 else data->resolve_cb = std::move(resolve);

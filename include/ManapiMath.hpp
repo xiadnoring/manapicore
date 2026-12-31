@@ -15,7 +15,7 @@
 /**
  * Namespace with math utilities
  */
-namespace manapi::math {
+namespace manapi::num {
     /**
      * Binary Pow Utility
      *

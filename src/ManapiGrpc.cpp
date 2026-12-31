@@ -65,10 +65,10 @@
 //struct wgrpc_thread_local_storage_t {
 //    std::unordered_map<std::size_t, std::uintptr_t> wgrpc_tasks_exists;
 //    std::unordered_map<std::size_t, std::uintptr_t> wgrpc_connect_exists;
-//    std::unordered_set<manapi::net::wgrpc::net_listener *> wgrpc_tcp_listeners;
+//    std::unordered_set<manapi::io::wgrpc::net_listener *> wgrpc_tcp_listeners;
 //    std::size_t current_connect_index = 0;
 //    std::size_t current_task_index = 0;
-//    std::shared_ptr<manapi::cthread> ctx;
+//    std::shared_ptr<manapi::loop_thread> ctx;
 //};
 //
 //struct wgrpc_static_storage_t {
@@ -77,21 +77,21 @@
 //    std::size_t current_pending_task = 0;
 //};
 //
-//struct manapi::net::wgrpc::server_ctx::data_t {
+//struct manapi::io::wgrpc::server_ctx::data_t {
 //    manapi::json data;
 //    std::mutex mx;
-//    manapi::async::tmutex wmx;
+//    manapi::rt::tmutex wmx;
 //};
 //
-//struct manapi::net::wgrpc::server::data_t {
+//struct manapi::io::wgrpc::server::data_t {
 //    std::shared_ptr<server_ctx> ctx;
 //    std::unique_ptr<grpc::ServerBuilder> builder;
 //    std::unique_ptr<grpc::Server> server;
 //    std::unique_ptr<grpc::Service> service;
 //    std::unique_ptr<manapi::ev::work> zworker;
 //    std::shared_ptr<wgrpc::config> config;
-//    manapi::stoken stopping;
-//    manapi::stoken *stopping_last;
+//    manapi::stop_token stopping;
+//    manapi::stop_token *stopping_last;
 //    std::size_t finishid;
 //    uint8_t flags;
 //};
@@ -129,7 +129,7 @@
 //}
 //
 //struct wgrpc_current_ctx_deleter_t {
-//    wgrpc_current_ctx_deleter_t (std::shared_ptr<manapi::cthread> ctx) {
+//    wgrpc_current_ctx_deleter_t (std::shared_ptr<manapi::loop_thread> ctx) {
 //        assert(!current_wgrpc_storage().ctx);
 //        current_wgrpc_storage().ctx = std::move(ctx);
 //    }
@@ -147,9 +147,9 @@
 //    return ::current_wgrpc_storage().wgrpc_connect_exists.find(static_cast<std::size_t>(keys[1]));
 //}
 //
-//static void manapi__unbind_net_listener (manapi::ev::shared_tcp conn, manapi::async::shared_cthread ev, manapi::net::wgrpc::resolve_callback_t<absl::Status> on_shutdown) {
+//static void manapi__unbind_net_listener (manapi::ev::shared_tcp conn, manapi::rt::shared_cthread ev, manapi::io::wgrpc::resolve_callback_t<absl::Status> on_shutdown) {
 //    try {
-//        auto &s = manapi::async::try_current();
+//        auto &s = manapi::rt::try_current();
 //
 //        if (!conn)
 //            return;
@@ -177,10 +177,10 @@
 //        }
 ////
 ////        struct data_unbind_net_mx_t {
-////            const manapi::async::shared_cthread &ctx;
+////            const manapi::rt::shared_cthread &ctx;
 ////            std::mutex mx;
 ////            manapi::ev::shared_tcp *conn_;
-////            manapi::async::shared_cthread *ev_;
+////            manapi::rt::shared_cthread *ev_;
 ////            decltype(on_shutdown) *on_shutdown_;
 ////            std::exception_ptr err;
 ////        }
@@ -245,7 +245,7 @@
 //    return true;
 //}
 //
-//static bool manapi__task_handle_cancel (manapi::cthread *t, std::size_t idx) {
+//static bool manapi__task_handle_cancel (manapi::loop_thread *t, std::size_t idx) {
 //    grpc_event_engine::experimental::EventEngine::TaskHandle handle{};
 //    handle.keys[0] = reinterpret_cast<std::intptr_t>(t);
 //    handle.keys[1] = static_cast<std::intptr_t>(idx);
@@ -264,7 +264,7 @@
 //        return true;
 //
 //    if (p->connect) {
-//        manapi::async::eventloop()->stop_watcher(p->connect);
+//        manapi::rt::eventloop()->stop_watcher(p->connect);
 //    }
 //
 //    if (p->timer) {
@@ -274,7 +274,7 @@
 //    return true;
 //}
 //
-//static bool manapi__task_connect_cancel (manapi::cthread *t, std::size_t idx) {
+//static bool manapi__task_connect_cancel (manapi::loop_thread *t, std::size_t idx) {
 //    grpc_event_engine::experimental::EventEngine::ConnectionHandle handle{};
 //    handle.keys[0] = reinterpret_cast<std::intptr_t>(t);
 //    handle.keys[1] = static_cast<std::intptr_t>(idx);
@@ -283,9 +283,9 @@
 //
 //#   if !MANAPICORE_GRPC_SINCE_AT(1,71,0)
 //class manapi__event_engine_factory final : public grpc_event_engine::experimental::EventEngine {
-//    std::shared_ptr<manapi::net::wgrpc::event_engine_wrapper> m_ev;
+//    std::shared_ptr<manapi::io::wgrpc::event_engine_wrapper> m_ev;
 //public:
-//    manapi__event_engine_factory (std::shared_ptr<manapi::net::wgrpc::event_engine_wrapper> &&ev) : m_ev(std::forward<decltype(ev)>(ev)) {}
+//    manapi__event_engine_factory (std::shared_ptr<manapi::io::wgrpc::event_engine_wrapper> &&ev) : m_ev(std::forward<decltype(ev)>(ev)) {}
 //
 //    ~manapi__event_engine_factory() override = default;
 //
@@ -299,7 +299,7 @@
 //        return this->m_ev->Connect(std::move(on_connect), addr, args, std::move(memory_allocator), std::move(timeout));
 //    }
 //
-//    void Run(manapi::net::wgrpc::resolve_callback_t<> closure) override {
+//    void Run(manapi::io::wgrpc::resolve_callback_t<> closure) override {
 //        return this->m_ev->Run(std::move(closure));
 //    }
 //
@@ -312,7 +312,7 @@
 //    }
 //
 //    absl::StatusOr<std::unique_ptr<Listener>> CreateListener(Listener::AcceptCallback on_accept,
-//                                                             manapi::net::wgrpc::resolve_callback_t<absl::Status> on_shutdown,
+//                                                             manapi::io::wgrpc::resolve_callback_t<absl::Status> on_shutdown,
 //                                                             const grpc_event_engine::experimental::EndpointConfig &config,
 //                                                             std::unique_ptr<grpc_event_engine::experimental::MemoryAllocatorFactory> memory_allocator_factory) override {
 //        return this->m_ev->CreateListener(std::move(on_accept), std::move(on_shutdown), config, std::move(memory_allocator_factory));
@@ -322,7 +322,7 @@
 //        return this->m_ev->RunAfter(std::move(when), closure);
 //    }
 //
-//    TaskHandle RunAfter(Duration when, manapi::net::wgrpc::resolve_callback_t<> closure) override {
+//    TaskHandle RunAfter(Duration when, manapi::io::wgrpc::resolve_callback_t<> closure) override {
 //        return this->m_ev->RunAfter(std::move(when), std::move(closure));
 //    }
 //
@@ -341,15 +341,15 @@
 //};
 //#   endif
 //
-//bool manapi::net::wgrpc::event_engine_wrapper::Cancel(TaskHandle handle) {
-//    auto &ctx = manapi::async::try_current();
+//bool manapi::io::wgrpc::event_engine_wrapper::Cancel(TaskHandle handle) {
+//    auto &ctx = manapi::rt::try_current();
 //
 //    if (reinterpret_cast <std::intptr_t>(ctx.get()) == handle.keys[0]) {
 //        return manapi__task_handle_cancel(handle);
 //    }
 //
 //    struct data_cancel_t {
-//        const async::shared_cthread &ctx;
+//        const rt::shared_cthread &ctx;
 //        event_engine_wrapper *engine;
 //        std::mutex mx;
 //        std::exception_ptr err;
@@ -364,7 +364,7 @@
 //    {
 //        std::lock_guard<std::mutex> lk (data.mx);
 //
-//        (reinterpret_cast<manapi::cthread *>(handle.keys[0]))->eventloop()->request_callback([&data] (event_loop *ev)
+//        (reinterpret_cast<manapi::loop_thread *>(handle.keys[0]))->eventloop()->request_callback([&data] (event_loop *ev)
 //            -> void {
 //            try { data.res = data.engine->Cancel(*data.handle_); }
 //            catch (...) { data.err = std::current_exception(); }
@@ -380,7 +380,7 @@
 //    return data.res;
 //}
 //
-//void manapi::net::wgrpc::event_engine_wrapper::enable_threadpool(bool status) MANAPICORE_NOEXCEPT {
+//void manapi::io::wgrpc::event_engine_wrapper::enable_threadpool(bool status) MANAPICORE_NOEXCEPT {
 //    if (status) {
 //        this->flags |= MANAPI_ENGINE_FLAG_ENABLE_THREADPOOL;
 //    }
@@ -390,24 +390,24 @@
 //}
 //
 //
-//manapi::net::wgrpc::config::config(const manapi::json &n) {
+//manapi::io::wgrpc::config::config(const manapi::json &n) {
 //    this->buffer_size = config::get_config_param<std::size_t>(n, "buffer_size", 4096);
 //    this->max_buffered_size = config::get_config_param<std::size_t>(n, "max_buffered_size", 65536);
 //    this->ssl = config::get_config_object_param(n, "ssl", json::object());
 //    this->tcp_backlog = config::get_config_param(n, "tcp_backlog", 10);
 //}
 //
-//manapi::net::wgrpc::net_listener::net_listener(manapi::net::wgrpc::resolve_callback_t<absl::Status> on_shutdown) {
+//manapi::io::wgrpc::net_listener::net_listener(manapi::io::wgrpc::resolve_callback_t<absl::Status> on_shutdown) {
 //    this->on_shutdown = std::move(on_shutdown);
-//    this->ev = manapi::async::current();
+//    this->ev = manapi::rt::current();
 //}
 //
-//manapi::net::wgrpc::net_listener::~net_listener() {
+//manapi::io::wgrpc::net_listener::~net_listener() {
 //    net_listener::shutdown(this, std::move(this->connection), std::move(this->on_shutdown), std::move(this->ev));
 //    manapi_log_trace2("manapicore::grpc", "wgrpc:delete net_listener: %p", this);
 //}
 //
-//absl::StatusOr<int> manapi::net::wgrpc::net_listener::Bind(const grpc_event_engine::experimental::EventEngine::ResolvedAddress &addr) {
+//absl::StatusOr<int> manapi::io::wgrpc::net_listener::Bind(const grpc_event_engine::experimental::EventEngine::ResolvedAddress &addr) {
 //    if (!this->connection)
 //        return absl::InternalError("wgrpc:Tcp wasn't configured");
 //
@@ -422,7 +422,7 @@
 //    return absl::InternalError("wgrpc:Bind failed");
 //}
 //
-//absl::Status manapi::net::wgrpc::net_listener::Start() {
+//absl::Status manapi::io::wgrpc::net_listener::Start() {
 //    if (!this->connection)
 //        return absl::InternalError("wgrpc:Tcp wasn't configured");
 //
@@ -433,10 +433,10 @@
 //    return absl::OkStatus();
 //}
 //
-//void manapi::net::wgrpc::net_listener::shutdown(net_listener *id, manapi::ev::shared_tcp conn, manapi::net::wgrpc::resolve_callback_t<absl::Status> on_shutdown_cb, async::shared_cthread ev) MANAPICORE_NOEXCEPT  {
+//void manapi::io::wgrpc::net_listener::shutdown(net_listener *id, manapi::ev::shared_tcp conn, manapi::io::wgrpc::resolve_callback_t<absl::Status> on_shutdown_cb, rt::shared_cthread ev) MANAPICORE_NOEXCEPT  {
 //    try {
 //        if (conn) {
-//            auto &s = async::try_current();
+//            auto &s = rt::try_current();
 //            if (s == ev) {
 //                current_wgrpc_storage().wgrpc_tcp_listeners.erase(id);
 //                manapi__unbind_net_listener(std::move(conn), ev, std::move(on_shutdown_cb));
@@ -444,7 +444,7 @@
 //            else {
 //                ev->eventloop()->request_callback([id, conn = std::move(conn), on_shutdown_cb = std::move(on_shutdown_cb)]
 //                        (manapi::event_loop *ev) mutable -> void {
-//                    net_listener::shutdown(id, std::move(conn), std::move(on_shutdown_cb), manapi::async::current());
+//                    net_listener::shutdown(id, std::move(conn), std::move(on_shutdown_cb), manapi::rt::current());
 //                }).unwrap();
 //            }
 //        }
@@ -457,14 +457,14 @@
 //    }
 //}
 //
-//manapi::status manapi::net::wgrpc::net_listener::set(ev::shared_tcp connection) {
+//manapi::status manapi::io::wgrpc::net_listener::set(ev::shared_tcp connection) {
 //    try {
 //        manapi_log_trace2("manapicore::grpc", "wgrpc:listener tcp: %p", connection.get());
 //        auto res = current_wgrpc_storage().wgrpc_tcp_listeners.insert(this).second;
 //        assert(res);
 //    }
 //    catch (std::exception const &) {
-//        manapi::async::current()->eventloop()->stop_watcher(std::move(connection));
+//        manapi::rt::current()->eventloop()->stop_watcher(std::move(connection));
 //        return status_resource_exhausted();
 //    }
 //    this->connection = std::move(connection);
@@ -472,20 +472,20 @@
 //
 //}
 //
-//const manapi::ev::shared_tcp & manapi::net::wgrpc::net_listener::conn() const {
+//const manapi::ev::shared_tcp & manapi::io::wgrpc::net_listener::conn() const {
 //    return this->connection;
 //}
 //
-//manapi::net::wgrpc::dns_resolved::dns_resolved(event_engine_wrapper *engine) {
+//manapi::io::wgrpc::dns_resolved::dns_resolved(event_engine_wrapper *engine) {
 //    this->engine = engine;
 //}
 //#if MANAPICORE_GRPC_SINCE_AT(1,57,0)
-//void manapi::net::wgrpc::dns_resolved::LookupHostname(LookupHostnameCallback on_resolve, absl::string_view name, absl::string_view default_port) {
+//void manapi::io::wgrpc::dns_resolved::LookupHostname(LookupHostnameCallback on_resolve, absl::string_view name, absl::string_view default_port) {
 //#else
-//grpc_event_engine::experimental::EventEngine::DNSResolver::LookupTaskHandle manapi::net::wgrpc::dns_resolved::LookupHostname(LookupHostnameCallback on_resolve, absl::string_view name, absl::string_view default_port, grpc_event_engine::experimental::EventEngine::Duration timeout) {
+//grpc_event_engine::experimental::EventEngine::DNSResolver::LookupTaskHandle manapi::io::wgrpc::dns_resolved::LookupHostname(LookupHostnameCallback on_resolve, absl::string_view name, absl::string_view default_port, grpc_event_engine::experimental::EventEngine::Duration timeout) {
 //#endif
 //#if true || MANAPICORE_GRPC_SINCE_AT(1,73,0)
-//    auto ctx = manapi::async::try_current();
+//    auto ctx = manapi::rt::try_current();
 //    if (!ctx) {
 //        ctx = current_wgrpc_storage().ctx;
 //    }
@@ -559,7 +559,7 @@
 //
 //#else
 //    this->engine->Run([on_resolve = std::move(on_resolve), name, default_port] () mutable -> void {
-//        manapi::async::run(manapi::async::invoke(
+//        manapi::rt::run(manapi::rt::invoke(
 //            [] (LookupHostnameCallback on_resolve, absl::string_view name, absl::string_view default_port) mutable
 //            -> manapi::future<> {
 //                ::addrinfo hints{};
@@ -625,14 +625,14 @@
 //}
 //
 //#if MANAPICORE_GRPC_SINCE_AT(1,57,0)
-//void manapi::net::wgrpc::dns_resolved::LookupSRV(LookupSRVCallback on_resolve, absl::string_view name) {
+//void manapi::io::wgrpc::dns_resolved::LookupSRV(LookupSRVCallback on_resolve, absl::string_view name) {
 //    this->engine->Run([on_resolve = std::move(on_resolve)] () mutable
 //        -> void {
 //        on_resolve(absl::UnimplementedError("not already"));
 //    });
 //}
 //#else
-//grpc_event_engine::experimental::EventEngine::DNSResolver::LookupTaskHandle manapi::net::wgrpc::dns_resolved::LookupSRV(LookupSRVCallback on_resolve, absl::string_view name, grpc_event_engine::experimental::EventEngine::Duration timeout) {
+//grpc_event_engine::experimental::EventEngine::DNSResolver::LookupTaskHandle manapi::io::wgrpc::dns_resolved::LookupSRV(LookupSRVCallback on_resolve, absl::string_view name, grpc_event_engine::experimental::EventEngine::Duration timeout) {
 //
 //    this->engine->Run([on_resolve = std::move(on_resolve)] () mutable
 //        -> void {
@@ -644,14 +644,14 @@
 //#endif
 //
 //#if MANAPICORE_GRPC_SINCE_AT(1,57,0)
-//void manapi::net::wgrpc::dns_resolved::LookupTXT(LookupTXTCallback on_resolve, absl::string_view name) {
+//void manapi::io::wgrpc::dns_resolved::LookupTXT(LookupTXTCallback on_resolve, absl::string_view name) {
 //    this->engine->Run([on_resolve = std::move(on_resolve)] () mutable
 //        -> void {
 //        on_resolve(absl::UnimplementedError("not already"));
 //    });
 //}
 //#else
-//grpc_event_engine::experimental::EventEngine::DNSResolver::LookupTaskHandle manapi::net::wgrpc::dns_resolved::LookupTXT(LookupTXTCallback on_resolve, absl::string_view name, grpc_event_engine::experimental::EventEngine::Duration timeout) {
+//grpc_event_engine::experimental::EventEngine::DNSResolver::LookupTaskHandle manapi::io::wgrpc::dns_resolved::LookupTXT(LookupTXTCallback on_resolve, absl::string_view name, grpc_event_engine::experimental::EventEngine::Duration timeout) {
 //    // grpc_event_engine::experimental::EventEngine::DNSResolver::LookupTaskHandle handle{};
 //    //
 //    // auto &zb = ::global_wgrpc_storage();
@@ -680,24 +680,24 @@
 //}
 //#endif
 //#if !MANAPICORE_GRPC_SINCE_AT(1,57,0)
-//bool manapi::net::wgrpc::dns_resolved::CancelLookup(LookupTaskHandle handle) {
+//bool manapi::io::wgrpc::dns_resolved::CancelLookup(LookupTaskHandle handle) {
 //    return true;
 //}
 //#endif
 //
 //#if MANAPICORE_GRPC_SINCE_AT(1,73,0)
-//void * manapi::net::wgrpc::dns_resolved::QueryExtension(absl::string_view basic_string_view) {
+//void * manapi::io::wgrpc::dns_resolved::QueryExtension(absl::string_view basic_string_view) {
 //    return DNSResolver::QueryExtension(basic_string_view);
 //}
 //#endif
 //
-//manapi::net::wgrpc::net_endpoint::net_endpoint(manapi::ev::shared_tcp conn,
+//manapi::io::wgrpc::net_endpoint::net_endpoint(manapi::ev::shared_tcp conn,
 //                                               std::unique_ptr<grpc_event_engine::experimental::EventEngine::ResolvedAddress> peer_addr,
 //                                               std::shared_ptr<grpc_event_engine::experimental::EventEngine::ResolvedAddress> local_addr,
 //                                               grpc_event_engine::experimental::MemoryAllocator memory_allocator) {
 //
 //    this->flags = 0;
-//    this->ev = manapi::async::current();
+//    this->ev = manapi::rt::current();
 //    this->local_addr = std::move(local_addr);
 //    this->conn = std::move(conn);
 //    this->peer_addr = std::move(peer_addr);
@@ -709,15 +709,15 @@
 //    manapi_log_trace2("manapicore::grpc", "wgrpc:new net_endpoint: %p", this);
 //}
 //
-//void manapi::net::wgrpc::net_endpoint::init_() {
-//    auto &ctx = manapi::async::current();
+//void manapi::io::wgrpc::net_endpoint::init_() {
+//    auto &ctx = manapi::rt::current();
 //
 //    ctx->eventloop()->read_callback(this->conn,
 //        [this] (const std::shared_ptr<manapi::ev::tcp> &, ssize_t nread, const manapi::ev::buff_t *buf) -> void {
-//            bytebuffer buffer;
+//            buffer buffer;
 //
 //            if (buf && buf->base) {
-//                buffer = manapi::async::memory_fabric()->buffer(buf->base, buf->len);
+//                buffer = manapi::rt::allocator()->buffer(buf->base, buf->len);
 //            }
 //
 //            if (nread < 0 || !buf) {
@@ -775,7 +775,7 @@
 //
 //                size = 65536 - this->buffer.Length();
 //            }
-//            auto bufres = manapi::async::current()->memory_fabric()->buffer(size);
+//            auto bufres = manapi::rt::current()->allocator()->buffer(size);
 //            if (bufres.ok()) {
 //                auto buffer = bufres.unwrap();
 //                buf->len = buffer.realsize();
@@ -786,15 +786,15 @@
 //
 //#if MANAPICORE_GRPC_SINCE_AT(1,73,0)
 //
-//std::shared_ptr<grpc_event_engine::experimental::EventEngine::Endpoint::TelemetryInfo> manapi::net::wgrpc::net_endpoint::GetTelemetryInfo() const {
+//std::shared_ptr<grpc_event_engine::experimental::EventEngine::Endpoint::TelemetryInfo> manapi::io::wgrpc::net_endpoint::GetTelemetryInfo() const {
 //    return this->metric;
 //}
 //
 //#endif
 //
-//static void unbind_net_endpoint (manapi::ev::shared_tcp conn, manapi::async::shared_cthread ev) MANAPICORE_NOEXCEPT {
+//static void unbind_net_endpoint (manapi::ev::shared_tcp conn, manapi::rt::shared_cthread ev) MANAPICORE_NOEXCEPT {
 //    try {
-//        auto &s = manapi::async::try_current();
+//        auto &s = manapi::rt::try_current();
 //        if (s == ev) {
 //            if (conn->is_active())
 //                conn->read_stop();
@@ -805,7 +805,7 @@
 //
 //        ev->eventloop()->request_callback([conn = std::move(conn)] (manapi::event_loop *ev) mutable
 //            -> void {
-//            unbind_net_endpoint (std::move(conn), manapi::async::current());
+//            unbind_net_endpoint (std::move(conn), manapi::rt::current());
 //        }).unwrap();
 //    }
 //    catch (std::exception const &e) {
@@ -813,7 +813,7 @@
 //    }
 //}
 //
-//manapi::net::wgrpc::net_endpoint::~net_endpoint() {
+//manapi::io::wgrpc::net_endpoint::~net_endpoint() {
 //    ::unbind_net_endpoint (this->conn, this->ev);
 //
 //    try {
@@ -831,17 +831,17 @@
 //    manapi_log_trace2("manapicore::grpc", "wgrpc:delete net_endpoint: %p", this);
 //}
 //#if MANAPICORE_GRPC_SINCE_AT(1,54,0)
-//bool manapi::net::wgrpc::net_endpoint::Read(manapi::net::wgrpc::resolve_callback_t<absl::Status> on_read, grpc_event_engine::experimental::SliceBuffer *buffer,
+//bool manapi::io::wgrpc::net_endpoint::Read(manapi::io::wgrpc::resolve_callback_t<absl::Status> on_read, grpc_event_engine::experimental::SliceBuffer *buffer,
 //#   if MANAPICORE_GRPC_SINCE_AT(1,73,0)
 //ReadArgs args
 //#   else
 //const ReadArgs *args
 //#   endif
 //#else
-//bool manapi::net::wgrpc::net_endpoint::Read2(resolve_callback_t<absl::Status> &on_read, grpc_event_engine::experimental::SliceBuffer *buffer, const ReadArgs *args
+//bool manapi::io::wgrpc::net_endpoint::Read2(resolve_callback_t<absl::Status> &on_read, grpc_event_engine::experimental::SliceBuffer *buffer, const ReadArgs *args
 //#endif
 //) {
-//    auto &ctx = manapi::async::try_current();
+//    auto &ctx = manapi::rt::try_current();
 //
 //    if (ctx == this->ev) {
 //        auto const already = this->buffer.Length();
@@ -892,7 +892,7 @@
 //
 //
 //    struct data_read_mx_t {
-//        const async::shared_cthread &ctx;
+//        const rt::shared_cthread &ctx;
 //        net_endpoint *endpoint;
 //        resolve_callback_t<absl::Status> *on_read_;
 //        decltype(buffer) *buffer_;
@@ -937,18 +937,18 @@
 //    return data_read.res;
 //}
 //#if MANAPICORE_GRPC_SINCE_AT(1,54,0)
-//bool manapi::net::wgrpc::net_endpoint::Write(manapi::net::wgrpc::resolve_callback_t<absl::Status> on_writable, grpc_event_engine::experimental::SliceBuffer *data,
+//bool manapi::io::wgrpc::net_endpoint::Write(manapi::io::wgrpc::resolve_callback_t<absl::Status> on_writable, grpc_event_engine::experimental::SliceBuffer *data,
 //#   if MANAPICORE_GRPC_SINCE_AT(1,73,0)
 //WriteArgs args
 //#   else
 //const WriteArgs *args
 //#   endif
 //#else
-//bool manapi::net::wgrpc::net_endpoint::Write2(manapi::net::wgrpc::resolve_callback_t<absl::Status> &on_writable, grpc_event_engine::experimental::SliceBuffer *data, const WriteArgs *args
+//bool manapi::io::wgrpc::net_endpoint::Write2(manapi::io::wgrpc::resolve_callback_t<absl::Status> &on_writable, grpc_event_engine::experimental::SliceBuffer *data, const WriteArgs *args
 //#endif
 //) {
 //
-//    auto &ctx = manapi::async::try_current();
+//    auto &ctx = manapi::rt::try_current();
 //
 //    if (ctx == this->ev) {
 //        std::size_t carret = 0;
@@ -1014,9 +1014,9 @@
 //    }
 //
 //    struct data_write_mx_t {
-//        const async::shared_cthread &ctx;
+//        const rt::shared_cthread &ctx;
 //        net_endpoint *endpoint;
-//        manapi::net::wgrpc::resolve_callback_t<absl::Status> *on_writable_;
+//        manapi::io::wgrpc::resolve_callback_t<absl::Status> *on_writable_;
 //        decltype(data) *data_;
 //        decltype(args) *args_;
 //        std::mutex mx;
@@ -1059,20 +1059,20 @@
 //    return data_write.res;
 //}
 //
-//const grpc_event_engine::experimental::EventEngine::ResolvedAddress & manapi::net::wgrpc::net_endpoint::GetLocalAddress() const {
+//const grpc_event_engine::experimental::EventEngine::ResolvedAddress & manapi::io::wgrpc::net_endpoint::GetLocalAddress() const {
 //    return *this->local_addr;
 //}
 //
-//const grpc_event_engine::experimental::EventEngine::ResolvedAddress & manapi::net::wgrpc::net_endpoint::GetPeerAddress() const {
+//const grpc_event_engine::experimental::EventEngine::ResolvedAddress & manapi::io::wgrpc::net_endpoint::GetPeerAddress() const {
 //    return *this->peer_addr;
 //}
 //#if !MANAPICORE_GRPC_SINCE_AT(1,54,0)
-//void manapi::net::wgrpc::net_endpoint::Read(manapi::net::wgrpc::resolve_callback_t<absl::Status> on_read,
+//void manapi::io::wgrpc::net_endpoint::Read(manapi::io::wgrpc::resolve_callback_t<absl::Status> on_read,
 //                                            grpc_event_engine::experimental::SliceBuffer *buffer,
 //                                            const grpc_event_engine::experimental::EventEngine::Endpoint::ReadArgs *args) {
 //    auto res = this->Read2(on_read, buffer, args);
 //    if (res) {
-//        auto &ctx = manapi::async::try_current();
+//        auto &ctx = manapi::rt::try_current();
 //        assert(!!ctx && !!on_read);
 //
 //        ctx->etaskpool()->append_task ([on_read = std::move(on_read)] () mutable -> void {
@@ -1082,12 +1082,12 @@
 //    }
 //}
 //
-//void manapi::net::wgrpc::net_endpoint::Write(manapi::net::wgrpc::resolve_callback_t<absl::Status> on_writable,
+//void manapi::io::wgrpc::net_endpoint::Write(manapi::io::wgrpc::resolve_callback_t<absl::Status> on_writable,
 //                                             grpc_event_engine::experimental::SliceBuffer *data,
 //                                             const grpc_event_engine::experimental::EventEngine::Endpoint::WriteArgs *args) {
 //    auto res = this->Write2(on_writable, data, args);
 //    if (res) {
-//        auto &ctx = manapi::async::try_current();
+//        auto &ctx = manapi::rt::try_current();
 //        assert(!!ctx && !!on_writable);
 //
 //        ctx->etaskpool()->append_task ([on_writable = std::move(on_writable)] () mutable -> void {
@@ -1097,29 +1097,29 @@
 //}
 //#endif
 //
-//manapi::net::wgrpc::event_engine_wrapper::event_engine_wrapper() : grpc_event_engine::experimental::EventEngine() {
-//    this->primary = manapi::async::current();
+//manapi::io::wgrpc::event_engine_wrapper::event_engine_wrapper() : grpc_event_engine::experimental::EventEngine() {
+//    this->primary = manapi::rt::current();
 //    this->flags = 0;
 //}
 //
-//manapi::net::wgrpc::event_engine_wrapper::~event_engine_wrapper() {
+//manapi::io::wgrpc::event_engine_wrapper::~event_engine_wrapper() {
 //    manapi_log_trace2("manapicore::grpc", "wgrpc:delete event_engine_wrapper: %p", this);
 //}
 //
-//void manapi::net::wgrpc::event_engine_wrapper::magic(std::string_view m) MANAPICORE_NOEXCEPT {
+//void manapi::io::wgrpc::event_engine_wrapper::magic(std::string_view m) MANAPICORE_NOEXCEPT {
 //    this->magic_ = m;
 //}
 //
-//std::string_view manapi::net::wgrpc::event_engine_wrapper::magic() const MANAPICORE_NOEXCEPT {
+//std::string_view manapi::io::wgrpc::event_engine_wrapper::magic() const MANAPICORE_NOEXCEPT {
 //    return this->magic_;
 //}
 //
-//grpc_event_engine::experimental::EventEngine::ConnectionHandle manapi::net::wgrpc::event_engine_wrapper::Connect(
+//grpc_event_engine::experimental::EventEngine::ConnectionHandle manapi::io::wgrpc::event_engine_wrapper::Connect(
 //    OnConnectCallback on_connect, const ResolvedAddress &addr,
 //    const grpc_event_engine::experimental::EndpointConfig &args,
 //    grpc_event_engine::experimental::MemoryAllocator memory_allocator, Duration timeout) {
 //
-//    auto &ctx = manapi::async::try_current();
+//    auto &ctx = manapi::rt::try_current();
 //
 //    if (ctx) {
 //        std::unique_ptr<wgrpc_connection_data_t> data (new wgrpc_connection_data_t{});
@@ -1142,7 +1142,7 @@
 //        // std::cout << "wgrpc_connect_data_t NEW\n";
 //        manapi::reference ref (new wgrpc_connect_data_t (0, 0, timer.get(), std::move(on_connect), std::move(memory_allocator)));
 //
-//        auto wres = manapi::async::current()->eventloop()->connect_tcp (addr.address(),
+//        auto wres = manapi::rt::current()->eventloop()->connect_tcp (addr.address(),
 //            [ref]
 //            (const std::shared_ptr<manapi::ev::tcp> &w, int status) mutable
 //            -> void {
@@ -1174,7 +1174,7 @@
 //                            ref->on_connect_cb = nullptr;
 //                        }
 //
-//                        manapi::async::eventloop()->stop_watcher(w);
+//                        manapi::rt::eventloop()->stop_watcher(w);
 //
 //                        return;
 //                    }
@@ -1200,7 +1200,7 @@
 //                    return;
 //                }
 //                catch (std::exception const &e) {
-//                    manapi::async::current()->logger()->ferror(manapi::ERR_INTERNAL, "creating connection failed due to %s",
+//                    manapi::rt::current()->logger()->ferror(manapi::ERR_INTERNAL, "creating connection failed due to %s",
 //                        e.what());
 //                }
 //
@@ -1213,7 +1213,7 @@
 //            auto result = wres.unwrap();
 //            ref->connect = std::move(result.first);
 //            ref->conn = std::move(result.second);
-//            auto res = manapi::async::current()->timerpool()->append_timer_sync(
+//            auto res = manapi::rt::current()->timerpool()->append_timer_sync(
 //                std::max(1UL, static_cast<std::size_t>(timeout.count() / 1000000)), [ref] (manapi::timer t) mutable
 //                -> void {
 //                std::unique_ptr<wgrpc_connection_data_t> conn_data{nullptr};
@@ -1225,7 +1225,7 @@
 //                    zb.wgrpc_connect_exists.erase(conn_row);
 //                }
 //                if (ref->connect) {
-//                    manapi::async::current()->eventloop()->stop_watcher(std::move(ref->connect));
+//                    manapi::rt::current()->eventloop()->stop_watcher(std::move(ref->connect));
 //                }
 //                if (ref->on_connect_cb) {
 //                    ref->on_connect_cb (absl::DeadlineExceededError("Conn:Timeout"));
@@ -1271,7 +1271,7 @@
 //                data.release();
 //            }
 //            catch (std::exception const &) {
-//                auto &ev = manapi::async::current()->eventloop();
+//                auto &ev = manapi::rt::current()->eventloop();
 //                ev->stop_watcher(ref->connect);
 //            }
 //
@@ -1288,7 +1288,7 @@
 //    }
 //
 //    struct data_connect_mx_t {
-//        const async::shared_cthread &ctx;
+//        const rt::shared_cthread &ctx;
 //        std::mutex mx;
 //        std::exception_ptr err;
 //        decltype(on_connect) *on_connect_;
@@ -1326,8 +1326,8 @@
 //    return std::move(data.res);
 //}
 //
-//void manapi::net::wgrpc::event_engine_wrapper::Run(manapi::net::wgrpc::resolve_callback_t<> closure) {
-//    auto &ctx = manapi::async::try_current();
+//void manapi::io::wgrpc::event_engine_wrapper::Run(manapi::io::wgrpc::resolve_callback_t<> closure) {
+//    auto &ctx = manapi::rt::try_current();
 //
 //    if (ctx)
 //        ctx->etaskpool()->append_task(std::move(closure));
@@ -1352,8 +1352,8 @@
 //    }
 //}
 //
-//void manapi::net::wgrpc::event_engine_wrapper::Run(Closure *closure) {
-//    auto &ctx = manapi::async::try_current();
+//void manapi::io::wgrpc::event_engine_wrapper::Run(Closure *closure) {
+//    auto &ctx = manapi::rt::try_current();
 //    //assert(ctx);
 //    if (ctx)
 //        ctx->etaskpool()->append_task([closure] ()
@@ -1380,15 +1380,15 @@
 //    }
 //}
 //
-//bool manapi::net::wgrpc::event_engine_wrapper::CancelConnect(ConnectionHandle handle) {
-//    auto &ctx = manapi::async::try_current();
+//bool manapi::io::wgrpc::event_engine_wrapper::CancelConnect(ConnectionHandle handle) {
+//    auto &ctx = manapi::rt::try_current();
 //
 //    if (reinterpret_cast<std::intptr_t>(ctx.get()) == handle.keys[0]) {
 //        return manapi__task_connect_cancel (handle);
 //    }
 //
 //    struct data_cancel_connect_t {
-//        const async::shared_cthread &ctx;
+//        const rt::shared_cthread &ctx;
 //        std::mutex mx;
 //        bool res;
 //        ConnectionHandle *handle;
@@ -1402,7 +1402,7 @@
 //    {
 //        std::lock_guard<std::mutex> lk (data.mx);
 //
-//        (reinterpret_cast <manapi::cthread*>(handle.keys[0]))->eventloop()->request_callback([&data] (event_loop *ev)
+//        (reinterpret_cast <manapi::loop_thread*>(handle.keys[0]))->eventloop()->request_callback([&data] (event_loop *ev)
 //            -> void {
 //            try {
 //                data.res = data.engine->CancelConnect(*data.handle);
@@ -1422,20 +1422,20 @@
 //    return data.res;
 //}
 //
-//absl::StatusOr<std::unique_ptr<grpc_event_engine::experimental::EventEngine::Listener>> manapi::net::wgrpc::event_engine_wrapper::CreateListener(Listener::AcceptCallback on_accept,
-//    manapi::net::wgrpc::resolve_callback_t<absl::Status> on_shutdown, const grpc_event_engine::experimental::EndpointConfig &config,
+//absl::StatusOr<std::unique_ptr<grpc_event_engine::experimental::EventEngine::Listener>> manapi::io::wgrpc::event_engine_wrapper::CreateListener(Listener::AcceptCallback on_accept,
+//    manapi::io::wgrpc::resolve_callback_t<absl::Status> on_shutdown, const grpc_event_engine::experimental::EndpointConfig &config,
 //    std::unique_ptr<grpc_event_engine::experimental::MemoryAllocatorFactory> memory_allocator_factory) {
-//    auto &ctx = manapi::async::try_current();
+//    auto &ctx = manapi::rt::try_current();
 //
 //    if (ctx) {
 //        auto b = std::make_unique<net_listener>(std::move(on_shutdown));
 //
 //        auto local_addr = std::make_shared<grpc_event_engine::experimental::EventEngine::ResolvedAddress> ();
-//        auto wres = manapi::async::current()->eventloop()->create_watcher_tcp_accept(
+//        auto wres = manapi::rt::current()->eventloop()->create_watcher_tcp_accept(
 //            [local_addr, on_accept = std::move(on_accept), memory_allocator_factory = std::move(memory_allocator_factory)]
 //            (const std::shared_ptr<manapi::ev::tcp> & w, int status) mutable
 //            -> void {
-//            auto wres = manapi::async::current()->eventloop()->create_watcher_tcp_connection(nullptr, nullptr);
+//            auto wres = manapi::rt::current()->eventloop()->create_watcher_tcp_connection(nullptr, nullptr);
 //
 //            if (!wres) {
 //                return;
@@ -1445,7 +1445,7 @@
 //            manapi_log_trace2("manapicore::grpc", "wgrpc:accept tcp: %p", conn.get());
 //
 //            if (conn->accept(w.get())) {
-//                manapi::async::current()->eventloop()->stop_watcher(std::move(conn));
+//                manapi::rt::current()->eventloop()->stop_watcher(std::move(conn));
 //                return;
 //            }
 //
@@ -1461,7 +1461,7 @@
 //            }
 //            catch (std::exception const &e) {
 //                manapi_log_error(e.what());
-//                manapi::async::current()->eventloop()->stop_watcher(std::move(conn));
+//                manapi::rt::current()->eventloop()->stop_watcher(std::move(conn));
 //            }
 //        });
 //
@@ -1486,7 +1486,7 @@
 //
 //    struct data_create_listener_mx_t {
 //        absl::StatusOr<std::unique_ptr<grpc_event_engine::experimental::EventEngine::Listener>> res;
-//        const async::shared_cthread &ctx;
+//        const rt::shared_cthread &ctx;
 //        std::mutex mx;
 //        std::exception_ptr err;
 //        decltype(on_accept) *on_accept_;
@@ -1523,9 +1523,9 @@
 //    return std::move(data.res);
 //}
 //
-//static void manapi__wgrpc_run_after (std::size_t indx, manapi::net::wgrpc::event_engine_wrapper::Duration when, manapi::net::wgrpc::event_engine_wrapper::Closure *closure) {
+//static void manapi__wgrpc_run_after (std::size_t indx, manapi::io::wgrpc::event_engine_wrapper::Duration when, manapi::io::wgrpc::event_engine_wrapper::Closure *closure) {
 //    auto timer = std::make_unique<manapi::timer>();
-//    auto &ctx = manapi::async::current();
+//    auto &ctx = manapi::rt::current();
 //    auto &zb = ::current_wgrpc_storage();
 //    auto &zwb = ::static_wgrpc_storage();
 //
@@ -1537,7 +1537,7 @@
 //
 //    struct wgrpc_timer_data_t {
 //        int refcnt;
-//        manapi::net::wgrpc::event_engine_wrapper::Closure *closure;
+//        manapi::io::wgrpc::event_engine_wrapper::Closure *closure;
 //        std::size_t index;
 //    };
 //
@@ -1550,7 +1550,7 @@
 //    auto rhs = ctx->timerpool()->append_timer_sync(ms,
 //       [td] (manapi::timer timer) -> void {
 //           auto closure = std::move(td->closure);
-//           ::manapi__task_handle_cancel(manapi::async::current().get(), td->index);
+//           ::manapi__task_handle_cancel(manapi::rt::current().get(), td->index);
 //           try { closure->Run(); }
 //           catch (std::exception const &e) { manapi_log_error("%s:%s failed due to %s",
 //                                                              "wgrpc", "gRPC send a error", e.what()); }
@@ -1565,9 +1565,9 @@
 //}
 //
 //
-//static void manapi__wgrpc_run_after (std::size_t indx, manapi::net::wgrpc::event_engine_wrapper::Duration when, manapi::net::wgrpc::resolve_callback_t<> closure) {
+//static void manapi__wgrpc_run_after (std::size_t indx, manapi::io::wgrpc::event_engine_wrapper::Duration when, manapi::io::wgrpc::resolve_callback_t<> closure) {
 //    auto timer = std::make_unique<manapi::timer>();
-//    auto &ctx = manapi::async::current();
+//    auto &ctx = manapi::rt::current();
 //    auto &zb = ::current_wgrpc_storage();
 //    auto &zwb = ::static_wgrpc_storage();
 //
@@ -1579,7 +1579,7 @@
 //
 //    struct wgrpc_timer_data_t {
 //        int refcnt;
-//        manapi::net::wgrpc::resolve_callback_t<> closure;
+//        manapi::io::wgrpc::resolve_callback_t<> closure;
 //        std::size_t index;
 //    };
 //
@@ -1592,7 +1592,7 @@
 //    auto rhs = ctx->timerpool()->append_timer_sync(ms,
 //                                                   [td] (manapi::timer timer) -> void {
 //                                                       auto closure = std::move(td->closure);
-//                                                       ::manapi__task_handle_cancel(manapi::async::current().get(), td->index);
+//                                                       ::manapi__task_handle_cancel(manapi::rt::current().get(), td->index);
 //                                                       try { closure (); }
 //                                                       catch (std::exception const &e) { manapi_log_error("%s:%s failed due to %s",
 //                                                                                                          "wgrpc", "gRPC send a error", e.what()); }
@@ -1606,8 +1606,8 @@
 //    timer.release();
 //}
 //
-//grpc_event_engine::experimental::EventEngine::TaskHandle manapi::net::wgrpc::event_engine_wrapper::RunAfter(Duration when, Closure *closure) {
-//    auto &ctx = manapi::async::try_current();
+//grpc_event_engine::experimental::EventEngine::TaskHandle manapi::io::wgrpc::event_engine_wrapper::RunAfter(Duration when, Closure *closure) {
+//    auto &ctx = manapi::rt::try_current();
 //
 //    if (ctx) {
 //        TaskHandle task{};
@@ -1629,7 +1629,7 @@
 //        auto rhs = ctx->timerpool()->append_timer_sync(ms,
 //            [td] (manapi::timer timer) -> void {
 //                auto closure = std::move(td->closure);
-//                manapi__task_handle_cancel(manapi::async::current().get(), td->index);
+//                manapi__task_handle_cancel(manapi::rt::current().get(), td->index);
 //                try { closure->Run(); }
 //                catch (std::exception const &e) { manapi_log_error("%s:%s failed due to %s",
 //                    "wgrpc", "gRPC send a error", e.what()); }
@@ -1698,8 +1698,8 @@
 //    return task;
 //}
 //
-//grpc_event_engine::experimental::EventEngine::TaskHandle manapi::net::wgrpc::event_engine_wrapper::RunAfter(Duration when, manapi::net::wgrpc::resolve_callback_t<> closure) {
-//    auto &ctx = manapi::async::try_current();
+//grpc_event_engine::experimental::EventEngine::TaskHandle manapi::io::wgrpc::event_engine_wrapper::RunAfter(Duration when, manapi::io::wgrpc::resolve_callback_t<> closure) {
+//    auto &ctx = manapi::rt::try_current();
 //
 //    if (ctx) {
 //        TaskHandle task{};
@@ -1711,7 +1711,7 @@
 //
 //        struct wgrpc_timer_data_t {
 //            int refcnt;
-//            manapi::net::wgrpc::resolve_callback_t<> closure;
+//            manapi::io::wgrpc::resolve_callback_t<> closure;
 //            std::size_t index;
 //        };
 //
@@ -1721,7 +1721,7 @@
 //        auto rhs = ctx->timerpool()->append_timer_sync(ms,
 //            [td] (manapi::timer timer) mutable -> void {
 //                auto closure = std::move(td->closure);
-//                manapi__task_handle_cancel(manapi::async::current().get(), td->index);
+//                manapi__task_handle_cancel(manapi::rt::current().get(), td->index);
 //                try { closure (); }
 //                catch (std::exception const &e) { manapi_log_error(
 //                    "%s:%s failed due to %s", "wgrpc", "gRPC send a error", e.what()); }
@@ -1789,11 +1789,11 @@
 //    return task;
 //}
 //
-//bool manapi::net::wgrpc::event_engine_wrapper::IsWorkerThread() {
-//    return !manapi::async::try_current();
+//bool manapi::io::wgrpc::event_engine_wrapper::IsWorkerThread() {
+//    return !manapi::rt::try_current();
 //}
 //#if MANAPICORE_GRPC_SINCE_AT(1,57,0)
-//absl::StatusOr<std::unique_ptr<grpc_event_engine::experimental::EventEngine::DNSResolver>> manapi::net::wgrpc::event_engine_wrapper::GetDNSResolver(const DNSResolver::ResolverOptions &options) {
+//absl::StatusOr<std::unique_ptr<grpc_event_engine::experimental::EventEngine::DNSResolver>> manapi::io::wgrpc::event_engine_wrapper::GetDNSResolver(const DNSResolver::ResolverOptions &options) {
 //    try {
 //        return std::make_unique<dns_resolved>(this);
 //    }
@@ -1803,37 +1803,37 @@
 //    return absl::UnimplementedError("dns");
 //}
 //#else
-//std::unique_ptr<grpc_event_engine::experimental::EventEngine::DNSResolver> manapi::net::wgrpc::event_engine_wrapper::GetDNSResolver(const DNSResolver::ResolverOptions &options) {
+//std::unique_ptr<grpc_event_engine::experimental::EventEngine::DNSResolver> manapi::io::wgrpc::event_engine_wrapper::GetDNSResolver(const DNSResolver::ResolverOptions &options) {
 //    return std::make_unique<dns_resolved>(this);
 //}
 //#endif
 //
 //
-//std::shared_ptr<manapi::net::wgrpc::event_engine_wrapper> &manapi::net::wgrpc::event_engine_wrapper::get_instance() {
-//    static std::shared_ptr<manapi::net::wgrpc::event_engine_wrapper> grpc_instance{};
+//std::shared_ptr<manapi::io::wgrpc::event_engine_wrapper> &manapi::io::wgrpc::event_engine_wrapper::get_instance() {
+//    static std::shared_ptr<manapi::io::wgrpc::event_engine_wrapper> grpc_instance{};
 //
 //    return grpc_instance;
 //}
 //
-//void manapi::net::wgrpc::event_engine_wrapper::init_instance() {
+//void manapi::io::wgrpc::event_engine_wrapper::init_instance() {
 //    auto &sev = event_engine_wrapper::get_instance();
 //
 //    try {
-//        std::shared_ptr<manapi::net::wgrpc::event_engine_wrapper> znull{nullptr};
-//        auto ev = std::make_shared<manapi::net::wgrpc::event_engine_wrapper>();
+//        std::shared_ptr<manapi::io::wgrpc::event_engine_wrapper> znull{nullptr};
+//        auto ev = std::make_shared<manapi::io::wgrpc::event_engine_wrapper>();
 //        ev->magic("MAGIC_MANAPI");
 //
 //        if (!std::atomic_compare_exchange_strong(&sev, &znull, ev))
 //            return;
 //
 //#if MANAPICORE_GRPC_SINCE_AT(1,71,0)
-//        auto finish_id = manapi::async::eventloop()->subscribe_clean_up(
+//        auto finish_id = manapi::rt::eventloop()->subscribe_clean_up(
 //                [] () -> void {
 //                    auto &sev = event_engine_wrapper::get_instance();
 //                    sev = nullptr;
 //
 //                    try {
-//                        manapi::async::eventloop()->append_task([] (ev::shared_work const &w) -> void {
+//                        manapi::rt::eventloop()->append_task([] (ev::shared_work const &w) -> void {
 //                            grpc_event_engine::experimental::ShutdownDefaultEventEngine();
 //                            grpc_event_engine::experimental::SetDefaultEventEngine(nullptr);
 //                        }, [] (ev::shared_work const &w, int status) -> void {
@@ -1860,9 +1860,9 @@
 //    }
 //}
 //
-//manapi::future<manapi::status_or<std::shared_ptr<grpc::ChannelCredentials>>> manapi::net::wgrpc::secure_channel_credentials(std::string certfile) {
+//manapi::future<manapi::status_or<std::shared_ptr<grpc::ChannelCredentials>>> manapi::io::wgrpc::secure_channel_credentials(std::string certfile) {
 //    try {
-//        auto res = co_await manapi::fs::read(certfile);
+//        auto res = co_await manapi::io::fs::read(certfile);
 //        if (!res.ok())
 //            co_return res.err();
 //        grpc::SslCredentialsOptions ssl_opts;
@@ -1878,15 +1878,15 @@
 //    co_return status_internal("wgrpc:SecureChannelCreds something gets wrong");
 //}
 //
-//manapi::net::wgrpc::server_ctx::server_ctx() {
+//manapi::io::wgrpc::server_ctx::server_ctx() {
 //    this->m_data = std::make_unique <data_t>();
 //
 //    wgrpc::event_engine_wrapper::init_instance();
 //}
 //
-//manapi::net::wgrpc::server_ctx::~server_ctx() {}
+//manapi::io::wgrpc::server_ctx::~server_ctx() {}
 //
-//manapi::status_or<std::shared_ptr<manapi::net::wgrpc::server_ctx>> manapi::net::wgrpc::server_ctx::create () MANAPICORE_NOEXCEPT {
+//manapi::status_or<std::shared_ptr<manapi::io::wgrpc::server_ctx>> manapi::io::wgrpc::server_ctx::create () MANAPICORE_NOEXCEPT {
 //    try {
 //        return std::shared_ptr<server_ctx>(new server_ctx());
 //    }
@@ -1896,11 +1896,11 @@
 //    }
 //}
 //
-//manapi::net::wgrpc::server_ctx::data_t & manapi::net::wgrpc::server_ctx::storage() {
+//manapi::io::wgrpc::server_ctx::data_t & manapi::io::wgrpc::server_ctx::storage() {
 //    return *this->m_data;
 //}
 //
-//manapi::status manapi::net::wgrpc::server_ctx::enable_threadpool(bool status) MANAPICORE_NOEXCEPT {
+//manapi::status manapi::io::wgrpc::server_ctx::enable_threadpool(bool status) MANAPICORE_NOEXCEPT {
 //#if MANAPICORE_GRPC_SINCE_AT(1,71,0)
 //    auto engine = grpc_event_engine::experimental::GetDefaultEventEngine();
 //#else
@@ -1917,8 +1917,8 @@
 //    return manapi::status_ok();
 //}
 //
-//void manapi::net::wgrpc::server_ctx::clean() MANAPICORE_NOEXCEPT {
-//    auto &ctx = manapi::async::try_current();
+//void manapi::io::wgrpc::server_ctx::clean() MANAPICORE_NOEXCEPT {
+//    auto &ctx = manapi::rt::try_current();
 //    auto &zb = ::current_wgrpc_storage();
 //
 //    if (ctx) {
@@ -1934,12 +1934,12 @@
 //    }
 //}
 //
-//manapi::net::wgrpc::server::server(std::shared_ptr<wgrpc::server_ctx> ctx) {
+//manapi::io::wgrpc::server::server(std::shared_ptr<wgrpc::server_ctx> ctx) {
 //    this->m_data = std::make_unique <data_t>(std::move(ctx), nullptr);
 //}
 //
 //
-//manapi::status_or<std::shared_ptr<manapi::net::wgrpc::server>> manapi::net::wgrpc::server::create (std::shared_ptr<wgrpc::server_ctx> ctx) MANAPICORE_NOEXCEPT {
+//manapi::status_or<std::shared_ptr<manapi::io::wgrpc::server>> manapi::io::wgrpc::server::create (std::shared_ptr<wgrpc::server_ctx> ctx) MANAPICORE_NOEXCEPT {
 //    try {
 //        return std::shared_ptr<server>(new server(std::move(ctx)));
 //    }
@@ -1949,11 +1949,11 @@
 //    }
 //}
 //
-//manapi::net::wgrpc::server::~server() {
+//manapi::io::wgrpc::server::~server() {
 //    manapi_log_trace2("manapicore::grpc", "wgrpc:delete server: %p", this);
 //}
 //
-//manapi::future<manapi::status> manapi::net::wgrpc::server::config(std::string path) {
+//manapi::future<manapi::status> manapi::io::wgrpc::server::config(std::string path) {
 //    manapi::status res = manapi::status_ok();
 //    try {
 //
@@ -1965,7 +1965,7 @@
 //            if (!data.data.is_object()) {
 //                lk.unlock();
 //
-//                auto text = manapi::unwrap(co_await manapi::fs::read(path));
+//                auto text = manapi::unwrap(co_await manapi::io::fs::read(path));
 //
 //                auto t = manapi::json::object();
 //                t["grpc"] =  manapi::json::parse(text).unwrap();
@@ -1987,7 +1987,7 @@
 //    co_return std::move(res);
 //}
 //
-//manapi::future<manapi::status> manapi::net::wgrpc::server::config_object(manapi::json config) {
+//manapi::future<manapi::status> manapi::io::wgrpc::server::config_object(manapi::json config) {
 //    auto res = manapi::status_ok();
 //    try {
 //        auto &data = this->m_data->ctx->storage();
@@ -2014,7 +2014,7 @@
 //    co_return std::move(res);
 //}
 //
-//manapi::future<manapi::status> manapi::net::wgrpc::server::start(std::move_only_function<manapi::status(grpc::ServerBuilder &b, grpc::Service *arg)> cb, grpc::Service* service) {
+//manapi::future<manapi::status> manapi::io::wgrpc::server::start(std::move_only_function<manapi::status(grpc::ServerBuilder &b, grpc::Service *arg)> cb, grpc::Service* service) {
 //    using ci = manapi::config_interface;
 //    auto res = manapi::status_ok();
 //    try {
@@ -2030,7 +2030,7 @@
 //        this->m_data->flags |= MANAPI_GRPC_SERVER_IS_STARTING;
 //        this->m_data->flags |= MANAPI_GRPC_SERVER_IS_RUNNING;
 //
-//        this->m_data->stopping = manapi::stoken ([lock = this->shared_from_this()] () -> void {
+//        this->m_data->stopping = manapi::stop_token ([lock = this->shared_from_this()] () -> void {
 //            lock->m_data->server.reset();
 //            lock->m_data->builder.reset();
 //            lock->m_data->service.reset();
@@ -2043,8 +2043,8 @@
 //
 //        this->m_data->stopping_last = &this->m_data->stopping;
 //
-//        this->m_data->finishid = manapi::async::current()->eventloop()->subscribe_finish(
-//                -1, [p = this->shared_from_this()](manapi::stoken token) -> void {
+//        this->m_data->finishid = manapi::rt::current()->eventloop()->subscribe_finish(
+//                -1, [p = this->shared_from_this()](manapi::stop_token token) -> void {
 //                    p->send_stop( token ) ;
 //                });
 //
@@ -2052,7 +2052,7 @@
 //
 //        auto &data = this->m_data->ctx->storage();
 //
-//        this->m_data->config = std::make_shared<manapi::net::wgrpc::config>(data.data["grpc"]);
+//        this->m_data->config = std::make_shared<manapi::io::wgrpc::config>(data.data["grpc"]);
 //
 //        auto grpc_ = &data.data["grpc"];
 //        auto ip = ci::get_config_param<std::string>(*grpc_, "address", "localhost");
@@ -2076,11 +2076,11 @@
 //
 //            try {
 //                grpc::SslServerCredentialsOptions::PemKeyCertPair pkcp;
-//                auto read_res = co_await manapi::fs::read(cert);
+//                auto read_res = co_await manapi::io::fs::read(cert);
 //                if (!read_res.ok())
 //                    co_return read_res.err();
 //                pkcp.cert_chain = read_res.unwrap();
-//                read_res = co_await manapi::fs::read(key);
+//                read_res = co_await manapi::io::fs::read(key);
 //                if (!read_res.ok())
 //                    co_return read_res.err();
 //                pkcp.private_key = read_res.unwrap();
@@ -2111,7 +2111,7 @@
 //        if (this->m_data->flags & MANAPI_GRPC_SERVER_STOP_REQUEST) {
 //            this->m_data->flags ^= MANAPI_GRPC_SERVER_STOP_REQUEST;
 //
-//            this->send_stop ( manapi::stoken () );
+//            this->send_stop ( manapi::stop_token () );
 //        }
 //
 //        co_return status_ok();
@@ -2126,7 +2126,7 @@
 //    this->m_data->service.reset();
 //    this->m_data->zworker.reset();
 //
-//    manapi::async::eventloop()->unsubscribe_finish(std::exchange(this->m_data->finishid, 0));
+//    manapi::rt::eventloop()->unsubscribe_finish(std::exchange(this->m_data->finishid, 0));
 //
 //    this->m_data->flags ^= MANAPI_GRPC_SERVER_IS_STARTING;
 //    this->m_data->flags ^= MANAPI_GRPC_SERVER_IS_RUNNING;
@@ -2142,7 +2142,7 @@
 //    co_return std::move(res);
 //}
 //
-//void manapi::net::wgrpc::server::send_stop(manapi::stoken token) {
+//void manapi::io::wgrpc::server::send_stop(manapi::stop_token token) {
 //    if (!(this->m_data->flags & MANAPI_GRPC_SERVER_IS_RUNNING))
 //        return;
 //
@@ -2162,17 +2162,17 @@
 //
 //    this->m_data->zworker->data( this->m_data.get() );
 //
-//    auto rhs = this->m_data->zworker->bind ( manapi::async::eventloop()->loop(),
+//    auto rhs = this->m_data->zworker->bind ( manapi::rt::eventloop()->loop(),
 //         +[] (uv_work_t *w)
 //                 -> void {
-//             auto data = static_cast<manapi::net::wgrpc::server::data_t *> (w->data);
+//             auto data = static_cast<manapi::io::wgrpc::server::data_t *> (w->data);
 //             if (data->server) {
 //                 data->server->Shutdown();
 //                 data->server->Wait();
 //             }
 //         },
 //         +[] (uv_work_t *w, int status) -> void {
-//             auto data = static_cast<manapi::net::wgrpc::server::data_t *> (w->data);
+//             auto data = static_cast<manapi::io::wgrpc::server::data_t *> (w->data);
 //             data->stopping.reset();
 //         });
 //
@@ -2181,13 +2181,13 @@
 //        std::exit(0);
 //    }
 //
-//    manapi::async::current()->eventloop()->unsubscribe_finish(std::exchange(this->m_data->finishid, 0));
+//    manapi::rt::current()->eventloop()->unsubscribe_finish(std::exchange(this->m_data->finishid, 0));
 //}
 //
-//manapi::future<manapi::status> manapi::net::wgrpc::server::stop() {
-//    using promise = manapi::async::promise_sync<void>;
+//manapi::future<manapi::status> manapi::io::wgrpc::server::stop() {
+//    using promise = manapi::rt::promise_sync<void>;
 //    co_await promise ( [this] (promise::resolve_t resolve) -> void {
-//        manapi::stoken token ([resolve = std::move(resolve)] ()
+//        manapi::stop_token token ([resolve = std::move(resolve)] ()
 //            -> void { resolve (); });
 //        this->send_stop( token );
 //    } );

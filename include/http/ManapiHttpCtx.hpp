@@ -6,24 +6,24 @@
 //#include "../std/ManapiThreadsMutex.hpp"
 //#include "../worker/ManapiHttpBase.hpp"
 //
-//namespace manapi::net::worker {
+//namespace manapi::io::worker {
 //    class base;
 //    class interface_worker;
 //    struct wrk_interface_global_t;
 //}
 //
-//namespace manapi::net::http {
+//namespace manapi::io::http {
 //    class request;
 //    class response;
 //    class uresponse;
 //}
 //
-//namespace manapi::net::http {
+//namespace manapi::io::http {
 //    class server_ctx : public std::enable_shared_from_this<server_ctx> {
 //        struct data_t {
 //            manapi::json data;
 //            std::mutex mx;
-//            manapi::async::tmutex wmx;
+//            manapi::rt::tmutex wmx;
 //            std::shared_ptr<net::worker::worker_data_t> worker_data;
 //        };
 //

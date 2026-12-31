@@ -48,13 +48,13 @@ namespace manapi::ext::pq {
 
         static manapi::status_or<std::shared_ptr<pool>> create () MANAPICORE_NOEXCEPT;
 
-        future<ev::status> connect (std::size_t size, std::string host, std::string port, std::string user, std::string password, std::string db, manapi::ctoken token = nullptr);
+        future<ev::status> connect (std::size_t size, std::string host, std::string port, std::string user, std::string password, std::string db, manapi::cancel_token token = nullptr);
 
-        future<ev::status> connect (std::size_t size, manapi::json params, manapi::ctoken token = nullptr);
+        future<ev::status> connect (std::size_t size, manapi::json params, manapi::cancel_token token = nullptr);
 
         future<manapi::status> stop ();
 
-        future<manapi::status_or<item>> peer (manapi::ctoken token = nullptr);
+        future<manapi::status_or<item>> peer (manapi::cancel_token token = nullptr);
 
         MANAPICORE_NODISCARD std::size_t size () const MANAPICORE_NOEXCEPT;
 
@@ -70,7 +70,7 @@ namespace manapi::ext::pq {
 
         std::stack<pq::connection *> m_available;
 
-        manapi::async::mutex m_mx;
+        manapi::rt::mutex m_mx;
 
         std::size_t m_waiting;
 
@@ -101,9 +101,9 @@ namespace manapi::ext::pq {
 
         void remove_slaves ();
 
-        future<manapi::status_or<item>> slave (manapi::ctoken token = nullptr);
+        future<manapi::status_or<item>> slave (manapi::cancel_token token = nullptr);
 
-        future<manapi::status_or<item>> master (manapi::ctoken token = nullptr);
+        future<manapi::status_or<item>> master (manapi::cancel_token token = nullptr);
 
         bool has_master () const;
 
@@ -128,7 +128,7 @@ namespace manapi::ext::pq {
         }
 
         template<typename ...Args>
-        manapi::future<pq::status_or<pq::result>> execl (ktypes type, const std::string &sql, ctoken token, Args &&...args) {
+        manapi::future<pq::status_or<pq::result>> execl (ktypes type, const std::string &sql, cancel_token token, Args &&...args) {
             std::string buffer;
             auto res = pq::serialize(buffer, std::make_tuple(args...));
             if (!res) co_return res.err();
@@ -137,7 +137,7 @@ namespace manapi::ext::pq {
         }
 
         template<typename ...Args>
-        manapi::future<pq::status_or<pq::result>> execl (ktypes type, const char *sql, ctoken token, Args &&...args) {
+        manapi::future<pq::status_or<pq::result>> execl (ktypes type, const char *sql, cancel_token token, Args &&...args) {
             std::string buffer;
             auto res = pq::serialize(buffer, std::make_tuple(args...));
             if (!res) co_return res.err();
@@ -145,7 +145,7 @@ namespace manapi::ext::pq {
             co_return co_await this->pexec (type, sql, t.size(), t.data(), v.data(), l.data(), f.data(), std::move(token));
         }
     protected:
-        manapi::future<pq::status_or<pq::result>> pexec (ktypes type, const char *command, size_t nParams, const Oid *paramTypes, const char * const *paramValues, const int *paramLengths, const int *paramFormats, ctoken token);
+        manapi::future<pq::status_or<pq::result>> pexec (ktypes type, const char *command, size_t nParams, const Oid *paramTypes, const char * const *paramValues, const int *paramLengths, const int *paramFormats, cancel_token token);
 
     private:
         std::shared_ptr<pq::pool> m_master;

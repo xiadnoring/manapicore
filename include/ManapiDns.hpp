@@ -23,5 +23,5 @@ namespace manapi::dns {
      * Errors:
      * -
      */
-    manapi::future<int> getaddrinfo (const char * node, const char* service, const addrinfo *hints, addrinfo **res, ctoken token = nullptr);
+    manapi::future<int> getaddrinfo (const char * node, const char* service, const addrinfo *hints, addrinfo **res, cancel_token token = nullptr);
 }

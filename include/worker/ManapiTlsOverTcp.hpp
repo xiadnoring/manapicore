@@ -4,7 +4,7 @@
 //#include "./ManapiBaseWorker.hpp"
 //#include "./ManapiTcp.hpp"
 //
-//namespace manapi::net::worker {
+//namespace manapi::io::worker {
 //    struct tls_connection_t;
 //
 //    class TLS : public worker::TCP {

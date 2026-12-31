@@ -19,13 +19,13 @@ namespace manapi {
 
             status (const status &err);
 
-            status (err_num code, std::string_view msg, std::size_t pos, std::string path);
+            status (errc code, std::string_view msg, std::size_t pos, std::string path);
 
-            status (err_num code, std::string_view msg, std::string data, std::size_t pos, std::string path);
+            status (errc code, std::string_view msg, std::string data, std::size_t pos, std::string path);
 
-            status (err_num code, std::string msg, std::string data, std::size_t pos, std::string path);
+            status (errc code, std::string msg, std::string data, std::size_t pos, std::string path);
 
-            status (err_num code, const char * msg, std::string data, std::size_t pos, std::string path);
+            status (errc code, const char * msg, std::string data, std::size_t pos, std::string path);
 
             status (json_error::status &&n) MANAPICORE_NOEXCEPT;
 

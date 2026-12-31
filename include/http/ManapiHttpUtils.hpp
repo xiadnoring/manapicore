@@ -11,7 +11,7 @@
 #include "../std/ManapiBuffer.hpp"
 #include "../std/ManapiRef.hpp"
 //
-namespace manapi::net::http {
+namespace manapi::io::http {
 //    struct http_handler_function;
 //
 //    namespace internal {
@@ -71,7 +71,7 @@ namespace manapi::net::http {
 //
 //        uint32_t trailers_size;
 //
-//        manapi::net::http::internal::handle_data_t *cdata;
+//        manapi::io::http::internal::handle_data_t *cdata;
 ////        manapi::reference<http_handler_function> handler;
 //
 //        int32_t flags;

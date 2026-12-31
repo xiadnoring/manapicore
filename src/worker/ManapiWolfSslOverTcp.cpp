@@ -75,7 +75,7 @@
 //    return std::move(b);
 //}
 //
-//manapi::net::worker::WolfSSL_TLS::WolfSSL_TLS(std::shared_ptr<net::worker::base_http> site, manapi::net::worker::worker_data_t* wdata, manapi::net::http::config *config) : TLS (std::move(site), (wdata), config) {
+//manapi::io::worker::WolfSSL_TLS::WolfSSL_TLS(std::shared_ptr<net::worker::base_http> site, manapi::io::worker::worker_data_t* wdata, manapi::io::http::config *config) : TLS (std::move(site), (wdata), config) {
 //    this->m_ssl_error_none = WOLFSSL_ERROR_NONE;
 //    this->m_ssl_error_syscall = WOLFSSL_ERROR_SYSCALL;
 //    this->m_ssl_error_want_read = WOLFSSL_ERROR_WANT_READ;
@@ -99,7 +99,7 @@
 //#endif
 //}
 //
-//manapi::net::worker::WolfSSL_TLS::~WolfSSL_TLS() {
+//manapi::io::worker::WolfSSL_TLS::~WolfSSL_TLS() {
 //    if (this->pool_data_) {
 //        std::lock_guard<std::mutex> lk (this->pool_data_->mx);
 //        auto &wdata = this->pool_data_->data[this->deep_worker_id_];
@@ -115,7 +115,7 @@
 //    }
 //}
 //
-//manapi::future<manapi::status> manapi::net::worker::WolfSSL_TLS::init(std::size_t deep) {
+//manapi::future<manapi::status> manapi::io::worker::WolfSSL_TLS::init(std::size_t deep) {
 //    auto res = co_await TLS::init(deep + 1);
 //    if (!res)
 //        co_return std::move(res);
@@ -136,7 +136,7 @@
 //        this->pool_data_->data[deep].ref++;
 //
 //        if (!ctx_data->sessions_flush_timer) {
-//            // ctx_data->sessions_flush_timer = manapi::async::current()->timerpool()->append_interval_sync(
+//            // ctx_data->sessions_flush_timer = manapi::rt::current()->timerpool()->append_interval_sync(
 //            //     10000, [ctx_data, mx = this->pool_data_->mx.get()](const manapi::timer& t)
 //            //         ->void {
 //            //     ssl_flush_sessions (mx, ctx_data);
@@ -168,24 +168,24 @@
 //    co_return status_internal("openssl_tls:Failed");
 //}
 //
-//std::shared_ptr<manapi::net::worker::WolfSSL_TLS> manapi::net::worker::WolfSSL_TLS::create(std::shared_ptr<net::worker::base_http> site, manapi::net::worker::worker_data_t* wdata, manapi::net::http::config* config) {
+//std::shared_ptr<manapi::io::worker::WolfSSL_TLS> manapi::io::worker::WolfSSL_TLS::create(std::shared_ptr<net::worker::base_http> site, manapi::io::worker::worker_data_t* wdata, manapi::io::http::config* config) {
 //    auto worker = std::make_shared<worker::WolfSSL_TLS>(std::move(site), (wdata), config);
 //    return std::move(worker);
 //}
 //
-//void manapi::net::worker::WolfSSL_TLS::stop(manapi::stoken token) {
+//void manapi::io::worker::WolfSSL_TLS::stop(manapi::stop_token token) {
 //    TLS::stop(std::move(token));
 //}
 //
-//bool manapi::net::worker::WolfSSL_TLS::ssl_is_init_fininshed(void *ssl) MANAPICORE_NOEXCEPT {
+//bool manapi::io::worker::WolfSSL_TLS::ssl_is_init_fininshed(void *ssl) MANAPICORE_NOEXCEPT {
 //    return wolfSSL_is_init_finished(static_cast<WOLFSSL *>(ssl));
 //}
 //
-//int manapi::net::worker::WolfSSL_TLS::ssl_get_error(void *ssl, int rhs) MANAPICORE_NOEXCEPT {
+//int manapi::io::worker::WolfSSL_TLS::ssl_get_error(void *ssl, int rhs) MANAPICORE_NOEXCEPT {
 //    return wolfSSL_get_error(static_cast<WOLFSSL *>(ssl), rhs);
 //}
 //
-//int manapi::net::worker::WolfSSL_TLS::ssl_accept(void *ssl) MANAPICORE_NOEXCEPT {
+//int manapi::io::worker::WolfSSL_TLS::ssl_accept(void *ssl) MANAPICORE_NOEXCEPT {
 //    auto const rhs = wolfSSL_accept(static_cast<WOLFSSL *>(ssl));
 //
 //#if MANAPICORE_WOLFSSL_WITH_ALPN
@@ -216,43 +216,43 @@
 //    return rhs;
 //}
 //
-//void * manapi::net::worker::WolfSSL_TLS::ssl_new(void *ctx) MANAPICORE_NOEXCEPT {
+//void * manapi::io::worker::WolfSSL_TLS::ssl_new(void *ctx) MANAPICORE_NOEXCEPT {
 //    return wolfSSL_new(static_cast<WOLFSSL_CTX *>(ctx));
 //}
 //
-//int manapi::net::worker::WolfSSL_TLS::ssl_write(void *ssl, const void *buff, int size) MANAPICORE_NOEXCEPT {
+//int manapi::io::worker::WolfSSL_TLS::ssl_write(void *ssl, const void *buff, int size) MANAPICORE_NOEXCEPT {
 //    return wolfSSL_write(static_cast<WOLFSSL *>(ssl), buff, size);
 //}
 //
-//int manapi::net::worker::WolfSSL_TLS::ssl_read(void *ssl, void *buff, int size) MANAPICORE_NOEXCEPT {
+//int manapi::io::worker::WolfSSL_TLS::ssl_read(void *ssl, void *buff, int size) MANAPICORE_NOEXCEPT {
 //    return wolfSSL_read(static_cast<WOLFSSL *>(ssl), buff, size);
 //}
 //
-//int manapi::net::worker::WolfSSL_TLS::ssl_shutdown(void *ssl) MANAPICORE_NOEXCEPT {
+//int manapi::io::worker::WolfSSL_TLS::ssl_shutdown(void *ssl) MANAPICORE_NOEXCEPT {
 //    return wolfSSL_shutdown(static_cast<WOLFSSL *>(ssl));
 //}
 //
-//void manapi::net::worker::WolfSSL_TLS::ssl_set_shutdown(void *ssl, int flags) MANAPICORE_NOEXCEPT {
+//void manapi::io::worker::WolfSSL_TLS::ssl_set_shutdown(void *ssl, int flags) MANAPICORE_NOEXCEPT {
 //    return wolfSSL_set_shutdown(static_cast<WOLFSSL *>(ssl), flags);
 //}
 //
-//void manapi::net::worker::WolfSSL_TLS::ssl_free(void *ssl) MANAPICORE_NOEXCEPT {
+//void manapi::io::worker::WolfSSL_TLS::ssl_free(void *ssl) MANAPICORE_NOEXCEPT {
 //    return wolfSSL_free(static_cast<WOLFSSL *>(ssl));
 //}
 //
-//int manapi::net::worker::WolfSSL_TLS::ssl_bio_read(void *wbio, void *buff, int size) MANAPICORE_NOEXCEPT {
+//int manapi::io::worker::WolfSSL_TLS::ssl_bio_read(void *wbio, void *buff, int size) MANAPICORE_NOEXCEPT {
 //    return wolfSSL_BIO_read(static_cast<WOLFSSL_BIO*>(wbio), buff, static_cast<int>(size));
 //}
 //
-//int manapi::net::worker::WolfSSL_TLS::ssl_bio_should_retry(void *bio) MANAPICORE_NOEXCEPT {
+//int manapi::io::worker::WolfSSL_TLS::ssl_bio_should_retry(void *bio) MANAPICORE_NOEXCEPT {
 //    return true;
 //}
 //
-//int manapi::net::worker::WolfSSL_TLS::ssl_bio_write(void *rbio, const void *buff, int size) MANAPICORE_NOEXCEPT {
+//int manapi::io::worker::WolfSSL_TLS::ssl_bio_write(void *rbio, const void *buff, int size) MANAPICORE_NOEXCEPT {
 //    return wolfSSL_BIO_write(static_cast<WOLFSSL_BIO*>(rbio), buff, static_cast<int>(size));
 //}
 //
-//int manapi::net::worker::WolfSSL_TLS::ssl_read_early_data(void *ssl, void *buf, std::size_t num, std::size_t *readbytes) MANAPICORE_NOEXCEPT {
+//int manapi::io::worker::WolfSSL_TLS::ssl_read_early_data(void *ssl, void *buf, std::size_t num, std::size_t *readbytes) MANAPICORE_NOEXCEPT {
 //#if 0
 //    return wolfSSL_read_early_data(static_cast<WOLFSSL*>(ssl), buf, num, readbytes);
 //#else
@@ -260,7 +260,7 @@
 //#endif
 //}
 //
-//int manapi::net::worker::WolfSSL_TLS::ssl_write_early_data(void *ssl, const void *buf, std::size_t num, std::size_t *readbytes) MANAPICORE_NOEXCEPT {
+//int manapi::io::worker::WolfSSL_TLS::ssl_write_early_data(void *ssl, const void *buf, std::size_t num, std::size_t *readbytes) MANAPICORE_NOEXCEPT {
 //#if 0
 //    return wolfSSL_write_early_data(static_cast<WOLFSSL*>(ssl), buf, num, readbytes);
 //#else
@@ -268,7 +268,7 @@
 //#endif
 //}
 //
-//bool manapi::net::worker::WolfSSL_TLS::ssl_early_data_is_enabled(void *ctx) MANAPICORE_NOEXCEPT {
+//bool manapi::io::worker::WolfSSL_TLS::ssl_early_data_is_enabled(void *ctx) MANAPICORE_NOEXCEPT {
 //#if 0
 //    return true;
 //#else
@@ -277,7 +277,7 @@
 //
 //}
 //
-//int manapi::net::worker::WolfSSL_TLS::recv_setup_connection(const shared_conn &conn, tls_connection_t *data) MANAPICORE_NOEXCEPT {
+//int manapi::io::worker::WolfSSL_TLS::recv_setup_connection(const shared_conn &conn, tls_connection_t *data) MANAPICORE_NOEXCEPT {
 //    ERR_clear_error();
 //    WOLFSSL_CTX *ctx;
 //    wssl_worker_ctx_t *ctx_data;
@@ -319,7 +319,7 @@
 //}
 //
 //
-//manapi::status_or<void *> manapi::net::worker::WolfSSL_TLS::ssl_create_context(size_t version) MANAPICORE_NOEXCEPT {
+//manapi::status_or<void *> manapi::io::worker::WolfSSL_TLS::ssl_create_context(size_t version) MANAPICORE_NOEXCEPT {
 //    if (this->ctx)
 //        return this->ctx;
 //
@@ -419,7 +419,7 @@
 //    return std::move(status);
 //}
 //
-//manapi::status manapi::net::worker::WolfSSL_TLS::ssl_configure_context(void *ctx, worker::pool_t *pool_data, std::size_t deeplvl) MANAPICORE_NOEXCEPT {
+//manapi::status manapi::io::worker::WolfSSL_TLS::ssl_configure_context(void *ctx, worker::pool_t *pool_data, std::size_t deeplvl) MANAPICORE_NOEXCEPT {
 //    try {
 //        using ci = manapi::config_interface;
 //
@@ -452,7 +452,7 @@
 //
 //        {
 //            /* alpns */
-//            auto list = manapi::string::split(alpns, ',');
+//            auto list = manapi::text::split(alpns, ',');
 //            auto config_list = this->m_config->alpns();
 //
 //            list.insert(list.end(), config_list.begin(), config_list.end());\

@@ -9,25 +9,25 @@
 namespace manapi {
     struct ctoken_data_t;
 
-    class ctoken {
+    class cancel_token {
     public:
-        ctoken (std::nullptr_t);
+        cancel_token (std::nullptr_t);
 
-        ctoken ();
+        cancel_token ();
 
-        static ctoken unit (ctoken cancellation);
+        static cancel_token unit (cancel_token cancellation);
 
-        ctoken sub () const;
+        cancel_token sub () const;
 
-        ctoken (ctoken &&n) MANAPICORE_NOEXCEPT;
+        cancel_token (cancel_token &&n) MANAPICORE_NOEXCEPT;
 
-        ctoken &operator=(ctoken &&n) MANAPICORE_NOEXCEPT;
+        cancel_token &operator=(cancel_token &&n) MANAPICORE_NOEXCEPT;
 
-        ctoken (const ctoken &n);
+        cancel_token (const cancel_token &n);
 
-        ctoken &operator=(const ctoken &n);
+        cancel_token &operator=(const cancel_token &n);
 
-        ~ctoken();
+        ~cancel_token();
 
         explicit operator bool () const;
 
@@ -36,12 +36,12 @@ namespace manapi {
          *
          * @return self
          */
-        ctoken &operator=(std::nullptr_t);
+        cancel_token &operator=(std::nullptr_t);
 
         /**
          * Reuse of the cancellation object
          *
-         * @param ctx Async context
+         * @param ctx Async runtime
          */
         void reset ();
 
@@ -59,7 +59,7 @@ namespace manapi {
          * @param cancellation Other cancellation
          * @note It must be called only in @code event loop thread@endcode
          */
-        void cancel_callback (ctoken cancellation);
+        void cancel_callback (cancel_token cancellation);
 
         /**
          * Send a canellation signal
@@ -91,7 +91,7 @@ namespace manapi {
          * @param timeout Timeout in millseconds
          * @return this
          */
-        ctoken &tm (size_t timeout);
+        cancel_token &tm (size_t timeout);
 
         /**
          * It will return a message stating that it asks

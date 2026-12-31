@@ -22,7 +22,7 @@ struct manapi::ext::pq::connection::data_t {
     std::move_only_function<manapi::future<>(notification notify)> notify_cb;
     manapi::socket_t fd;
     std::unique_ptr<PGconn, manapi__pgconn_deleter> conn;
-    async::mutex mx;
+    rt::mutex mx;
 };
 
 manapi::ext::pq::item::item(std::shared_ptr<pool> p, manapi::ext::pq::connection *conn) {
@@ -103,7 +103,7 @@ manapi::status_or<std::shared_ptr<manapi::ext::pq::pool>> manapi::ext::pq::pool:
     return manapi::status_resource_exhausted();
 }
 
-manapi::future<manapi::ev::status> manapi::ext::pq::pool::connect(std::size_t size, std::string host, std::string port, std::string user, std::string password, std::string db, manapi::ctoken token) {
+manapi::future<manapi::ev::status> manapi::ext::pq::pool::connect(std::size_t size, std::string host, std::string port, std::string user, std::string password, std::string db, manapi::cancel_token token) {
     auto params = manapi::json::object();
     params.insert("host", std::move(host));
     params.insert("port", std::move(port));
@@ -113,7 +113,7 @@ manapi::future<manapi::ev::status> manapi::ext::pq::pool::connect(std::size_t si
     return this->connect(size, std::move(params), std::move(token));
 }
 
-manapi::future<manapi::ev::status> manapi::ext::pq::pool::connect(std::size_t size, manapi::json params, manapi::ctoken token) {
+manapi::future<manapi::ev::status> manapi::ext::pq::pool::connect(std::size_t size, manapi::json params, manapi::cancel_token token) {
     if (this->m_flags & MANAPI__PSQL_POOL_FLAG_ACTIVE)
         co_return manapi::ev::status_already_exists("psql:pool is active");
 
@@ -190,10 +190,10 @@ manapi::future<manapi::status> manapi::ext::pq::pool::stop() {
     co_return manapi::status_ok();
 }
 
-manapi::future<manapi::status_or<manapi::ext::pq::item>> manapi::ext::pq::pool::peer(manapi::ctoken token) {
+manapi::future<manapi::status_or<manapi::ext::pq::item>> manapi::ext::pq::pool::peer(manapi::cancel_token token) {
     auto s = this->shared_from_this();
     while (true) {
-        manapi::async::mutex_locker lk;
+        manapi::rt::mutex_locker lk;
 
         {
             auto lk_rs = co_await this->m_mx.lock_guard(token.sub());
@@ -258,7 +258,7 @@ manapi::status manapi::ext::pq::pool::connected(bool active) MANAPICORE_NOEXCEPT
             }
         }
         else {
-            this->m_ping = manapi::async::current()->timerpool()->append_timer_async(500,
+            this->m_ping = manapi::rt::current()->timerpool()->append_timer_async(500,
                 [this] (manapi::timer t) -> manapi::future<> {
                 if (!this->m_clients.empty()) {
                     auto &wrk = *this->m_clients.begin();
@@ -370,7 +370,7 @@ void manapi::ext::pq::db::remove_slaves() {
     this->m_slaves.clear();
 }
 
-manapi::future<manapi::status_or<manapi::ext::pq::item>> manapi::ext::pq::db::slave(manapi::ctoken token) {
+manapi::future<manapi::status_or<manapi::ext::pq::item>> manapi::ext::pq::db::slave(manapi::cancel_token token) {
     if (this->m_slaves.empty() || (this->m_master && this->m_slaves.begin()->first < this->m_master->m_waiting)) {
         return this->master(std::move(token));
     }
@@ -378,7 +378,7 @@ manapi::future<manapi::status_or<manapi::ext::pq::item>> manapi::ext::pq::db::sl
     return s->peer(std::move(token));
 }
 
-manapi::future<manapi::status_or<manapi::ext::pq::item>> manapi::ext::pq::db::master(manapi::ctoken token) {
+manapi::future<manapi::status_or<manapi::ext::pq::item>> manapi::ext::pq::db::master(manapi::cancel_token token) {
     if (this->m_master) {
         co_return co_await this->m_master->peer(std::move(token));
     }
@@ -393,7 +393,7 @@ bool manapi::ext::pq::db::has_slaves() const {
     return !!this->m_slaves.size();
 }
 
-manapi::future<manapi::ext::pq::status_or<manapi::ext::pq::result>> manapi::ext::pq::db::pexec(ktypes type, const char *command, size_t nParams, const Oid *paramTypes, const char * const *paramValues, const int *paramLengths,const int *paramFormats, ctoken token) {
+manapi::future<manapi::ext::pq::status_or<manapi::ext::pq::result>> manapi::ext::pq::db::pexec(ktypes type, const char *command, size_t nParams, const Oid *paramTypes, const char * const *paramValues, const int *paramLengths,const int *paramFormats, cancel_token token) {
     while (true) {
         auto wrk_res = type == kMaster ? (co_await this->master(token.sub())) : (co_await this->slave(token.sub()));
         if (!wrk_res) {
@@ -408,7 +408,7 @@ manapi::future<manapi::ext::pq::status_or<manapi::ext::pq::result>> manapi::ext:
         auto result = co_await wrk->pexec(command, nParams, paramTypes, paramValues, paramLengths, paramFormats, 1, (token));
 
         if (!result.ok() && (result.sqlcode() == 17696780 || result.code() == ERR_ABORTED || result.code() == ERR_CANCELLED)) {
-            manapi::async::run(wrk.m_pool->ping());
+            manapi::rt::run(wrk.m_pool->ping());
             continue;
         }
 
@@ -444,7 +444,7 @@ manapi::status_or<std::shared_ptr<manapi::ext::pq::connection>> manapi::ext::pq:
 }
 
 manapi::future<manapi::ev::status> manapi::ext::pq::connection::connect(std::string_view uri,
-                                                                                      manapi::ctoken token) {
+                                                                                      manapi::cancel_token token) {
     manapi::ev::status status;
     try {
         if (!this->m_data)
@@ -472,7 +472,7 @@ manapi::future<manapi::ev::status> manapi::ext::pq::connection::connect(std::str
 }
 
 manapi::future<manapi::ev::status> manapi::ext::pq::connection::connect(std::string host, std::string port,
-                                                                                  std::string username, std::string password, std::string database, manapi::ctoken token) {
+                                                                                  std::string username, std::string password, std::string database, manapi::cancel_token token) {
     auto keywords = std::unique_ptr<const char *, ev::impl_array_deleter<const char *>>(new const char*[6]);
     auto values = std::unique_ptr<const char *, ev::impl_array_deleter<const char *>>(new const char*[6]);
     auto keys_ptr = keywords.get();
@@ -492,7 +492,7 @@ manapi::future<manapi::ev::status> manapi::ext::pq::connection::connect(std::str
 }
 
 manapi::future<manapi::ev::status> manapi::ext::pq::connection::connect(manapi::json params,
-                                                                                  manapi::ctoken token) {
+                                                                                  manapi::cancel_token token) {
     if (params.is_object()) {
         auto keywords = std::unique_ptr<const char *, ev::impl_array_deleter<const char *>>(new const char*[params.size() + 1]);
         auto values = std::unique_ptr<const char *, ev::impl_array_deleter<const char *>>(new const char*[params.size() + 1]);
@@ -513,7 +513,7 @@ manapi::future<manapi::ev::status> manapi::ext::pq::connection::connect(manapi::
 }
 
 manapi::future<manapi::ev::status> manapi::ext::pq::connection::connect(const char * const *keywords,
-                                                                                  const char * const *values, manapi::ctoken token) {
+                                                                                  const char * const *values, manapi::cancel_token token) {
     // auto uri = std::format("postgresql://{}:{}@{}:{}/{}", username, password, host, port, database);
     // co_return co_await this->connect(uri);
 
@@ -545,7 +545,7 @@ manapi::future<manapi::ev::status> manapi::ext::pq::connection::connect(const ch
 
 manapi::future<manapi::ext::pq::status_or<manapi::ext::pq::result>> manapi::ext::pq::connection::pexec(
     const char *command, std::size_t nParams, const Oid *paramTypes, const char * const *paramValues, const int *paramLengths,
-    const int *paramFormats, int resultFormat, manapi::ctoken token) {
+    const int *paramFormats, int resultFormat, manapi::cancel_token token) {
     pq::status status = this->check_conn_();
     if (!status)
         goto fin;
@@ -646,7 +646,7 @@ std::move_only_function<manapi::future<>(notification notify)> cb) MANAPICORE_NO
         this->m_data->notify_cb = std::move(cb);
 }
 
-manapi::future<manapi::ev::status> manapi::ext::pq::connection::connect_psql(manapi::ctoken token) MANAPICORE_NOEXCEPT {
+manapi::future<manapi::ev::status> manapi::ext::pq::connection::connect_psql(manapi::cancel_token token) MANAPICORE_NOEXCEPT {
     manapi::ev::status status = manapi::ev::status_ok();
     try {
         if (!this->m_data->conn) {
@@ -679,13 +679,13 @@ manapi::future<manapi::ev::status> manapi::ext::pq::connection::connect_psql(man
             switch (ret) {
                 case PGRES_POLLING_READING:
                     this->m_data->fd = PQsocket(this->m_data->conn.get());
-                status = co_await async::read_ready(this->m_data->fd, token.sub());
+                status = co_await rt::read_ready(this->m_data->fd, token.sub());
                 if (!status)
                     goto err;
                 continue;
                 case PGRES_POLLING_WRITING:
                     this->m_data->fd = PQsocket(this->m_data->conn.get());
-                status = co_await async::write_ready(this->m_data->fd, token.sub());
+                status = co_await rt::write_ready(this->m_data->fd, token.sub());
                 if (!status)
                     goto err;
 
@@ -729,7 +729,7 @@ manapi::status_or<size_t> manapi::ext::pq::connection::esc_to_buff(std::string_v
     return copied;
 }
 
-manapi::future<manapi::status> manapi::ext::pq::connection::flush(manapi::ctoken token) {
+manapi::future<manapi::status> manapi::ext::pq::connection::flush(manapi::cancel_token token) {
     int rhs = PQflush(this->m_data->conn.get());
 
     if (rhs == -1) {
@@ -762,7 +762,7 @@ manapi::future<manapi::status> manapi::ext::pq::connection::flush(manapi::ctoken
             }
         }
 
-        auto res = co_await async::custom_ready(ev::READ|ev::WRITE, PQsocket(this->m_data->conn.get()), token.sub());
+        auto res = co_await rt::custom_ready(ev::READ|ev::WRITE, PQsocket(this->m_data->conn.get()), token.sub());
 
         if (!res) {
             if (res.code() == ERR_CANCELLED)
@@ -778,7 +778,7 @@ manapi::future<manapi::status> manapi::ext::pq::connection::flush(manapi::ctoken
     co_return manapi::status_ok();
 }
 
-manapi::future<manapi::ext::pq::status_or<manapi::ext::pq::result>> manapi::ext::pq::connection::generic_single_result_query(manapi::ctoken token) {
+manapi::future<manapi::ext::pq::status_or<manapi::ext::pq::result>> manapi::ext::pq::connection::generic_single_result_query(manapi::cancel_token token) {
     pq::status status;
 
     status = co_await this->flush(token);
@@ -809,7 +809,7 @@ manapi::future<manapi::ext::pq::status_or<manapi::ext::pq::result>> manapi::ext:
     co_return std::move(result);
 }
 
-manapi::future<manapi::status_or<manapi::ext::pq::result>> manapi::ext::pq::connection::receive_result(manapi::ctoken token) {
+manapi::future<manapi::status_or<manapi::ext::pq::result>> manapi::ext::pq::connection::receive_result(manapi::cancel_token token) {
     while (PQisBusy(this->m_data->conn.get())) {
         if (!PQconsumeInput(this->m_data->conn.get())) {
             co_return manapi::status_unknown ("pq:consume input failed");
@@ -818,7 +818,7 @@ manapi::future<manapi::status_or<manapi::ext::pq::result>> manapi::ext::pq::conn
             break;
         }
         this->m_data->fd = PQsocket(this->m_data->conn.get());
-        auto res = co_await async::read_ready(this->m_data->fd, token.sub());
+        auto res = co_await rt::read_ready(this->m_data->fd, token.sub());
         if (!res) {
             if (res.code() == ERR_CANCELLED) {
                 co_return manapi::status_unknown ("pq:timeout was reached");
@@ -898,22 +898,22 @@ manapi::ext::pq::status::status() {
 
 manapi::ext::pq::status::~status()  = default;
 
-manapi::ext::pq::status::status(manapi::err_num code, std::string_view msg) : manapi::status(code, msg) {
+manapi::ext::pq::status::status(manapi::errc code, std::string_view msg) : manapi::status(code, msg) {
     this->m_sqlcode = 0;
 }
 
-manapi::ext::pq::status::status(manapi::err_num code, std::string_view msg, std::size_t sqlcode,
+manapi::ext::pq::status::status(manapi::errc code, std::string_view msg, std::size_t sqlcode,
 std::string sqlmsg) : manapi::status(code, msg) {
     this->m_sqlmsg = std::move(sqlmsg);
     this->m_sqlcode = sqlcode;
 }
 
-manapi::ext::pq::status::status(manapi::err_num code, std::string msg, std::size_t sqlcode, std::string sqlmsg) : manapi::status(code, std::move(msg)) {
+manapi::ext::pq::status::status(manapi::errc code, std::string msg, std::size_t sqlcode, std::string sqlmsg) : manapi::status(code, std::move(msg)) {
     this->m_sqlmsg = std::move(sqlmsg);
     this->m_sqlcode = sqlcode;
 }
 
-manapi::ext::pq::status::status(manapi::err_num code, const char *msg, std::size_t sqlcode, std::string sqlmsg) : manapi::status(code, msg) {
+manapi::ext::pq::status::status(manapi::errc code, const char *msg, std::size_t sqlcode, std::string sqlmsg) : manapi::status(code, msg) {
     this->m_sqlmsg = std::move(sqlmsg);
     this->m_sqlcode = sqlcode;
 }

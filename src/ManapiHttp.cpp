@@ -80,9 +80,9 @@
 //    }
 //};
 //
-//thread_local manapi::reference <manapi::net::http::http_handler_function> manapi__http_default_error_handler (new manapi::net::http::http_handler_function{
-//        .handler = [](manapi::net::http::request &req, manapi::net::http::response &resp) -> manapi::future<> {
-//            co_return resp.text(manapi::net::http::internal::generate_default_page(resp.status_code(),
+//thread_local manapi::reference <manapi::io::http::http_handler_function> manapi__http_default_error_handler (new manapi::io::http::http_handler_function{
+//        .handler = [](manapi::io::http::request &req, manapi::io::http::response &resp) -> manapi::future<> {
+//            co_return resp.text(manapi::io::http::internal::generate_default_page(resp.status_code(),
 //                                                                                   resp.status_message())).unwrap();
 //        },
 //        .refcnt = 0
@@ -93,9 +93,9 @@
 //static std::unordered_set <std::pair<std::string, std::string>, manapi__cache_pair_hash, manapi__cache_pair_eq> manapi__locked_cache;
 //static std::mutex manapi__locked_cache_mx;
 //
-//manapi::net::http::server::~server() = default;
+//manapi::io::http::server::~server() = default;
 //
-//struct manapi::net::http::server::data_t {
+//struct manapi::io::http::server::data_t {
 //    std::map<size_t, std::unique_ptr<http_pool>> pools;
 //    std::size_t next_pool_id;
 //    uint8_t flags;
@@ -105,13 +105,13 @@
 //    std::unique_ptr<std::unordered_map <std::string, compress_new_cb_t, manapi::text_hash, std::equal_to<>>> compressors;
 //    std::unique_ptr<std::unordered_map <std::string, std::unordered_map <std::string, implement_create_cb, manapi::text_hash, std::equal_to<>>, manapi::text_hash, std::equal_to<>>> transport_protocol_workers;
 //    std::unique_ptr<std::unordered_map <http::versions::http, std::unordered_map <std::string, implemenet_http_cb, manapi::text_hash, std::equal_to<>>>> http_protocol_workers;
-//    manapi::stoken stopping;
-//    manapi::stoken *stopping_last;
+//    manapi::stop_token stopping;
+//    manapi::stop_token *stopping_last;
 //};
 //
-//static manapi::status_or<std::unique_ptr<manapi::net::worker::wrk_interface_global_t>> manapi__create_protocol_worker (manapi::net::worker::interface_worker *w, manapi::status (*init_global_cb)(manapi::net::worker::wrk_interface_global_t *global, manapi::net::worker::interface_worker *w)) {
-//    auto p = std::make_unique<manapi::net::worker::wrk_interface_global_t>();
-//    manapi::net::worker::default_wrk_http_preinit(p.get());
+//static manapi::status_or<std::unique_ptr<manapi::io::worker::wrk_interface_global_t>> manapi__create_protocol_worker (manapi::io::worker::interface_worker *w, manapi::status (*init_global_cb)(manapi::io::worker::wrk_interface_global_t *global, manapi::io::worker::interface_worker *w)) {
+//    auto p = std::make_unique<manapi::io::worker::wrk_interface_global_t>();
+//    manapi::io::worker::default_wrk_http_preinit(p.get());
 //    auto res = init_global_cb (p.get(), (w));
 //    if (!res.ok())
 //        return std::move(res);
@@ -128,20 +128,20 @@
 //
 //    if (cache_path_z.second) {
 //
-//        cache_path_z.first->second.as_string() = manapi::unwrap(co_await manapi::fs::mkdtemp(
-//                manapi::fs::path::join(std::filesystem::temp_directory_path().string(), "manapicore-cache-XXXXXX"), ctokens::timeout(5000)));
+//        cache_path_z.first->second.as_string() = manapi::unwrap(co_await manapi::io::fs::mkdtemp(
+//                manapi::io::fs::path::join(std::filesystem::temp_directory_path().string(), "manapicore-cache-XXXXXX"), ctokens::timeout(5000)));
 //
 //
 //    }
 //    else {
 //
-//        manapi::unwrap(co_await manapi::fs::mkdir(
+//        manapi::unwrap(co_await manapi::io::fs::mkdir(
 //                cache_path_z.first->second.as_string(), ev::IRWXU|ev::IRGRP|ev::IXGRP, true, ctokens::timeout(5000)));
 //
 //    }
 //
 //    try {
-//        auto text = manapi::unwrap(co_await manapi::fs::read(manapi::fs::path::join( cache_path_z.first->second.as_string(), std::string{manapi__http_default_config_name} ),
+//        auto text = manapi::unwrap(co_await manapi::io::fs::read(manapi::io::fs::path::join( cache_path_z.first->second.as_string(), std::string{manapi__http_default_config_name} ),
 //                                                   -1, manapi::ev::FS_O_RDONLY, manapi::ctokens::timeout(5000)));
 //        cache_it->second = manapi::json::parse(text).unwrap();
 //    }
@@ -150,8 +150,8 @@
 //    }
 //}
 //
-//static manapi::net::http::http_uri_part *manapi__http_server_build_uri_part(manapi::net::http::server::data_t *m_data, std::string_view uri, size_t &type) {
-//    using namespace manapi::net::http;
+//static manapi::io::http::http_uri_part *manapi__http_server_build_uri_part(manapi::io::http::server::data_t *m_data, std::string_view uri, size_t &type) {
+//    using namespace manapi::io::http;
 //    using namespace manapi;
 //
 //    std::string buff;
@@ -295,9 +295,9 @@
 //    return cur;
 //}
 //
-//static manapi::future<> manapi__http_server_init_pool(std::shared_ptr<manapi::net::http::server> srv, manapi::net::http::server::data_t *m_data) {
-//    using namespace manapi::net::http;
-//    using namespace manapi::net;
+//static manapi::future<> manapi__http_server_init_pool(std::shared_ptr<manapi::io::http::server> srv, manapi::io::http::server::data_t *m_data) {
+//    using namespace manapi::io::http;
+//    using namespace manapi::io;
 //    using namespace manapi;
 //
 //    auto &data = m_data->sctx->storage();
@@ -318,15 +318,15 @@
 //        {
 //            std::lock_guard<std::mutex> lk(data.mx);
 //            while (data.worker_data->pools.size() < pools.size()) {
-//                data.worker_data->pools.push_back(std::make_shared<manapi::net::worker::pool_t>());
+//                data.worker_data->pools.push_back(std::make_shared<manapi::io::worker::pool_t>());
 //            }
 //        }
 //
 //        for (auto it = pools.begin<json::ARRAY>(); it != pools.end<json::ARRAY>(); ++it, m_data->next_pool_id++) {
-//            using promise = manapi::async::promise_async<manapi::status>;
+//            using promise = manapi::rt::promise_async<manapi::status>;
 //
 //            co_await promise ( [&] ( promise::resolve_t resolve ) -> manapi::future<> {
-//                manapi::stoken token ( [resolve] ()
+//                manapi::stop_token token ( [resolve] ()
 //                            -> void { resolve (manapi::status_unknown("http_pool:failed")); } );
 //
 //                std::unique_ptr<http_pool> p;
@@ -353,7 +353,7 @@
 //    }
 //}
 //
-//manapi::net::http::server::server(std::shared_ptr<server_ctx> sctx) {
+//manapi::io::http::server::server(std::shared_ptr<server_ctx> sctx) {
 //    this->m_data = std::make_unique <data_t>();
 //
 //    this->m_data->sctx = std::move(sctx);
@@ -412,7 +412,7 @@
 //#endif
 //}
 //
-//manapi::status_or<std::shared_ptr<manapi::net::http::server>> manapi::net::http::server::create(std::shared_ptr<server_ctx> sctx) MANAPICORE_NOEXCEPT {
+//manapi::status_or<std::shared_ptr<manapi::io::http::server>> manapi::io::http::server::create(std::shared_ptr<server_ctx> sctx) MANAPICORE_NOEXCEPT {
 //    try {
 //        return std::shared_ptr<server> (new http::server(std::move(sctx)));
 //    }
@@ -422,11 +422,11 @@
 //    }
 //}
 //
-//manapi::net::http::server * manapi::net::http::server::cast(worker::base_http *serv) {
+//manapi::io::http::server * manapi::io::http::server::cast(worker::base_http *serv) {
 //    return dynamic_cast<http::server *> (serv);
 //}
 //
-//manapi::future<manapi::status> manapi::net::http::server::config(std::string path) {
+//manapi::future<manapi::status> manapi::io::http::server::config(std::string path) {
 //    try {
 //        auto &data = this->m_data->sctx->storage();
 //        auto wlk = co_await data.wmx.lock_guard();
@@ -437,7 +437,7 @@
 //            if (!data.data.is_object()) {
 //                lk.unlock();
 //
-//                auto res = co_await manapi::fs::read(path, manapi::ev::FS_O_RDONLY, -1, manapi::ctokens::timeout(5000));
+//                auto res = co_await manapi::io::fs::read(path, manapi::ev::FS_O_RDONLY, -1, manapi::ctokens::timeout(5000));
 //                auto obj = manapi::json::parse(res.unwrap()).unwrap();
 //                if (!obj.is_object()) co_return manapi::status_unknown("http:Config invalid");
 //
@@ -463,7 +463,7 @@
 //    co_return status_unknown("http:Config failed");
 //}
 //
-//manapi::future<manapi::status> manapi::net::http::server::config_object(json config) {
+//manapi::future<manapi::status> manapi::io::http::server::config_object(json config) {
 //    try {
 //
 //        if (!config.is_object()) co_return manapi::status_unknown("http:Config invalid");
@@ -494,7 +494,7 @@
 //    co_return status_unknown("http:config() failed");
 //}
 //
-//manapi::future<manapi::status> manapi::net::http::server::start() {
+//manapi::future<manapi::status> manapi::io::http::server::start() {
 //    auto res = manapi::status_ok();
 //
 //    try {
@@ -514,7 +514,7 @@
 //        this->m_data->flags |= MANAPI_HTTP_SERVER_FLAG_RUNNING;
 //        this->m_data->flags |= MANAPI_HTTP_SERVER_FLAG_STARTING;
 //
-//        this->m_data->stopping = manapi::stoken ([lock = this->shared_from_this()] () -> void {
+//        this->m_data->stopping = manapi::stop_token ([lock = this->shared_from_this()] () -> void {
 //            lock->m_data->stopping_last = nullptr;
 //            lock->m_data->flags ^= MANAPI_HTTP_SERVER_FLAG_STOPPING;
 //            lock->m_data->flags ^= MANAPI_HTTP_SERVER_FLAG_RUNNING;
@@ -525,7 +525,7 @@
 //
 //        this->m_data->stopping_last = &this->m_data->stopping;
 //
-//        this->m_data->finish_id = async::eventloop()->subscribe_finish(-1, [p = this->shared_from_this()] ( manapi::stoken token ) mutable
+//        this->m_data->finish_id = rt::eventloop()->subscribe_finish(-1, [p = this->shared_from_this()] ( manapi::stop_token token ) mutable
 //                -> void {
 //            p->send_stop( token );
 //        });
@@ -542,7 +542,7 @@
 //        this->m_data->flags ^= MANAPI_HTTP_SERVER_FLAG_STARTING;
 //
 //        if (this->m_data->flags & MANAPI_HTTP_SERVER_FLAG_STOP_REQUEST) {
-//            this->send_stop (manapi::stoken ());
+//            this->send_stop (manapi::stop_token ());
 //        }
 //
 //        co_return std::move(res);
@@ -558,7 +558,7 @@
 //    this->m_data->pools.clear();
 //    this->m_data->next_pool_id = 0;
 //
-//    manapi::async::eventloop()->unsubscribe_finish(std::exchange(this->m_data->finish_id, 0));
+//    manapi::rt::eventloop()->unsubscribe_finish(std::exchange(this->m_data->finish_id, 0));
 //
 //    this->m_data->flags ^= MANAPI_HTTP_SERVER_FLAG_RUNNING;
 //    this->m_data->flags ^= MANAPI_HTTP_SERVER_FLAG_STARTING;
@@ -574,31 +574,31 @@
 //    co_return std::move(res);
 //}
 //
-//manapi::status manapi::net::http::server::GET(std::string uri, handler_template_t handler, manapi::json params) MANAPICORE_NOEXCEPT {
+//manapi::status manapi::io::http::server::GET(std::string uri, handler_template_t handler, manapi::json params) MANAPICORE_NOEXCEPT {
 //    return this->handler("GET", std::move(uri), std::move(handler), std::move(params)).err();
 //}
 //
-//manapi::status manapi::net::http::server::POST(std::string uri, handler_template_t handler, manapi::json params) MANAPICORE_NOEXCEPT {
+//manapi::status manapi::io::http::server::POST(std::string uri, handler_template_t handler, manapi::json params) MANAPICORE_NOEXCEPT {
 //    return this->handler("POST", std::move(uri), std::move(handler),  std::move(params)).err();
 //}
 //
-//manapi::status manapi::net::http::server::OPTIONS(std::string uri, handler_template_t handler, manapi::json params) MANAPICORE_NOEXCEPT {
+//manapi::status manapi::io::http::server::OPTIONS(std::string uri, handler_template_t handler, manapi::json params) MANAPICORE_NOEXCEPT {
 //    return this->handler("OPTIONS", std::move(uri), std::move(handler), std::move(params)).err();
 //}
 //
-//manapi::status manapi::net::http::server::PUT(std::string uri, handler_template_t handler, manapi::json params) MANAPICORE_NOEXCEPT {
+//manapi::status manapi::io::http::server::PUT(std::string uri, handler_template_t handler, manapi::json params) MANAPICORE_NOEXCEPT {
 //    return this->handler("PUT", std::move(uri), std::move(handler), std::move(params)).err();
 //}
 //
-//manapi::status manapi::net::http::server::PATCH(std::string uri, handler_template_t handler, manapi::json params) MANAPICORE_NOEXCEPT {
+//manapi::status manapi::io::http::server::PATCH(std::string uri, handler_template_t handler, manapi::json params) MANAPICORE_NOEXCEPT {
 //    return this->handler("PATCH", std::move(uri), std::move(handler), std::move(params)).err();
 //}
 //
-//manapi::status manapi::net::http::server::GET(std::string uri, std::string folder, handler_template_t handler) MANAPICORE_NOEXCEPT {
+//manapi::status manapi::io::http::server::GET(std::string uri, std::string folder, handler_template_t handler) MANAPICORE_NOEXCEPT {
 //    return this->handler ("GET", std::move(uri), std::move(folder), std::move(handler)).err();
 //}
 //
-//void manapi::net::http::server::send_stop(manapi::stoken token) {
+//void manapi::io::http::server::send_stop(manapi::stop_token token) {
 //    auto res = manapi::status_ok();
 //
 //    if (!(this->m_data->flags & MANAPI_HTTP_SERVER_FLAG_RUNNING)) {
@@ -631,7 +631,7 @@
 //
 //    try {
 //        if (data.data["cnf"]["cache_rm"].as_bool()) {
-//            manapi::async::run <manapi::ev::status> (manapi::fs::rmdir_all(fs::path::join(data.data["cnf"]["cache_path"].as_string())),
+//            manapi::rt::run <manapi::ev::status> (manapi::io::fs::rmdir_all(io::fs::path::join(data.data["cnf"]["cache_path"].as_string())),
 //                                    [token = this->m_data->stopping] ( std::exception_ptr err, manapi::ev::status *st ) -> void {  });
 //        }
 //    }
@@ -640,17 +640,17 @@
 //    }
 //
 //    this->m_data->stopping.reset();
-//    async::eventloop()->unsubscribe_finish(std::exchange(this->m_data->finish_id, 0));
+//    rt::eventloop()->unsubscribe_finish(std::exchange(this->m_data->finish_id, 0));
 //}
 //
-//manapi::net::http::handler_template_t::handler_template_t() : handler_template_t(nullptr) {}
+//manapi::io::http::handler_template_t::handler_template_t() : handler_template_t(nullptr) {}
 //
-//manapi::net::http::handler_template_t::handler_template_t(const nullptr_t &n) {
+//manapi::io::http::handler_template_t::handler_template_t(const nullptr_t &n) {
 //    this->m_type = HANDLER_TEMPLATE_NONE_TYPE;
 //    this->m_data = nullptr;
 //}
 //
-//manapi::net::http::handler_template_t::handler_template_t(handler_template_t &&n) MANAPICORE_NOEXCEPT {
+//manapi::io::http::handler_template_t::handler_template_t(handler_template_t &&n) MANAPICORE_NOEXCEPT {
 //    this->m_type = n.m_type;
 //    this->m_data = n.m_data;
 //
@@ -658,7 +658,7 @@
 //    n.m_type = HANDLER_TEMPLATE_NONE_TYPE;
 //}
 //
-//manapi::net::http::handler_template_t & manapi::net::http::handler_template_t::operator=( handler_template_t &&n) MANAPICORE_NOEXCEPT {
+//manapi::io::http::handler_template_t & manapi::io::http::handler_template_t::operator=( handler_template_t &&n) MANAPICORE_NOEXCEPT {
 //    this->m_type = n.m_type;
 //    this->m_data = n.m_data;
 //
@@ -667,19 +667,19 @@
 //    return *this;
 //}
 //
-//manapi::net::http::handler_template_t::handler_template_t(http::async_handler_t cb) {
+//manapi::io::http::handler_template_t::handler_template_t(http::async_handler_t cb) {
 //    auto s = std::make_unique<async_handler_t>(std::move(cb));
 //    this->m_type = HANDLER_TEMPLATE_ASYNC_CB_TYPE;
 //    this->m_data = s.release();
 //}
 //
-//manapi::net::http::handler_template_t::handler_template_t(http::sync_handler_t cb) {
+//manapi::io::http::handler_template_t::handler_template_t(http::sync_handler_t cb) {
 //    auto s = std::make_unique<sync_handler_t>(std::move(cb));
 //    this->m_type = HANDLER_TEMPLATE_SYNC_CB_TYPE;
 //    this->m_data = s.release();
 //}
 //
-//manapi::net::http::handler_template_t::~handler_template_t() {
+//manapi::io::http::handler_template_t::~handler_template_t() {
 //    switch (this->m_type) {
 //        case HANDLER_TEMPLATE_NONE_TYPE: break;
 //        case HANDLER_TEMPLATE_SYNC_CB_TYPE:
@@ -693,47 +693,47 @@
 //    }
 //}
 //
-//bool manapi::net::http::handler_template_t::is_async_cb() const MANAPICORE_NOEXCEPT {
+//bool manapi::io::http::handler_template_t::is_async_cb() const MANAPICORE_NOEXCEPT {
 //    return this->m_type == HANDLER_TEMPLATE_ASYNC_CB_TYPE;
 //}
 //
-//bool manapi::net::http::handler_template_t::is_sync_cb() const MANAPICORE_NOEXCEPT {
+//bool manapi::io::http::handler_template_t::is_sync_cb() const MANAPICORE_NOEXCEPT {
 //    return this->m_type == HANDLER_TEMPLATE_SYNC_CB_TYPE;
 //}
 //
-//manapi::status_or<manapi::net::http::async_handler_t *> manapi::net::http::handler_template_t::async_cb() MANAPICORE_NOEXCEPT {
+//manapi::status_or<manapi::io::http::async_handler_t *> manapi::io::http::handler_template_t::async_cb() MANAPICORE_NOEXCEPT {
 //    if (this->m_type == HANDLER_TEMPLATE_ASYNC_CB_TYPE)
 //        return static_cast<async_handler_t *>(this->m_data);
 //    return status_not_found("async cb not found");
 //}
 //
-//manapi::status_or<manapi::net::http::sync_handler_t *> manapi::net::http::handler_template_t::sync_cb() MANAPICORE_NOEXCEPT {
+//manapi::status_or<manapi::io::http::sync_handler_t *> manapi::io::http::handler_template_t::sync_cb() MANAPICORE_NOEXCEPT {
 //    if (this->m_type == HANDLER_TEMPLATE_SYNC_CB_TYPE)
 //        return static_cast<sync_handler_t *>(this->m_data);
 //    return status_not_found("sync cb not found");
 //}
 //
-//manapi::net::http::handler_template_t::operator bool() const MANAPICORE_NOEXCEPT {
+//manapi::io::http::handler_template_t::operator bool() const MANAPICORE_NOEXCEPT {
 //    return this->m_type != HANDLER_TEMPLATE_NONE_TYPE && this->m_data;
 //}
 //
 //
-//void manapi::net::http::server::compressor (const std::string &name, compress_new_cb_t handler) {
+//void manapi::io::http::server::compressor (const std::string &name, compress_new_cb_t handler) {
 //    this->m_data->compressors->insert_or_assign(name, std::move(handler));
 //}
 //
-//bool manapi::net::http::server::contains_compressor (std::string_view name) const {
+//bool manapi::io::http::server::contains_compressor (std::string_view name) const {
 //    return this->m_data->compressors->find(name) != this->m_data->compressors->end();
 //}
 //
-//manapi::net::http::server::compress_new_cb_t  manapi::net::http::server::compressor(std::string_view name) {
+//manapi::io::http::server::compress_new_cb_t  manapi::io::http::server::compressor(std::string_view name) {
 //    auto it = this->m_data->compressors->find(name);
 //    if (it == this->m_data->compressors->end())
 //        return nullptr;
 //    return it->second;
 //}
 //
-//void manapi::net::http::server::transport_protocol_worker(std::string_view type, std::string_view name, implement_create_cb worker) {
+//void manapi::io::http::server::transport_protocol_worker(std::string_view type, std::string_view name, implement_create_cb worker) {
 //    auto it = this->m_data->transport_protocol_workers->find(type);
 //    if (it == this->m_data->transport_protocol_workers->end()) {
 //        it = this->m_data->transport_protocol_workers->insert({std::string {type}, {}}).first;
@@ -747,14 +747,14 @@
 //    }
 //}
 //
-//const std::unordered_map<std::string, manapi::net::http::server::implement_create_cb, manapi::text_hash, std::equal_to<>> &manapi::net::http::server::transport_protocol_worker( std::string_view type) {
+//const std::unordered_map<std::string, manapi::io::http::server::implement_create_cb, manapi::text_hash, std::equal_to<>> &manapi::io::http::server::transport_protocol_worker( std::string_view type) {
 //    auto it = this->m_data->transport_protocol_workers->find(type);
 //    if (it == this->m_data->transport_protocol_workers->end())
 //        throw std::runtime_error ("protocol:not found");
 //    return it->second;
 //}
 //
-//void manapi::net::http::server::http_protocol_worker(http::versions::http type, std::string_view name, implemenet_http_cb worker) {
+//void manapi::io::http::server::http_protocol_worker(http::versions::http type, std::string_view name, implemenet_http_cb worker) {
 //    auto &z = (*this->m_data->http_protocol_workers)[type];
 //    auto it = z.find(name);
 //    if (it == z.end()) {
@@ -765,16 +765,16 @@
 //    }
 //}
 //
-//const std::unordered_map<std::string, manapi::net::http::server::implemenet_http_cb, manapi::text_hash, std::equal_to<>> & manapi::net::http::server::http_protocol_worker(http::versions::http type) {
+//const std::unordered_map<std::string, manapi::io::http::server::implemenet_http_cb, manapi::text_hash, std::equal_to<>> & manapi::io::http::server::http_protocol_worker(http::versions::http type) {
 //    return (*this->m_data->http_protocol_workers)[type];
 //}
 //
-//std::string manapi::net::http::server::config_cache_dir() const {
+//std::string manapi::io::http::server::config_cache_dir() const {
 //    auto &data = this->m_data->sctx->storage();
 //    return data.data["cnf"]["cache_path"].as_string();
 //}
 //
-//manapi::future<manapi::status_or<std::string>> manapi::net::http::server::get_compressed_cache_file(std::string file, std::string algorithm, std::chrono::system_clock::time_point filetime) {
+//manapi::future<manapi::status_or<std::string>> manapi::io::http::server::get_compressed_cache_file(std::string file, std::string algorithm, std::chrono::system_clock::time_point filetime) {
 //
 //    auto &data = this->m_data->sctx->storage();
 //    std::lock_guard<std::mutex> lk (data.mx);
@@ -812,7 +812,7 @@
 //
 //}
 //
-//manapi::future<manapi::status> manapi::net::http::server::set_compressed_cache_file(std::string file, std::string compressed, std::string algorithm, std::chrono::system_clock::time_point filetime) {
+//manapi::future<manapi::status> manapi::io::http::server::set_compressed_cache_file(std::string file, std::string compressed, std::string algorithm, std::chrono::system_clock::time_point filetime) {
 //    auto &data = this->m_data->sctx->storage();
 //    std::lock_guard<std::mutex> lk (data.mx);
 //
@@ -854,14 +854,14 @@
 //    }
 //
 //    if (!path2del.empty()) {
-//        manapi::async::run<manapi::ev::status>(manapi::fs::unlink(std::move(path2del),
+//        manapi::rt::run<manapi::ev::status>(manapi::io::fs::unlink(std::move(path2del),
 //                        manapi::ctokens::timeout(5000)));
 //    }
 //
 //    co_return manapi::status_ok();
 //}
 //
-//manapi::status manapi::net::http::server::lock_cache_file(std::string&& file, std::string &&algorithm) {
+//manapi::status manapi::io::http::server::lock_cache_file(std::string&& file, std::string &&algorithm) {
 //    std::lock_guard<std::mutex> lk (::manapi__locked_cache_mx);
 //
 //    auto res = ::manapi__locked_cache.insert(std::make_pair(std::move(file), std::move(algorithm))).second;
@@ -871,14 +871,14 @@
 //}
 //
 //
-//void manapi::net::http::server::unlock_cache_file(std::string_view file, std::string_view algorithm) MANAPICORE_NOEXCEPT {
+//void manapi::io::http::server::unlock_cache_file(std::string_view file, std::string_view algorithm) MANAPICORE_NOEXCEPT {
 //    std::lock_guard<std::mutex> lk (::manapi__locked_cache_mx);
 //    auto it = ::manapi__locked_cache.find(std::make_pair (file, algorithm));
 //    if (it != ::manapi__locked_cache.end())
 //        ::manapi__locked_cache.erase(it);
 //}
 //
-//std::unique_ptr<manapi::net::http::http_handler_page> manapi::net::http::server::handler(http::request_data_t *request_data) const {
+//std::unique_ptr<manapi::io::http::http_handler_page> manapi::io::http::server::handler(http::request_data_t *request_data) const {
 //    auto handler_page = std::make_unique<http_handler_page>();
 //
 //    handler_page->error.reserve(4);
@@ -1021,7 +1021,7 @@
 //}
 //
 //
-//manapi::status_or<manapi::net::http::http_uri_part *> manapi::net::http::server::handler(std::string method, std::string uri, handler_template_t handler, manapi::json params) MANAPICORE_NOEXCEPT {
+//manapi::status_or<manapi::io::http::http_uri_part *> manapi::io::http::server::handler(std::string method, std::string uri, handler_template_t handler, manapi::json params) MANAPICORE_NOEXCEPT {
 //    manapi::status status;
 //    try {
 //        size_t type = URI_PAGE_DEFAULT;
@@ -1133,7 +1133,7 @@
 //    return std::move(status);
 //}
 //
-//manapi::status_or<manapi::net::http::http_uri_part *> manapi::net::http::server::handler(std::string method, std::string uri, std::string folder, handler_template_t handler) MANAPICORE_NOEXCEPT {
+//manapi::status_or<manapi::io::http::http_uri_part *> manapi::io::http::server::handler(std::string method, std::string uri, std::string folder, handler_template_t handler) MANAPICORE_NOEXCEPT {
 //    manapi::status status;
 //    try {
 //        size_t type = URI_PAGE_DEFAULT;
@@ -1148,7 +1148,7 @@
 //
 //
 //                manapi::reference<http_static_handler_function> func_static_hdl (new http_static_handler_function {});
-//                func_static_hdl->folder = manapi::fs::path::serialize(folder);
+//                func_static_hdl->folder = manapi::io::fs::path::serialize(folder);
 //                auto res = cur->statics->insert({std::move(method), std::move(func_static_hdl)});
 //
 //                if (res.second) {
@@ -1185,10 +1185,10 @@
 //    return std::move(status);
 //}
 //
-//manapi::future<manapi::status> manapi::net::http::server::stop() {
-//    using promise = manapi::async::promise_sync<void>;
+//manapi::future<manapi::status> manapi::io::http::server::stop() {
+//    using promise = manapi::rt::promise_sync<void>;
 //    co_await promise ( [this] (promise::resolve_t resolve) -> void {
-//        manapi::stoken token ([resolve = std::move(resolve)] ()
+//        manapi::stop_token token ([resolve = std::move(resolve)] ()
 //                                      -> void { resolve (); });
 //        this->send_stop( token );
 //    } );

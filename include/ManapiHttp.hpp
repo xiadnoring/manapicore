@@ -14,10 +14,10 @@
 //#include "./http/ManapiHttpResponse.hpp"
 //#include "./http/ManapiHttpRequest.hpp"
 //
-//namespace manapi::net::http {
-//    typedef std::move_only_function <future<>(manapi::net::http::request &req, manapi::net::http::response &res)> async_handler_t;
+//namespace manapi::io::http {
+//    typedef std::move_only_function <future<>(manapi::io::http::request &req, manapi::io::http::response &res)> async_handler_t;
 //
-//    typedef std::move_only_function <void (manapi::net::http::request &req, manapi::net::http::uresponse res)> sync_handler_t;
+//    typedef std::move_only_function <void (manapi::io::http::request &req, manapi::io::http::uresponse res)> sync_handler_t;
 //
 //    struct http_handler_function;
 //
@@ -69,15 +69,15 @@
 //    class server : public net::worker::base_http, public std::enable_shared_from_this<server> {
 //        /**
 //         * initialize the server with the server ctx
-//         * @param sctx the HTTP server context
+//         * @param sctx the HTTP server runtime
 //         */
 //        server(std::shared_ptr<server_ctx> sctx);
 //    public:
 //        struct data_t;
 //
-//        using resp = manapi::net::http::response &;
-//        using req = manapi::net::http::request &;
-//        using uresp = manapi::net::http::uresponse;
+//        using resp = manapi::io::http::response &;
+//        using req = manapi::io::http::request &;
+//        using uresp = manapi::io::http::uresponse;
 //
 //        // Compress init callback
 //        typedef std::function<std::unique_ptr<manapi::compress::compress_base>()> compress_new_cb_t;
@@ -90,7 +90,7 @@
 //
 //        /**
 //         * initialize the server with the server ctx
-//         * @param sctx the HTTP server context
+//         * @param sctx the HTTP server runtime
 //         */
 //        static manapi::status_or<std::shared_ptr<server>> create (std::shared_ptr<server_ctx> sctx) MANAPICORE_NOEXCEPT;
 //
@@ -274,7 +274,7 @@
 //        /**
 //         * Stops the server
 //         */
-//        void send_stop (manapi::stoken token) override;
+//        void send_stop (manapi::stop_token token) override;
 //
 //        /**
 //         * Calls server config setup with provided path to Json file

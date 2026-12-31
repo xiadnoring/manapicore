@@ -1,7 +1,7 @@
 #include "std/ManapiEasyCancelToken.hpp"
 
-manapi::ctoken manapi::ctokens::timeout(size_t milliseconds) {
-    manapi::ctoken token;
+manapi::cancel_token manapi::ctokens::timeout(size_t milliseconds) {
+    manapi::cancel_token token;
     token.timeout(milliseconds);
     return std::move(token);
 }

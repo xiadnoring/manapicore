@@ -15,26 +15,26 @@
 //
 //static void free_response_data (uint8_t m_type, void *m_data) MANAPICORE_NOEXCEPT {
 //    switch (m_type) {
-//        case manapi::net::http::internal::RESPONSE_FORMDATA:
-//            delete static_cast<manapi::net::formdata_send *> (m_data);
+//        case manapi::io::http::internal::RESPONSE_FORMDATA:
+//            delete static_cast<manapi::io::formdata_send *> (m_data);
 //        break;
-//        case manapi::net::http::internal::RESPONSE_SYNC_CALLBACK:
-//            delete static_cast<manapi::net::http::response::resp_callback_sync *> (m_data);
+//        case manapi::io::http::internal::RESPONSE_SYNC_CALLBACK:
+//            delete static_cast<manapi::io::http::response::resp_callback_sync *> (m_data);
 //        break;
-//        case manapi::net::http::internal::RESPONSE_ASYNC_CALLBACK:
-//            delete static_cast<manapi::net::http::response::resp_callback_async *> (m_data);
+//        case manapi::io::http::internal::RESPONSE_ASYNC_CALLBACK:
+//            delete static_cast<manapi::io::http::response::resp_callback_async *> (m_data);
 //        break;
-//        case manapi::net::http::internal::RESPONSE_STREAM:
-//            delete static_cast<manapi::net::http::response::resp_stream *> (m_data);
+//        case manapi::io::http::internal::RESPONSE_STREAM:
+//            delete static_cast<manapi::io::http::response::resp_stream *> (m_data);
 //        break;
-//        case manapi::net::http::internal::RESPONSE_SLICE:
+//        case manapi::io::http::internal::RESPONSE_SLICE:
 //            delete static_cast<manapi::slice *> (m_data);
 //        break;
-//        case manapi::net::http::internal::RESPONSE_FILE:
-//            delete static_cast<manapi::net::http::internal::file_fd_t *> (m_data);
+//        case manapi::io::http::internal::RESPONSE_FILE:
+//            delete static_cast<manapi::io::http::internal::file_fd_t *> (m_data);
 //            break;
-//        case manapi::net::http::internal::RESPONSE_PROXY:
-//        case manapi::net::http::internal::RESPONSE_TEXT:
+//        case manapi::io::http::internal::RESPONSE_PROXY:
+//        case manapi::io::http::internal::RESPONSE_TEXT:
 //            delete static_cast<std::string *> (m_data);
 //        break;
 //        default:
@@ -42,7 +42,7 @@
 //    }
 //}
 //
-//void manapi::net::http::custom_data_deleter_t::operator()(custom_data_t *n) {
+//void manapi::io::http::custom_data_deleter_t::operator()(custom_data_t *n) {
 //    try {
 //        if (n && n->clean)
 //            n->clean(n->src);
@@ -54,7 +54,7 @@
 //    }
 //}
 //
-//manapi::net::http::response::response(internal::handle_data_t *cdata, uint16_t status, std::unique_ptr<http::request> req):
+//manapi::io::http::response::response(internal::handle_data_t *cdata, uint16_t status, std::unique_ptr<http::request> req):
 //    m_req(std::move(req)), m_status_code(status) {
 //    this->m_cdata = cdata;
 //    this->m_type = internal::RESPONSE_NO_DATA;
@@ -66,14 +66,14 @@
 //    this->detect_ranges ();
 //}
 //
-//manapi::net::http::response::~response() {
+//manapi::io::http::response::~response() {
 //    ::free_response_data (this->m_type, this->m_data);
 //
 //    delete this->m_cdata;
 //}
 //
 //
-//manapi::status manapi::net::http::response::header(const std::string &key, std::string value) MANAPICORE_NOEXCEPT {
+//manapi::status manapi::io::http::response::header(const std::string &key, std::string value) MANAPICORE_NOEXCEPT {
 //    try {
 //        this->m_headers.insert_or_assign(key, std::move(value));
 //        return status_ok();
@@ -83,13 +83,13 @@
 //    }
 //}
 //
-//void manapi::net::http::response::remove_header(std::string_view key) MANAPICORE_NOEXCEPT {
+//void manapi::io::http::response::remove_header(std::string_view key) MANAPICORE_NOEXCEPT {
 //    auto const it = this->m_headers.find(key);
 //    if (it != this->m_headers.end())
 //        this->m_headers.erase(it);
 //}
 //
-//bool manapi::net::http::response::contains_header(std::string_view key) const MANAPICORE_NOEXCEPT {
+//bool manapi::io::http::response::contains_header(std::string_view key) const MANAPICORE_NOEXCEPT {
 //    return this->m_headers.find(key) != this->m_headers.end();
 //}
 //
@@ -98,7 +98,7 @@
 // * @param key the key of the header
 // * @return the pointer to the string | nullptr
 // */
-//manapi::status_or<std::string_view> manapi::net::http::response::header(std::string_view key) MANAPICORE_NOEXCEPT {
+//manapi::status_or<std::string_view> manapi::io::http::response::header(std::string_view key) MANAPICORE_NOEXCEPT {
 //    auto it = this->m_headers.find(key);
 //    if (it == this->m_headers.end())
 //        return status_not_found("headers:Not found");
@@ -106,7 +106,7 @@
 //    return std::string_view{it->second};
 //}
 //
-//manapi::status manapi::net::http::response::text(std::string plain_text) MANAPICORE_NOEXCEPT {
+//manapi::status manapi::io::http::response::text(std::string plain_text) MANAPICORE_NOEXCEPT {
 //    try {
 //        auto storage = std::make_unique<std::string>(std::move(plain_text));
 //        ::free_response_data(this->m_type, this->m_data);
@@ -119,7 +119,7 @@
 //    }
 //}
 //
-//manapi::status manapi::net::http::response::json(manapi::json data, size_t spaces) MANAPICORE_NOEXCEPT {
+//manapi::status manapi::io::http::response::json(manapi::json data, size_t spaces) MANAPICORE_NOEXCEPT {
 //    try {
 //        auto res = this->header(std::string{H_CONTENT_TYPE}, std::string{manapi::mime::types.APPLICATION_JSON});
 //        if (!res)
@@ -137,7 +137,7 @@
 //    }
 //}
 //
-//manapi::status manapi::net::http::response::form(formdata_send formdata) MANAPICORE_NOEXCEPT {
+//manapi::status manapi::io::http::response::form(formdata_send formdata) MANAPICORE_NOEXCEPT {
 //    try {
 //        auto storage = std::make_unique<formdata_send>(std::move(formdata));
 //        ::free_response_data(this->m_type, this->m_data);
@@ -151,15 +151,15 @@
 //    }
 //}
 //
-//void manapi::net::http::response::status_code(uint16_t status_code) MANAPICORE_NOEXCEPT {
+//void manapi::io::http::response::status_code(uint16_t status_code) MANAPICORE_NOEXCEPT {
 //    this->m_status_code = status_code;
 //}
 //
-//void manapi::net::http::response::status(uint16_t _status_code) MANAPICORE_NOEXCEPT {
+//void manapi::io::http::response::status(uint16_t _status_code) MANAPICORE_NOEXCEPT {
 //    this->m_status_code = _status_code;
 //}
 //
-//manapi::status manapi::net::http::response::file(std::string path) MANAPICORE_NOEXCEPT {
+//manapi::status manapi::io::http::response::file(std::string path) MANAPICORE_NOEXCEPT {
 //    try {
 //        auto storage = std::make_unique<internal::file_fd_t>();
 //        storage->fpath = std::move(path);
@@ -174,7 +174,7 @@
 //    }
 //}
 //
-//manapi::status manapi::net::http::response::slice(manapi::slice sv) MANAPICORE_NOEXCEPT {
+//manapi::status manapi::io::http::response::slice(manapi::slice sv) MANAPICORE_NOEXCEPT {
 //    try {
 //        auto storage = std::make_unique<manapi::slice>(std::move(sv));
 //        ::free_response_data(this->m_type, this->m_data);
@@ -188,65 +188,65 @@
 //    }
 //}
 //
-//bool manapi::net::http::response::is_file() const MANAPICORE_NOEXCEPT {
+//bool manapi::io::http::response::is_file() const MANAPICORE_NOEXCEPT {
 //    return this->m_type == internal::RESPONSE_FILE;
 //}
 //
-//bool manapi::net::http::response::is_text() const MANAPICORE_NOEXCEPT {
+//bool manapi::io::http::response::is_text() const MANAPICORE_NOEXCEPT {
 //    return this->m_type == internal::RESPONSE_TEXT;
 //}
 //
-//bool manapi::net::http::response::is_proxy() const MANAPICORE_NOEXCEPT {
+//bool manapi::io::http::response::is_proxy() const MANAPICORE_NOEXCEPT {
 //    return this->m_type == internal::RESPONSE_PROXY;
 //}
 //
-//bool manapi::net::http::response::is_no_data() const MANAPICORE_NOEXCEPT {
+//bool manapi::io::http::response::is_no_data() const MANAPICORE_NOEXCEPT {
 //    return this->m_type == internal::RESPONSE_NO_DATA;
 //}
 //
-//bool manapi::net::http::response::is_formdata() const MANAPICORE_NOEXCEPT {
+//bool manapi::io::http::response::is_formdata() const MANAPICORE_NOEXCEPT {
 //    return this->m_type == internal::RESPONSE_FORMDATA;
 //}
 //
-//bool manapi::net::http::response::is_async_cb() const MANAPICORE_NOEXCEPT {
+//bool manapi::io::http::response::is_async_cb() const MANAPICORE_NOEXCEPT {
 //    return this->m_type == internal::RESPONSE_ASYNC_CALLBACK;
 //}
 //
-//bool manapi::net::http::response::is_sync_cb() const  MANAPICORE_NOEXCEPT{
+//bool manapi::io::http::response::is_sync_cb() const  MANAPICORE_NOEXCEPT{
 //    return this->m_type == internal::RESPONSE_SYNC_CALLBACK;
 //}
 //
-//bool manapi::net::http::response::is_slice() const MANAPICORE_NOEXCEPT {
+//bool manapi::io::http::response::is_slice() const MANAPICORE_NOEXCEPT {
 //    return this->m_type == internal::RESPONSE_SLICE;
 //}
 //
-//manapi::status_or<manapi::net::http::internal::file_fd_t *> manapi::net::http::response::file() MANAPICORE_NOEXCEPT {
+//manapi::status_or<manapi::io::http::internal::file_fd_t *> manapi::io::http::response::file() MANAPICORE_NOEXCEPT {
 //    auto err = this->check_type_(internal::RESPONSE_FILE);
 //    if (!err.ok())
 //        return std::move(err);
 //    return static_cast<internal::file_fd_t *> (this->m_data);
 //}
 //
-//uint16_t manapi::net::http::response::status_code() const MANAPICORE_NOEXCEPT {
+//uint16_t manapi::io::http::response::status_code() const MANAPICORE_NOEXCEPT {
 //    return this->m_status_code;
 //}
 //
-//std::string_view manapi::net::http::response::status_message() MANAPICORE_NOEXCEPT {
+//std::string_view manapi::io::http::response::status_message() MANAPICORE_NOEXCEPT {
 //    auto res = status_to_string(this->m_status_code);
 //    if (res)
 //        return res.unwrap();
 //    return {};
 //}
 //
-//std::map<std::string, std::string, std::less<>> &manapi::net::http::response::headers() MANAPICORE_NOEXCEPT {
+//std::map<std::string, std::string, std::less<>> &manapi::io::http::response::headers() MANAPICORE_NOEXCEPT {
 //    return this->m_headers;
 //}
 //
-//std::string &manapi::net::http::response::body() MANAPICORE_NOEXCEPT {
+//std::string &manapi::io::http::response::body() MANAPICORE_NOEXCEPT {
 //    return *static_cast<std::string *> (this->m_data);
 //}
 //
-//manapi::status manapi::net::http::response::compress(std::string name) MANAPICORE_NOEXCEPT {
+//manapi::status manapi::io::http::response::compress(std::string name) MANAPICORE_NOEXCEPT {
 //    try {
 //        this->m_compress = std::make_unique<std::string>(std::move(name));
 //        return status_ok();
@@ -256,17 +256,17 @@
 //    }
 //}
 //
-//void manapi::net::http::response::compress_enabled (bool state) MANAPICORE_NOEXCEPT {
+//void manapi::io::http::response::compress_enabled (bool state) MANAPICORE_NOEXCEPT {
 //    if (state)
 //        this->m_flags |= internal::RESPONSE_FLAG_COMPRESS_ENABLED;
 //    else if (this->m_flags & internal::RESPONSE_FLAG_COMPRESS_ENABLED)
 //        this->m_flags ^= internal::RESPONSE_FLAG_COMPRESS_ENABLED;
 //}
 //
-//std::string manapi::net::http::response::compress() MANAPICORE_NOEXCEPT {
+//std::string manapi::io::http::response::compress() MANAPICORE_NOEXCEPT {
 //    std::string compress;
 //    auto config = this->m_cdata->worker->m_config;
-//    auto server = dynamic_cast<manapi::net::http::server*> (this->m_cdata->worker->m_site.get());
+//    auto server = dynamic_cast<manapi::io::http::server*> (this->m_cdata->worker->m_site.get());
 //
 //    if ((this->m_flags & internal::RESPONSE_FLAG_COMPRESS_ENABLED)) {
 //        auto it = this->m_cdata->req_data->headers.find(H_ACCEPT_ENCODING);
@@ -320,7 +320,7 @@
 //    return std::move(compress);
 //}
 //
-//void manapi::net::http::response::detect_ranges () MANAPICORE_NOEXCEPT {
+//void manapi::io::http::response::detect_ranges () MANAPICORE_NOEXCEPT {
 //    if (this->m_ranges) {
 //        return;
 //    }
@@ -363,66 +363,66 @@
 //    }
 //}
 //
-//manapi::net::http::uresponse::uresponse(response *resp, std::unique_ptr<std::move_only_function<void(std::exception_ptr)>> cb) {
+//manapi::io::http::uresponse::uresponse(response *resp, std::unique_ptr<std::move_only_function<void(std::exception_ptr)>> cb) {
 //    assert (resp);
 //    resp->finish(std::move(cb));
 //
 //    this->m_resp = resp;
 //}
 //
-//manapi::net::http::uresponse::~uresponse() {
+//manapi::io::http::uresponse::~uresponse() {
 //    if (this->m_resp) {
 //        this->m_resp->finish();
 //    }
 //}
 //
-//manapi::net::http::uresponse::uresponse(uresponse &&n) MANAPICORE_NOEXCEPT {
+//manapi::io::http::uresponse::uresponse(uresponse &&n) MANAPICORE_NOEXCEPT {
 //    this->m_resp = n.m_resp;
 //    n.m_resp = nullptr;
 //}
 //
-//manapi::net::http::uresponse & manapi::net::http::uresponse::operator=(uresponse &&n) MANAPICORE_NOEXCEPT {
+//manapi::io::http::uresponse & manapi::io::http::uresponse::operator=(uresponse &&n) MANAPICORE_NOEXCEPT {
 //    this->m_resp = n.m_resp;
 //    n.m_resp = nullptr;
 //    return *this;
 //}
 //
-//manapi::net::http::response * manapi::net::http::uresponse::operator->() MANAPICORE_NOEXCEPT {
+//manapi::io::http::response * manapi::io::http::uresponse::operator->() MANAPICORE_NOEXCEPT {
 //    return this->m_resp;
 //}
 //
-//const manapi::net::http::response * manapi::net::http::uresponse::operator->() const MANAPICORE_NOEXCEPT {
+//const manapi::io::http::response * manapi::io::http::uresponse::operator->() const MANAPICORE_NOEXCEPT {
 //    return this->m_resp;
 //}
 //
-//manapi::net::http::response & manapi::net::http::uresponse::operator*() MANAPICORE_NOEXCEPT {
+//manapi::io::http::response & manapi::io::http::uresponse::operator*() MANAPICORE_NOEXCEPT {
 //    return *this->m_resp;
 //}
 //
-//const manapi::net::http::response & manapi::net::http::uresponse::operator*() const MANAPICORE_NOEXCEPT {
+//const manapi::io::http::response & manapi::io::http::uresponse::operator*() const MANAPICORE_NOEXCEPT {
 //    return *this->m_resp;
 //}
 //
-//void manapi::net::http::uresponse::finish() MANAPICORE_NOEXCEPT {
+//void manapi::io::http::uresponse::finish() MANAPICORE_NOEXCEPT {
 //    if (this->m_resp) {
 //        this->m_resp->finish();
 //        this->m_resp = nullptr;
 //    }
 //}
 //
-//bool manapi::net::http::response::partial_enabled() const MANAPICORE_NOEXCEPT {
+//bool manapi::io::http::response::partial_enabled() const MANAPICORE_NOEXCEPT {
 //    return (this->m_flags & internal::RESPONSE_FLAG_PARTITIAL_ENABLED);
 //}
 //
-//int manapi::net::http::response::data_type() const MANAPICORE_NOEXCEPT {
+//int manapi::io::http::response::data_type() const MANAPICORE_NOEXCEPT {
 //    return this->m_type;
 //}
 //
-//std::unique_ptr<std::vector<std::pair<std::string, std::string>>> &manapi::net::http::response::replacers() MANAPICORE_NOEXCEPT {
+//std::unique_ptr<std::vector<std::pair<std::string, std::string>>> &manapi::io::http::response::replacers() MANAPICORE_NOEXCEPT {
 //    return this->m_replacers;
 //}
 //
-//manapi::status manapi::net::http::response::custom_data(custom_data_t data) MANAPICORE_NOEXCEPT {
+//manapi::status manapi::io::http::response::custom_data(custom_data_t data) MANAPICORE_NOEXCEPT {
 //    try {
 //        if (this->m_custom_data) {
 //            custom_data_deleter_t b;
@@ -439,60 +439,60 @@
 //    }
 //}
 //
-//const std::shared_ptr<manapi::net::http::config> &manapi::net::http::response::config() MANAPICORE_NOEXCEPT {
+//const std::shared_ptr<manapi::io::http::config> &manapi::io::http::response::config() MANAPICORE_NOEXCEPT {
 //    return this->m_cdata->worker->m_config;
 //}
 //
-//manapi::net::http::custom_data_t *manapi::net::http::response::custom_data() MANAPICORE_NOEXCEPT {
+//manapi::io::http::custom_data_t *manapi::io::http::response::custom_data() MANAPICORE_NOEXCEPT {
 //    return this->m_custom_data.get();
 //}
 //
-//manapi::status_or<manapi::net::http::response::resp_callback_async*> manapi::net::http::response::callback_async() MANAPICORE_NOEXCEPT {
+//manapi::status_or<manapi::io::http::response::resp_callback_async*> manapi::io::http::response::callback_async() MANAPICORE_NOEXCEPT {
 //    auto res = this->check_type_(internal::RESPONSE_ASYNC_CALLBACK);
 //    if (!res)
 //        return std::move(res);
 //    return static_cast<resp_callback_async *> (this->m_data);
 //}
 //
-//manapi::status_or<manapi::net::http::response::resp_callback_sync *> manapi::net::http::response::callback_sync() MANAPICORE_NOEXCEPT {
+//manapi::status_or<manapi::io::http::response::resp_callback_sync *> manapi::io::http::response::callback_sync() MANAPICORE_NOEXCEPT {
 //    auto res = this->check_type_(internal::RESPONSE_SYNC_CALLBACK);
 //    if (!res)
 //        return std::move(res);
 //    return static_cast<resp_callback_sync *> (this->m_data);
 //}
 //
-//manapi::status_or<manapi::net::http::response::resp_stream *> manapi::net::http::response::callback_stream() MANAPICORE_NOEXCEPT {
+//manapi::status_or<manapi::io::http::response::resp_stream *> manapi::io::http::response::callback_stream() MANAPICORE_NOEXCEPT {
 //    auto res = this->check_type_(internal::RESPONSE_STREAM);
 //    if (!res)
 //        return std::move(res);
 //    return static_cast<resp_stream *> (this->m_data);
 //}
 //
-//manapi::net::http::request_data_t * manapi::net::http::response::request_data() MANAPICORE_NOEXCEPT {
+//manapi::io::http::request_data_t * manapi::io::http::response::request_data() MANAPICORE_NOEXCEPT {
 //    return this->m_cdata->req_data;
 //}
 //
-//manapi::net::http::request * manapi::net::http::response::req() MANAPICORE_NOEXCEPT {
+//manapi::io::http::request * manapi::io::http::response::req() MANAPICORE_NOEXCEPT {
 //    assert(this->m_req.get());
 //    return this->m_req.get();
 //}
 //
-//manapi::net::http::internal::handle_data_t * manapi::net::http::response::connection_data() MANAPICORE_NOEXCEPT {
+//manapi::io::http::internal::handle_data_t * manapi::io::http::response::connection_data() MANAPICORE_NOEXCEPT {
 //    return this->m_cdata;
 //}
 //
-//manapi::net::http::internal::handle_data_t * manapi::net::http::response::connection_data_release() MANAPICORE_NOEXCEPT {
+//manapi::io::http::internal::handle_data_t * manapi::io::http::response::connection_data_release() MANAPICORE_NOEXCEPT {
 //    return std::exchange(this->m_cdata, nullptr);
 //}
 //
-//manapi::status manapi::net::http::response::finish(std::unique_ptr<std::move_only_function<void(std::exception_ptr)>> cb) MANAPICORE_NOEXCEPT {
+//manapi::status manapi::io::http::response::finish(std::unique_ptr<std::move_only_function<void(std::exception_ptr)>> cb) MANAPICORE_NOEXCEPT {
 //    if (this->m_finish_cb)
 //        return status_already_exists("finish callback already exists");
 //    this->m_finish_cb = std::move(cb);
 //    return status_ok();
 //}
 //
-//void manapi::net::http::response::finish() MANAPICORE_NOEXCEPT {
+//void manapi::io::http::response::finish() MANAPICORE_NOEXCEPT {
 //    if (!this->m_finish_cb)
 //        return;
 //
@@ -507,13 +507,13 @@
 //    }
 //}
 //
-//manapi::status manapi::net::http::response::check_type_(int type) MANAPICORE_NOEXCEPT {
+//manapi::status manapi::io::http::response::check_type_(int type) MANAPICORE_NOEXCEPT {
 //    if (this->m_type != type || !this->m_data)
 //        return status_invalid_argument("data is missing in response");
 //    return status_ok();
 //}
 //
-//manapi::status manapi::net::http::response::replacers(std::vector<std::pair<std::string, std::string>> replacers) MANAPICORE_NOEXCEPT {
+//manapi::status manapi::io::http::response::replacers(std::vector<std::pair<std::string, std::string>> replacers) MANAPICORE_NOEXCEPT {
 //    try {
 //        this->m_replacers = std::make_unique<decltype(replacers)>(std::move(replacers));
 //        this->compress_enabled (false);
@@ -525,14 +525,14 @@
 //    }
 //}
 //
-//void manapi::net::http::response::partial_enabled(bool state) MANAPICORE_NOEXCEPT {
+//void manapi::io::http::response::partial_enabled(bool state) MANAPICORE_NOEXCEPT {
 //    if (state)
 //        this->m_flags |= internal::RESPONSE_FLAG_PARTITIAL_ENABLED;
 //    else if ((this->m_flags & internal::RESPONSE_FLAG_PARTITIAL_ENABLED))
 //        this->m_flags ^= internal::RESPONSE_FLAG_PARTITIAL_ENABLED;
 //}
 //#ifdef MANAPICORE_FETCH_SUPPORT
-//manapi::status manapi::net::http::response::proxy(std::string url) MANAPICORE_NOEXCEPT {
+//manapi::status manapi::io::http::response::proxy(std::string url) MANAPICORE_NOEXCEPT {
 //    try {
 //        auto storage = std::make_unique<std::string>(std::move(url));
 //        this->m_type = internal::RESPONSE_PROXY;
@@ -547,7 +547,7 @@
 //    }
 //}
 //
-//manapi::status manapi::net::http::response::proxy(std::string url, resp_proxy_setup_cb cb) MANAPICORE_NOEXCEPT {
+//manapi::status manapi::io::http::response::proxy(std::string url, resp_proxy_setup_cb cb) MANAPICORE_NOEXCEPT {
 //    try {
 //        this->proxy(std::move(url));
 //        this->m_proxy_setup = std::make_unique<decltype(this->m_proxy_setup)::element_type>(std::move(cb));
@@ -559,7 +559,7 @@
 //}
 //#endif
 //
-//manapi::status manapi::net::http::response::callback_sync(resp_callback_sync cb) MANAPICORE_NOEXCEPT {
+//manapi::status manapi::io::http::response::callback_sync(resp_callback_sync cb) MANAPICORE_NOEXCEPT {
 //    try {
 //        auto storage = std::make_unique<resp_callback_sync>(std::move(cb));
 //        this->m_type = internal::RESPONSE_SYNC_CALLBACK;
@@ -571,7 +571,7 @@
 //    }
 //}
 //
-//manapi::status manapi::net::http::response::callback_async(resp_callback_async cb) MANAPICORE_NOEXCEPT {
+//manapi::status manapi::io::http::response::callback_async(resp_callback_async cb) MANAPICORE_NOEXCEPT {
 //    try {
 //        auto storage = std::make_unique<resp_callback_async>(std::move(cb));
 //        this->m_type = internal::RESPONSE_ASYNC_CALLBACK;
@@ -583,7 +583,7 @@
 //    }
 //}
 //
-//manapi::status manapi::net::http::response::callback_stream(resp_stream cb) MANAPICORE_NOEXCEPT {
+//manapi::status manapi::io::http::response::callback_stream(resp_stream cb) MANAPICORE_NOEXCEPT {
 //    try {
 //        auto storage = std::make_unique<resp_stream>(std::move(cb));
 //        this->m_type = internal::RESPONSE_STREAM;
@@ -595,38 +595,38 @@
 //    }
 //}
 //
-//manapi::status_or<std::string *> manapi::net::http::response::text() MANAPICORE_NOEXCEPT {
+//manapi::status_or<std::string *> manapi::io::http::response::text() MANAPICORE_NOEXCEPT {
 //    auto err = this->check_type_(internal::RESPONSE_TEXT);
 //    if (!err)
 //        return std::move(err);
 //    return &this->body();
 //}
 //
-//manapi::status_or<std::string *> manapi::net::http::response::url() MANAPICORE_NOEXCEPT {
+//manapi::status_or<std::string *> manapi::io::http::response::url() MANAPICORE_NOEXCEPT {
 //    auto err = this->check_type_(internal::RESPONSE_PROXY);
 //    if (!err)
 //        return std::move(err);
 //    return &this->body();
 //}
 //
-//manapi::status_or<manapi::slice *> manapi::net::http::response::slice() MANAPICORE_NOEXCEPT {
+//manapi::status_or<manapi::slice *> manapi::io::http::response::slice() MANAPICORE_NOEXCEPT {
 //    auto err = this->check_type_(internal::RESPONSE_SLICE);
 //    if (!err)
 //        return std::move(err);
 //    return static_cast<manapi::slice *> (this->m_data);
 //}
 //
-//bool manapi::net::http::response::contains_ranges() MANAPICORE_NOEXCEPT {
+//bool manapi::io::http::response::contains_ranges() MANAPICORE_NOEXCEPT {
 //    this->detect_ranges();
 //    return !!this->m_ranges && !this->m_ranges->empty();
 //}
 //
-//std::unique_ptr<std::vector<std::pair<std::size_t, std::size_t>>> manapi::net::http::response::ranges() MANAPICORE_NOEXCEPT {
+//std::unique_ptr<std::vector<std::pair<std::size_t, std::size_t>>> manapi::io::http::response::ranges() MANAPICORE_NOEXCEPT {
 //    this->detect_ranges();
 //    return std::move(this->m_ranges);
 //}
 //
-//manapi::status_or<manapi::net::formdata_send *> manapi::net::http::response::formdata() MANAPICORE_NOEXCEPT {
+//manapi::status_or<manapi::io::formdata_send *> manapi::io::http::response::formdata() MANAPICORE_NOEXCEPT {
 //    auto err = this->check_type_(internal::RESPONSE_FORMDATA);
 //    if (!err)
 //        return std::move(err);
@@ -634,13 +634,13 @@
 //}
 //
 //#ifdef MANAPICORE_FETCH_SUPPORT
-//std::unique_ptr<manapi::net::http::response::resp_proxy_setup_cb> &manapi::net::http::response::proxy_setup_cb() MANAPICORE_NOEXCEPT {
+//std::unique_ptr<manapi::io::http::response::resp_proxy_setup_cb> &manapi::io::http::response::proxy_setup_cb() MANAPICORE_NOEXCEPT {
 //    return this->m_proxy_setup;
 //}
 //
 //#endif
 //
-//manapi::status manapi::net::http::response::fd(manapi::ev::unique_file fd, std::string path) MANAPICORE_NOEXCEPT {
+//manapi::status manapi::io::http::response::fd(manapi::ev::unique_file fd, std::string path) MANAPICORE_NOEXCEPT {
 //    try {
 //        auto storage = std::make_unique<internal::file_fd_t>();
 //        storage->fd = std::move(fd);
@@ -658,16 +658,16 @@
 //    }
 //}
 //
-//manapi::net::http::response_stream::response_stream(manapi::future<ssize_t> (*cb)(manapi::net::http::response *, manapi::slice_view, bool),
-//                                                    manapi::net::http::response *resp) {
+//manapi::io::http::response_stream::response_stream(manapi::future<ssize_t> (*cb)(manapi::io::http::response *, manapi::slice_view, bool),
+//                                                    manapi::io::http::response *resp) {
 //    this->m_cb = cb;
 //    this->m_resp = resp;
 //}
 //
-//manapi::future<ssize_t> manapi::net::http::response_stream::fwrite ( manapi::slice_view buffs, bool fin) {
+//manapi::future<ssize_t> manapi::io::http::response_stream::fwrite ( manapi::slice_view buffs, bool fin) {
 //    return this->m_cb ( this->m_resp, (buffs), fin );
 //}
 //
-//manapi::net::http::request &manapi::net::http::response_stream::req () {
+//manapi::io::http::request &manapi::io::http::response_stream::req () {
 //    return *this->m_resp->req();
 //}

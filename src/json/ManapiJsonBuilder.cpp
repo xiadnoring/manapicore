@@ -678,8 +678,8 @@ static int json_builder_build_string(manapi::json_builder::data_t *data, std::st
     std::size_t sz;
     auto &p = data->paths.back().p;
 
-    auto& ctx = manapi::async::try_current();
-    if (ctx) sz = manapi::async::memory_fabric()->area_size();
+    auto& ctx = manapi::rt::try_current();
+    if (ctx) sz = manapi::rt::allocator()->area_size();
     else sz = std::numeric_limits<std::size_t>::max();
 
     if (data->flags & JSON_FLAG_IS_KEY) {

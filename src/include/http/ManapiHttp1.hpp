@@ -8,7 +8,7 @@
 //#include "http/ManapiHttpConfig.hpp"
 //#include "http/ManapiURLDecodeStream.hpp"
 //
-//namespace manapi::net::http {
+//namespace manapi::io::http {
 //    struct http_v1_1_t {
 //        std::size_t size;
 //        int current;

@@ -17,7 +17,7 @@
 //
 //#define MANAPICORE_GRPC_SINCE_AT(major, minor, patch) MANAPICORE_SINCE_AT_CUSTOM(GRPC_CPP_VERSION_MAJOR, GRPC_CPP_VERSION_MINOR, GRPC_CPP_VERSION_PATCH, major, minor, patch)
 //
-//namespace manapi::net::wgrpc {
+//namespace manapi::io::wgrpc {
 //#if MANAPICORE_GRPC_SINCE_AT(1, 49, 0)
 //    template<typename ...Args>
 //    using resolve_callback_t = absl::AnyInvocable<void(Args...)>;
@@ -46,7 +46,7 @@
 //
 //        absl::Status Start() override;
 //
-//        static void shutdown (net_listener *id, manapi::ev::shared_tcp conn, resolve_callback_t<absl::Status> on_shutdown_cb, async::shared_cthread ev) MANAPICORE_NOEXCEPT;
+//        static void shutdown (net_listener *id, manapi::ev::shared_tcp conn, resolve_callback_t<absl::Status> on_shutdown_cb, rt::shared_cthread ev) MANAPICORE_NOEXCEPT;
 //
 //        manapi::status set (ev::shared_tcp connection);
 //
@@ -54,7 +54,7 @@
 //    private:
 //        manapi::ev::shared_tcp connection;
 //        resolve_callback_t<absl::Status> on_shutdown;
-//        async::shared_cthread ev;
+//        rt::shared_cthread ev;
 //    };
 //
 //    class dns_resolved final : public  grpc_event_engine::experimental::EventEngine::DNSResolver {
@@ -89,7 +89,7 @@
 //        std::shared_ptr<grpc_event_engine::experimental::EventEngine::ResolvedAddress> local_addr;
 //
 //        manapi::ev::shared_tcp conn;
-//        async::shared_cthread ev;
+//        rt::shared_cthread ev;
 //        grpc_event_engine::experimental::MemoryAllocator memory_allocator;
 //
 //        resolve_callback_t<absl::Status> on_read;
@@ -141,7 +141,7 @@
 //
 //class event_engine_wrapper final : public grpc_event_engine::experimental::EventEngine {
 //        std::string_view magic_;
-//        async::shared_cthread primary;
+//        rt::shared_cthread primary;
 //        int flags;
 //
 //        friend dns_resolved;

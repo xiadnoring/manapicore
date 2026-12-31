@@ -10,11 +10,11 @@ int main () {
     manapi::init_tools::log_name_enable("manapicore::fs", true);
     manapi::init_tools::log_trace_init (manapi::debug::LOG_TRACE_LOW);
 
-    manapi::context::threadpoolfs(4);
+    manapi::runtime::set_fs_threadpool_size(4);
 
-    manapi::context::gbs (manapi::context::blockedsignals());
+    manapi::runtime::block_signals (manapi::runtime::blockedsignals());
 
-    auto ctx = manapi::context::create(0).unwrap();
+    auto ctx = manapi::runtime::create(0).unwrap();
 
     ctx->run(0, [] (std::function<void()> bind) mutable -> void {
 

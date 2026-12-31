@@ -16,9 +16,9 @@
 UTEST(http, fetch_web) {
     auto ctx = init_ctx(utest_result);
 
-    manapi::async::run ([&] () -> manapi::future<> {
+    manapi::rt::run ([&] () -> manapi::future<> {
 
-        auto response = manapi::unwrap( co_await manapi::net::fetch2::fetch ( "https://example.com" ));
+        auto response = manapi::unwrap( co_await manapi::io::fetch2::http_client ( "https://example.com" ));
         auto result = manapi::unwrap( co_await response->text() ).substr(0, sizeof ("<!doctype html>") - 1) == "<!doctype html>";
 #define return co_return
         ASSERT_TRUE_MSG ( !!result, "response text is invalid" );
@@ -33,10 +33,10 @@ UTEST(http, fetch_web) {
 #endif
 #if defined(MANAPICORE_FETCH_SUPPORT) && false
 UTEST(http, http_router_exists) {
-    using http = manapi::net::http::server;
+    using http = manapi::io::http::server;
 
-    auto server = manapi::net::http::server_ctx::create();
-    auto router = manapi::net::http::server::create(server.unwrap()).unwrap();
+    auto server = manapi::io::http::server_ctx::create();
+    auto router = manapi::io::http::server::create(server.unwrap()).unwrap();
 
     router->GET ("/hello", [] (http::req &req, http::uresp resp) -> void {
         resp.finish();
@@ -58,15 +58,15 @@ UTEST(http_and_fetch, simple_request) {
         manapi::json jparams = {
             {"method", "GET"}
         };
-        auto fetch_res = co_await manapi::net::fetch2::fetch("http://127.0.0.1:" HTTP1PORT, std::move(jparams));
+        auto fetch_res = co_await manapi::io::fetch2::http_client("http://127.0.0.1:" HTTP1PORT, std::move(jparams));
 
-        auto fetch = fetch_res.unwrap();
+        auto http_client = fetch_res.unwrap();
 
 #define return co_return
-        ASSERT_TRUE_MSG((fetch->ok()), "check response status");
+        ASSERT_TRUE_MSG((http_client->ok()), "check response status");
 #undef return
 
-        auto data_res = co_await fetch->text();
+        auto data_res = co_await http_client->text();
 #define return co_return
         ASSERT_TRUE_MSG((data_res.unwrap() == "Hello, World!"), "check response data");
 #undef return
@@ -76,7 +76,7 @@ UTEST(http_and_fetch, simple_request) {
 }
 
 UTEST(http_and_fetch, simple_post_request) {
-    using http = manapi::net::http::server;
+    using http = manapi::io::http::server;
 
     auto ctx = init_ctx(utest_result);
     auto router = init_router({
@@ -85,15 +85,15 @@ UTEST(http_and_fetch, simple_post_request) {
         manapi::json jparams = {
             {"method", "POST"}
         };
-        auto fetch_res = co_await manapi::net::fetch2::fetch("http://127.0.0.1:" HTTP1PORT "/post", std::move(jparams), "Hello, World!");
+        auto fetch_res = co_await manapi::io::fetch2::http_client("http://127.0.0.1:" HTTP1PORT "/post", std::move(jparams), "Hello, World!");
 
-        auto fetch = fetch_res.unwrap();
+        auto http_client = fetch_res.unwrap();
 
 #define return co_return
-        ASSERT_TRUE_MSG((fetch->ok()), "check response status");
+        ASSERT_TRUE_MSG((http_client->ok()), "check response status");
 #undef return
 
-        auto data_res = co_await fetch->text();
+        auto data_res = co_await http_client->text();
 #define return co_return
         ASSERT_TRUE_MSG((data_res.unwrap() == "OK"), "check response data");
 #undef return
@@ -111,7 +111,7 @@ UTEST(http_and_fetch, simple_post_request) {
 }
 
 UTEST(http_and_fetch, callback_sync_get_request) {
-    using http = manapi::net::http::server;
+    using http = manapi::io::http::server;
 
     auto ctx = init_ctx(utest_result);
     auto router = init_router({
@@ -120,15 +120,15 @@ UTEST(http_and_fetch, callback_sync_get_request) {
         manapi::json jparams = {
             {"method", "GET"}
         };
-        auto fetch_res = co_await manapi::net::fetch2::fetch("http://127.0.0.1:" HTTP1PORT "/callback", std::move(jparams));
+        auto fetch_res = co_await manapi::io::fetch2::http_client("http://127.0.0.1:" HTTP1PORT "/callback", std::move(jparams));
 
-        auto fetch = fetch_res.unwrap();
+        auto http_client = fetch_res.unwrap();
 
 #define return co_return
-        ASSERT_TRUE_MSG((fetch->ok()), "check response status");
+        ASSERT_TRUE_MSG((http_client->ok()), "check response status");
 #undef return
 
-        auto data_res = co_await fetch->callback_sync([] (char *buffer, ssize_t size) -> ssize_t {
+        auto data_res = co_await http_client->callback_sync([] (char *buffer, ssize_t size) -> ssize_t {
             for (ssize_t i =0 ; i < size; i++) {
                 if (buffer[i] != '2')
                     return -1;
@@ -141,7 +141,7 @@ UTEST(http_and_fetch, callback_sync_get_request) {
     });
 
     router->GET ("/callback", [&] (http::req &req, http::resp &resp) -> manapi::future<> {
-         resp.header(std::string{manapi::net::http::H_CONTENT_LENGTH}, "100000").unwrap();
+         resp.header(std::string{manapi::io::http::H_CONTENT_LENGTH}, "100000").unwrap();
          co_return resp.callback_sync([left = size_t(100000)] (char *buffer, size_t size, bool &fin) mutable -> ssize_t {
              auto const copy = std::min<std::size_t>(left, size);
              memset(buffer, '2', copy);
@@ -156,7 +156,7 @@ UTEST(http_and_fetch, callback_sync_get_request) {
 }
 
 UTEST(http_and_fetch, callback_async_get_request) {
-    using http = manapi::net::http::server;
+    using http = manapi::io::http::server;
 
     auto ctx = init_ctx(utest_result);
     auto router = init_router({
@@ -165,24 +165,24 @@ UTEST(http_and_fetch, callback_async_get_request) {
         manapi::json jparams = {
             {"method", "GET"}
         };
-        auto fetch_res = co_await manapi::net::fetch2::fetch("http://127.0.0.1:" HTTP1PORT "/callback", std::move(jparams));
+        auto fetch_res = co_await manapi::io::fetch2::http_client("http://127.0.0.1:" HTTP1PORT "/callback", std::move(jparams));
 
-        auto fetch = fetch_res.unwrap();
+        auto http_client = fetch_res.unwrap();
 
 #define return co_return
-        ASSERT_TRUE_MSG((fetch->ok()), "check response status");
+        ASSERT_TRUE_MSG((http_client->ok()), "check response status");
 #undef return
 
-        auto zz = manapi::string::fill(300000, '2');
+        auto zz = manapi::text::fill(300000, '2');
         for (uint32_t i = 0; i < zz.size(); i+=100)
             zz[i] = '3';
         size_t read = 0;
-        auto data_res = co_await fetch->callback_async([&, f =int(0)] (manapi::slice_view buffs, bool fin) mutable -> manapi::future<ssize_t> {
+        auto data_res = co_await http_client->callback_async([&, f =int(0)] (manapi::slice_view buffs, bool fin) mutable -> manapi::future<ssize_t> {
             manapi::slice tt{};
             tt.resize(buffs.size()).unwrap();
             tt.copy_from(buffs, 0, 0, buffs.size()).unwrap();
             if (read > 180000 && !f) {
-                co_await manapi::async::delay{100};
+                co_await manapi::rt::delay{100};
                 f = 1;
             }
 #define return co_return -1
@@ -215,7 +215,7 @@ UTEST(http_and_fetch, callback_async_get_request) {
     });
 
     router->GET ("/callback", [&] (http::req &req, http::resp &resp) -> manapi::future<> {
-         resp.header(std::string{manapi::net::http::H_CONTENT_LENGTH}, "300000").unwrap();
+         resp.header(std::string{manapi::io::http::H_CONTENT_LENGTH}, "300000").unwrap();
          co_return resp.callback_async([left = size_t(300000), f = bool(false)] (manapi::slice_view buffs, bool &fin) mutable -> manapi::future<ssize_t> {
              size_t res = 0;
              for (auto it = buffs.begin(); it != buffs.end(); it++) {
@@ -228,7 +228,7 @@ UTEST(http_and_fetch, callback_async_get_request) {
                  for (; i < copy; i+=100)
                      (cc)[i] = '3';
                  if (left > 70000 && !f) {
-                     co_await manapi::async::delay{100};
+                     co_await manapi::rt::delay{100};
                      f = true;
                  }
                  left -= copy;
@@ -246,29 +246,29 @@ UTEST(http_and_fetch, callback_async_get_request) {
 }
 
 UTEST(http_and_fetch, formdata_request) {
-    using http = manapi::net::http::server;
+    using http = manapi::io::http::server;
 
     auto ctx = init_ctx(utest_result);
     auto router = init_router({
         {"http1", true}
     }, [&] () -> manapi::future<> {
-        manapi::net::fetch_formdata formdata;
+        manapi::io::form_data formdata;
         formdata.set_text("hello", "msg").unwrap();
         formdata.set_text("hello2", "msg2").unwrap();
-        formdata.set_text("1", manapi::string::fill(500, 'A'));
+        formdata.set_text("1", manapi::text::fill(500, 'A'));
         formdata.set_text("hello3", "msg3").unwrap();
         manapi::json jparams = {
             {"method", "POST"}
         };
-        auto fetch_res = co_await manapi::net::fetch2::fetch("http://127.0.0.1:" HTTP1PORT "/formdata", std::move(jparams), std::move(formdata));
+        auto fetch_res = co_await manapi::io::fetch2::http_client("http://127.0.0.1:" HTTP1PORT "/formdata", std::move(jparams), std::move(formdata));
 
-        auto fetch = fetch_res.unwrap();
+        auto http_client = fetch_res.unwrap();
 
 #define return co_return
-        ASSERT_TRUE_MSG((fetch->ok()), "check response status");
+        ASSERT_TRUE_MSG((http_client->ok()), "check response status");
 #undef return
 
-        auto data_res = co_await fetch->text();
+        auto data_res = co_await http_client->text();
 #define return co_return
         ASSERT_TRUE_MSG((data_res.unwrap() == "OK"), "check response data");
 #undef return
@@ -276,7 +276,7 @@ UTEST(http_and_fetch, formdata_request) {
 
     router->POST ("/formdata", [&] (http::req &req, http::resp &resp) -> manapi::future<> {
         std::string msg1, msg2, msg3;
-        auto data = co_await req.form([&msg1, &msg2, &msg3] (std::string name) -> manapi::net::formdata_recv::ondata_cb_t {
+        auto data = co_await req.form([&msg1, &msg2, &msg3] (std::string name) -> manapi::io::formdata_recv::ondata_cb_t {
             std::string *s{nullptr};
             if (name == "hello")
                 s = &msg1;
@@ -286,7 +286,7 @@ UTEST(http_and_fetch, formdata_request) {
                 s = &msg3;
 
             if (s)
-                return manapi::net::formdata_recv::save_string(s);
+                return manapi::io::formdata_recv::save_string(s);
 
             return [res = size_t(0)] (manapi::slice_view buffs, bool fin) mutable -> manapi::future<ssize_t> {
                 for (auto it = buffs.begin(); it != buffs.end(); it++) {
@@ -318,7 +318,7 @@ UTEST(http_and_fetch, formdata_request) {
 }
 
 UTEST(http_and_fetch, formdata_response) {
-    using http = manapi::net::http::server;
+    using http = manapi::io::http::server;
 
     auto ctx = init_ctx(utest_result);
     auto router = init_router({
@@ -327,24 +327,24 @@ UTEST(http_and_fetch, formdata_response) {
         manapi::json jparams = {
             {"method", "GET"}
         };
-        auto fetch_res = co_await manapi::net::fetch2::fetch("http://127.0.0.1:" HTTP1PORT "/formdata", std::move(jparams));
+        auto fetch_res = co_await manapi::io::fetch2::http_client("http://127.0.0.1:" HTTP1PORT "/formdata", std::move(jparams));
 
-        auto fetch = fetch_res.unwrap();
+        auto http_client = fetch_res.unwrap();
 
 #define return co_return
-        ASSERT_TRUE_MSG((fetch->ok()), "check response status");
+        ASSERT_TRUE_MSG((http_client->ok()), "check response status");
 #undef return
 
         std::string txt, hello;
-        manapi::unwrap(co_await fetch->form([&txt, &hello] (std::string name)
-            -> manapi::net::formdata_recv::ondata_cb_t {
+        manapi::unwrap(co_await http_client->form([&txt, &hello] (std::string name)
+            -> manapi::io::formdata_recv::ondata_cb_t {
             std::string *msg;
             if (name == "txt") msg = &txt;
             else if (name == "hello") msg = &hello;
             else {
                 return nullptr;
             }
-            return manapi::net::formdata_recv::save_string(msg, 1000);
+            return manapi::io::formdata_recv::save_string(msg, 1000);
         }));
 
 #define return co_return
@@ -357,7 +357,7 @@ UTEST(http_and_fetch, formdata_response) {
     });
 
     router->GET ("/formdata", [&] (http::req &req, http::resp &resp) -> manapi::future<> {
-         manapi::net::formdata_send send;
+         manapi::io::formdata_send send;
          send.set_text("txt", "Hello ").unwrap();
          send.set_text("txt", "world!").unwrap();
          send.set_text("hello", "world").unwrap();
@@ -369,7 +369,7 @@ UTEST(http_and_fetch, formdata_response) {
 
 
 UTEST(http_and_fetch, formdata_bad_response__no_data) {
-    using http = manapi::net::http::server;
+    using http = manapi::io::http::server;
 
     auto ctx = init_ctx(utest_result);
     auto router = init_router({
@@ -379,18 +379,18 @@ UTEST(http_and_fetch, formdata_bad_response__no_data) {
             {"method", "GET"},
             {"verbose", false}
         };
-        auto fetch_res = co_await manapi::net::fetch2::fetch("http://127.0.0.1:" HTTP1PORT "/bad", std::move(jparams), manapi::ctokens::timeout(5000));
+        auto fetch_res = co_await manapi::io::fetch2::http_client("http://127.0.0.1:" HTTP1PORT "/bad", std::move(jparams), manapi::ctokens::timeout(5000));
 
         if (!fetch_res.ok())
             co_return;
 
-        auto fetch = fetch_res.unwrap();
+        auto http_client = fetch_res.unwrap();
 
 #define return co_return
-        ASSERT_TRUE_MSG((fetch->ok()), "check response status");
+        ASSERT_TRUE_MSG((http_client->ok()), "check response status");
 #undef return
 
-        auto data_res = co_await fetch->callback_sync([] (char *buffer, ssize_t size) -> ssize_t {
+        auto data_res = co_await http_client->callback_sync([] (char *buffer, ssize_t size) -> ssize_t {
             /* skip */
             return size;
         });
@@ -402,8 +402,8 @@ UTEST(http_and_fetch, formdata_bad_response__no_data) {
     });
 
     router->GET ("/bad", [&] (http::req &req, http::resp &resp) -> manapi::future<> {
-        resp.header(std::string{manapi::net::http::H_CONTENT_LENGTH}, "100000");
-        co_return resp.callback_stream([] (manapi::net::http::response_stream stream) -> manapi::future<> {
+        resp.header(std::string{manapi::io::http::H_CONTENT_LENGTH}, "100000");
+        co_return resp.callback_stream([] (manapi::io::http::response_stream stream) -> manapi::future<> {
             char tt[99999];
             memset(tt, '1', sizeof (tt));
             manapi::slice c{};
@@ -417,7 +417,7 @@ UTEST(http_and_fetch, formdata_bad_response__no_data) {
 }
 
 UTEST(http_and_fetch, formdata_bad_response) {
-    using http = manapi::net::http::server;
+    using http = manapi::io::http::server;
 
     auto ctx = init_ctx(utest_result);
     auto router = init_router({
@@ -427,19 +427,19 @@ UTEST(http_and_fetch, formdata_bad_response) {
             {"method", "GET"},
             {"verbose", false}
         };
-        auto fetch_res = co_await manapi::net::fetch2::fetch("http://127.0.0.1:" HTTP1PORT "/bad", std::move(jparams),
+        auto fetch_res = co_await manapi::io::fetch2::http_client("http://127.0.0.1:" HTTP1PORT "/bad", std::move(jparams),
             manapi::ctokens::timeout(5000));
 
         if (!fetch_res.ok())
             co_return;
 
-        auto fetch = fetch_res.unwrap();
+        auto http_client = fetch_res.unwrap();
 
 #define return co_return
-        ASSERT_TRUE_MSG((404 == fetch->status()), "check response status");
+        ASSERT_TRUE_MSG((404 == http_client->status()), "check response status");
 #undef return
 
-        auto data_res = co_await fetch->callback_sync([] (char *buffer, ssize_t size) -> ssize_t {
+        auto data_res = co_await http_client->callback_sync([] (char *buffer, ssize_t size) -> ssize_t {
             /* skip */
             return size;
         });
@@ -454,7 +454,7 @@ UTEST(http_and_fetch, formdata_bad_response) {
 }
 
 UTEST(http_and_fetch, chunked_request) {
-    using http = manapi::net::http::server;
+    using http = manapi::io::http::server;
 
     auto ctx = init_ctx(utest_result);
     auto router = init_router({
@@ -464,15 +464,15 @@ UTEST(http_and_fetch, chunked_request) {
             {"method", "GET"},
             {"verbose", false}
         };
-        auto fetch_res = co_await manapi::net::fetch2::fetch("http://127.0.0.1:" HTTP1PORT "/chunked", std::move(jparams), manapi::ctokens::timeout(5000));
+        auto fetch_res = co_await manapi::io::fetch2::http_client("http://127.0.0.1:" HTTP1PORT "/chunked", std::move(jparams), manapi::ctokens::timeout(5000));
 
-        auto fetch = fetch_res.unwrap();
+        auto http_client = fetch_res.unwrap();
 
 #define return co_return
-        ASSERT_TRUE_MSG((fetch->ok()), "check response status");
+        ASSERT_TRUE_MSG((http_client->ok()), "check response status");
 #undef return
 
-        auto data_res = co_await fetch->text();
+        auto data_res = co_await http_client->text();
         auto data = data_res.unwrap();
 
         for (uint32_t i = 0 ; i < data.size(); i++) {
@@ -488,7 +488,7 @@ UTEST(http_and_fetch, chunked_request) {
     });
 
     router->GET ("/chunked", [&] (http::req &req, http::resp &resp) -> manapi::future<> {
-        co_return resp.callback_stream([] (manapi::net::http::response_stream stream) -> manapi::future<> {
+        co_return resp.callback_stream([] (manapi::io::http::response_stream stream) -> manapi::future<> {
             char zz[100000];
             for(uint32_t i = 0; i < sizeof (zz); i++) {
                 zz[i] = (char)(i % 10);
@@ -512,7 +512,7 @@ UTEST(http_and_fetch, chunked_request) {
 
 
 UTEST(http_and_fetch, chunked_response) {
-    using http = manapi::net::http::server;
+    using http = manapi::io::http::server;
 
     auto ctx = init_ctx(utest_result);
     auto router = init_router({
@@ -526,7 +526,7 @@ UTEST(http_and_fetch, chunked_response) {
             {"method", "POST"},
             {"verbose", false}
         };
-        auto fetch_res = co_await manapi::net::fetch2::fetch("http://127.0.0.1:" HTTP1PORT "/chunked", std::move(jparams), [&zz, cursor = size_t(0)] (manapi::slice_view buffs, bool &fin) mutable -> manapi::future<ssize_t> {
+        auto fetch_res = co_await manapi::io::fetch2::http_client("http://127.0.0.1:" HTTP1PORT "/chunked", std::move(jparams), [&zz, cursor = size_t(0)] (manapi::slice_view buffs, bool &fin) mutable -> manapi::future<ssize_t> {
             auto const copy = std::min<std::size_t>(zz.size() - cursor, buffs.size());
             auto res = buffs.copy_from(zz.data() + cursor, 0, copy);
             if (!res) {
@@ -539,10 +539,10 @@ UTEST(http_and_fetch, chunked_response) {
             co_return static_cast<ssize_t>(copy);
         }, manapi::ctokens::timeout(5000));
 
-        auto fetch = fetch_res.unwrap();
+        auto http_client = fetch_res.unwrap();
 
 #define return co_return
-        ASSERT_TRUE_MSG((fetch->ok()), "check response status");
+        ASSERT_TRUE_MSG((http_client->ok()), "check response status");
 #undef return
 
 
@@ -567,7 +567,7 @@ UTEST(http_and_fetch, chunked_response) {
 }
 
 UTEST(http_and_fetch, user_data) {
-    using http = manapi::net::http::server;
+    using http = manapi::io::http::server;
 
     struct user_data_for_test_t {
         std::string msg;
@@ -582,15 +582,15 @@ UTEST(http_and_fetch, user_data) {
             {"method", "GET"},
             {"verbose", false}
         };
-        auto fetch_res = co_await manapi::net::fetch2::fetch("http://127.0.0.1:" HTTP1PORT "/admin/test", std::move(jparams), manapi::ctokens::timeout(5000));
+        auto fetch_res = co_await manapi::io::fetch2::http_client("http://127.0.0.1:" HTTP1PORT "/admin/test", std::move(jparams), manapi::ctokens::timeout(5000));
 
-        auto fetch = fetch_res.unwrap();
+        auto http_client = fetch_res.unwrap();
 
 #define return co_return
-        ASSERT_TRUE_MSG((fetch->ok()), "check response status");
+        ASSERT_TRUE_MSG((http_client->ok()), "check response status");
 #undef return
 
-        auto data_res = co_await fetch->text();
+        auto data_res = co_await http_client->text();
         auto data = data_res.unwrap();
 #define return co_return
         ASSERT_TRUE_MSG((data == "OK"), "check response data");
@@ -600,7 +600,7 @@ UTEST(http_and_fetch, user_data) {
 
     router->GET ("/admin/+layer", [&] (http::req &req, http::uresp resp) -> void {
         req.propagation(true);
-        manapi::net::http::custom_data_t cd;
+        manapi::io::http::custom_data_t cd;
         auto s = new user_data_for_test_t ();
         s->msg = "OK";
         cd.src = s;
@@ -617,7 +617,7 @@ UTEST(http_and_fetch, user_data) {
 }
 
 UTEST(http_and_fetch, post_proxy) {
-    using http = manapi::net::http::server;
+    using http = manapi::io::http::server;
 
 //     manapi::init_tools::log_trace_init(manapi::debug::LOG_TRACE_HARD);
 //     manapi::init_tools::log_name_enable("all", true);
@@ -631,16 +631,16 @@ UTEST(http_and_fetch, post_proxy) {
             {"method", "POST"},
             {"verbose", false}
         };
-        auto fetch_res = co_await manapi::net::fetch2::fetch(
+        auto fetch_res = co_await manapi::io::fetch2::http_client(
             "http://127.0.0.1:" HTTP1PORT "/proxy", std::move(jparams), "Admin52", manapi::ctokens::timeout(5000));
 
-        auto fetch = fetch_res.unwrap();
+        auto http_client = fetch_res.unwrap();
 
 #define return co_return
-        ASSERT_TRUE_MSG((fetch->ok()), "check response status");
+        ASSERT_TRUE_MSG((http_client->ok()), "check response status");
 #undef return
 
-        auto data = manapi::unwrap(co_await fetch->json());
+        auto data = manapi::unwrap(co_await http_client->json());
 #define return co_return
         ASSERT_TRUE_MSG((data["name"] == "Admin52"), "check response data");
 #undef return
@@ -674,7 +674,7 @@ UTEST(http_and_fetch, post_proxy) {
 }
 
 UTEST(http_and_fetch, get_proxy) {
-    using http = manapi::net::http::server;
+    using http = manapi::io::http::server;
     //
     // manapi::init_tools::log_trace_init(manapi::debug::LOG_TRACE_HARD);
     // manapi::init_tools::log_name_enable("all", true);
@@ -691,16 +691,16 @@ UTEST(http_and_fetch, get_proxy) {
                 {"X-Name", "Admin52"}
             }}
         };
-        auto fetch_res = co_await manapi::net::fetch2::fetch(
+        auto fetch_res = co_await manapi::io::fetch2::http_client(
             "http://127.0.0.1:" HTTP1PORT "/proxy", std::move(jparams),  manapi::ctokens::timeout(5000));
 
-        auto fetch = fetch_res.unwrap();
+        auto http_client = fetch_res.unwrap();
 
 #define return co_return
-        ASSERT_TRUE_MSG((fetch->ok()), "check response status");
+        ASSERT_TRUE_MSG((http_client->ok()), "check response status");
 #undef return
 
-        auto data = manapi::unwrap(co_await fetch->json());
+        auto data = manapi::unwrap(co_await http_client->json());
 #define return co_return
         ASSERT_TRUE_MSG((data["name"] == "Admin52"), "check response data");
 #undef return

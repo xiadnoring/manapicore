@@ -101,18 +101,18 @@ static void timerpool__stop(std::shared_ptr<manapi::timer_pool::data_t> data) MA
     if (!data->importants) {
         if (data->timer) {
             ::uv_unref ((uv_handle_t *)data->timer.get());
-            //::uv_print_all_handles(manapi::async::current()->eventloop()->loop(), stdout);
-            //int const res1 = ::uv_loop_alive(manapi::async::current()->eventloop()->loop());
+            //::uv_print_all_handles(manapi::rt::current()->eventloop()->loop(), stdout);
+            //int const res1 = ::uv_loop_alive(manapi::rt::current()->eventloop()->loop());
             //manapi_log_trace(manapi::debug::LOG_TRACE_LOW, "timer_pool:uv_loop_alive1 returned %d", res1);
             //assert(!data->timer->stop());
 //            ::uv_unref((uv_handle_t *)data->timer.get());
-            int const res = ::uv_loop_alive(manapi::async::eventloop()->loop());
-            //::uv_print_all_handles(manapi::async::current()->eventloop()->loop(), stdout);
+            int const res = ::uv_loop_alive(manapi::rt::eventloop()->loop());
+            //::uv_print_all_handles(manapi::rt::current()->eventloop()->loop(), stdout);
             //assert(!data->timer->start(0, 1));
 //            ::uv_ref ((uv_handle_t *)data->timer.get());
             //manapi_log_trace(manapi::debug::LOG_TRACE_LOW, "timer_pool:uv_loop_alive returned %d", res);
             if (!res) {
-                manapi::async::eventloop()->stop_watcher(std::move(data->timer));
+                manapi::rt::eventloop()->stop_watcher(std::move(data->timer));
             }
         }
         else {
@@ -178,7 +178,7 @@ static manapi::status timerpool__init_timer(const std::shared_ptr<manapi::timer_
             if (!!data->timer) {
                 ::uv_ref ((uv_handle_t *)data->timer.get());
             } else {
-                data->timer = manapi::async::eventloop()->create_watcher_timer(
+                data->timer = manapi::rt::eventloop()->create_watcher_timer(
                         [data](const std::shared_ptr<manapi::ev::timer> &w)
                                 -> void {
                             ::timerpool__start(data);
@@ -306,7 +306,7 @@ manapi::status_or<manapi::timer> manapi::timer_pool::append_interval_sync(size_t
 manapi::status manapi::internal::timer__update_interval_state(const std::shared_ptr<timer::timer_data_t> &data) MANAPICORE_NOEXCEPT {
     manapi::status st;
     try {
-        auto &tp_data = manapi::async::timerpool()->data();
+        auto &tp_data = manapi::rt::timerpool()->data();
 
         if (data->flags & TIMER_TASK_IMPORTANT) {
             tp_data->importants++;
@@ -344,7 +344,7 @@ manapi::status manapi::internal::timer__update_interval_state(const std::shared_
 }
 
 void manapi::internal::timer__unref_important() MANAPICORE_NOEXCEPT {
-    auto &tp_data = manapi::async::timerpool()->data();
+    auto &tp_data = manapi::rt::timerpool()->data();
     tp_data->importants--;
 
     if (!tp_data->importants && !(tp_data->flags & TIMERPOOL_FLAG_ACTIVE)) {

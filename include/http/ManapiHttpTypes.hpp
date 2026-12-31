@@ -12,7 +12,7 @@
 #include "../ManapiUtils.hpp"
 #include "../ManapiErrors.hpp"
 
-namespace manapi::net::http {
+namespace manapi::io::http {
     /**
      * provides all existing http statuses
      */

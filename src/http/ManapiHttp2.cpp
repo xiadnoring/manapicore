@@ -155,7 +155,7 @@
 // * @param stream_id Stream ID
 // * @return 0 on success, -1 on write error
 // */
-//static int http_v2_send_frame (manapi::net::http::http_v2_t *ctx, int frame_type, uint8_t flags, int stream_id, manapi::ev::buff_t buffs[], uint32_t nbuff, std::size_t size, bool force = true) MANAPICORE_NOEXCEPT {
+//static int http_v2_send_frame (manapi::io::http::http_v2_t *ctx, int frame_type, uint8_t flags, int stream_id, manapi::ev::buff_t buffs[], uint32_t nbuff, std::size_t size, bool force = true) MANAPICORE_NOEXCEPT {
 //    char header[9];
 //
 //    stringify_stream_id(stream_id, header + 5);
@@ -177,8 +177,8 @@
 //        }
 //    }
 //
-//    if (!(ctx->flags & manapi::net::http::HTTP2_CTX_FLAG_BLOCK_WRITE) && !ctx->worker->is_writable(ctx->conn)) {
-//        ctx->flags |= manapi::net::http::HTTP2_CTX_FLAG_BLOCK_WRITE;
+//    if (!(ctx->flags & manapi::io::http::HTTP2_CTX_FLAG_BLOCK_WRITE) && !ctx->worker->is_writable(ctx->conn)) {
+//        ctx->flags |= manapi::io::http::HTTP2_CTX_FLAG_BLOCK_WRITE;
 //        ctx->worker->event_toggle(ctx->conn, true, manapi::ev::WRITE);
 //        manapi_log_trace(manapi::debug::LOG_TRACE_LOW, "http2: wait write event");
 //    }
@@ -186,7 +186,7 @@
 //    return manapi::ERR_OK;
 //}
 //
-//static int http_v2_send_window_frame (manapi::net::http::http_v2_t *ctx,  int stream_id, int size) MANAPICORE_NOEXCEPT {
+//static int http_v2_send_window_frame (manapi::io::http::http_v2_t *ctx,  int stream_id, int size) MANAPICORE_NOEXCEPT {
 //    /**
 //     * RFC9113 (6.9) WINDOW_UPDATE
 //     *
@@ -229,7 +229,7 @@
 //    return http_v2_send_frame(ctx,  HTTP2_FRAME_WINDOW_UPDATE, 0, stream_id, &buff, 1, buff.len);
 //}
 //
-//static int http_v2_send_ping_frame (manapi::net::http::http_v2_t *ctx, char *data) MANAPICORE_NOEXCEPT {
+//static int http_v2_send_ping_frame (manapi::io::http::http_v2_t *ctx, char *data) MANAPICORE_NOEXCEPT {
 //    if (data) {
 //        manapi::ev::buff_t buf;
 //        buf.base = data;
@@ -270,11 +270,11 @@
 //    return manapi::ERR_OK;
 //}
 //
-//static int http_v2_send_data_frame (manapi::net::http::http_v2_t *ctx,  int stream_id, manapi::ev::buff_t buffs[], uint32_t nbuff, std::size_t size, bool finish) MANAPICORE_NOEXCEPT {
+//static int http_v2_send_data_frame (manapi::io::http::http_v2_t *ctx,  int stream_id, manapi::ev::buff_t buffs[], uint32_t nbuff, std::size_t size, bool finish) MANAPICORE_NOEXCEPT {
 //    return http_v2_send_frame(ctx, HTTP2_FRAME_DATA, finish ? HTTP2_FLAG_DATA_END_STREAM : 0, stream_id, buffs, nbuff, size, finish);
 //}
 //
-//static int http_v2_send_data_frame (manapi::net::http::http_v2_t *ctx, int stream_id, const char *data, std::size_t size, bool finish) MANAPICORE_NOEXCEPT {
+//static int http_v2_send_data_frame (manapi::io::http::http_v2_t *ctx, int stream_id, const char *data, std::size_t size, bool finish) MANAPICORE_NOEXCEPT {
 //    manapi::ev::buff_t buff;
 //    buff.base = (char*)(data);
 //    buff.len = static_cast<decltype(buff.len)>(size);
@@ -317,12 +317,12 @@
 //}
 //
 //
-//static int http_v2_insert_priority (manapi::net::http::http_v2_t *ctx, const manapi::net::worker::shared_conn &sconn, manapi::net::http::http_v2_stream_t *sdata, uint8_t upriority) MANAPICORE_NOEXCEPT {
-//    using namespace manapi::net::http;
+//static int http_v2_insert_priority (manapi::io::http::http_v2_t *ctx, const manapi::io::worker::shared_conn &sconn, manapi::io::http::http_v2_stream_t *sdata, uint8_t upriority) MANAPICORE_NOEXCEPT {
+//    using namespace manapi::io::http;
 //
 //    bool flg = false;
 //    if (upriority == HTTP2_PRIORITY_DISABLED) {
-//        sdata->flags |= manapi::net::http::HTTP2_STREAM_WINDOW_EMPTY;
+//        sdata->flags |= manapi::io::http::HTTP2_STREAM_WINDOW_EMPTY;
 //    }
 //    try {
 //        //std::cout << "insert " << sdata->id << " " << (int)upriority << "\n";
@@ -397,14 +397,14 @@
 //    return manapi::ERR_OK;
 //}
 //
-//static uint8_t http_v2_remove_priority (manapi::net::http::http_v2_t *ctx, manapi::net::http::http_v2_stream_t *s, uint8_t upriority) MANAPICORE_NOEXCEPT {
-//    using namespace manapi::net::http;
+//static uint8_t http_v2_remove_priority (manapi::io::http::http_v2_t *ctx, manapi::io::http::http_v2_stream_t *s, uint8_t upriority) MANAPICORE_NOEXCEPT {
+//    using namespace manapi::io::http;
 //
 //    //std::cout << "remove " << s->id << " " << (int)upriority << "\n";
 //
 //    if (upriority == HTTP2_PRIORITY_DISABLED) {
-//        if (s->flags & manapi::net::http::HTTP2_STREAM_WINDOW_EMPTY)
-//            s->flags ^= manapi::net::http::HTTP2_STREAM_WINDOW_EMPTY;
+//        if (s->flags & manapi::io::http::HTTP2_STREAM_WINDOW_EMPTY)
+//            s->flags ^= manapi::io::http::HTTP2_STREAM_WINDOW_EMPTY;
 //    }
 //
 //    try {
@@ -458,14 +458,14 @@
 //    return manapi::ERR_OK;
 //}
 //
-//static uint8_t http_v2_real_priority_by_stream (manapi::net::http::http_v2_stream_t *s) MANAPICORE_NOEXCEPT {
+//static uint8_t http_v2_real_priority_by_stream (manapi::io::http::http_v2_stream_t *s) MANAPICORE_NOEXCEPT {
 //    if ((s->write_window <= 0))
 //        return HTTP2_PRIORITY_DISABLED;
 //
 //    return s->priority;
 //}
 //
-//static int http_v2_update_priority (manapi::net::http::http_v2_t *ctx, const manapi::net::worker::shared_conn &sconn, manapi::net::http::http_v2_stream_t *s) MANAPICORE_NOEXCEPT {
+//static int http_v2_update_priority (manapi::io::http::http_v2_t *ctx, const manapi::io::worker::shared_conn &sconn, manapi::io::http::http_v2_stream_t *s) MANAPICORE_NOEXCEPT {
 //    uint8_t rs;
 //    uint8_t as;
 //    if (http_v2_real_priority_by_stream (s) == s->priority) {
@@ -483,7 +483,7 @@
 //    return http_v2_insert_priority(ctx, sconn, s, as);
 //}
 //
-//static int http_v2_apply_setting (manapi::net::http::http_v2_t *ctx, int key, int value, bool server) MANAPICORE_NOEXCEPT {
+//static int http_v2_apply_setting (manapi::io::http::http_v2_t *ctx, int key, int value, bool server) MANAPICORE_NOEXCEPT {
 //    auto const settings = server ? ctx->server.get() : ctx->client.get();
 //
 //    if (http_v2_verify_setting(key, value))
@@ -520,7 +520,7 @@
 //            for (const auto &conn : ctx->streams) {
 //                if (!conn.second)
 //                    continue;
-//                auto const s = conn.second->as<manapi::net::http::http_v2_stream_t>();
+//                auto const s = conn.second->as<manapi::io::http::http_v2_stream_t>();
 //                if (server)
 //                    s->read_window += t;
 //                else
@@ -556,7 +556,7 @@
 //    return 0;
 //}
 //
-//static int http_v2_send_goaway (manapi::net::http::http_v2_t *ctx, http_v2_goaway_t *http_goaway) MANAPICORE_NOEXCEPT {
+//static int http_v2_send_goaway (manapi::io::http::http_v2_t *ctx, http_v2_goaway_t *http_goaway) MANAPICORE_NOEXCEPT {
 //    manapi::ev::buff_t data[2];
 //    char nums[8];
 //
@@ -579,7 +579,7 @@
 //    return manapi::ERR_OK;
 //}
 //
-//static int http_v2_send_settings (manapi::net::http::http_v2_t *ctx, const std::vector<std::pair<short, int>> & options) MANAPICORE_NOEXCEPT {
+//static int http_v2_send_settings (manapi::io::http::http_v2_t *ctx, const std::vector<std::pair<short, int>> & options) MANAPICORE_NOEXCEPT {
 //    if (ctx->timeout) {
 //        return manapi::ERR_INTERNAL;
 //    }
@@ -607,25 +607,25 @@
 //        for (const auto &conn : ctx->streams) {
 //            if (!conn.second)
 //                continue;
-//            auto const s = conn.second->as<manapi::net::http::http_v2_stream_t>();
-//            if (s->flags & manapi::net::http::HTTP2_STREAM_WINDOW_EMPTY && (s->write_window > 0)) {
+//            auto const s = conn.second->as<manapi::io::http::http_v2_stream_t>();
+//            if (s->flags & manapi::io::http::HTTP2_STREAM_WINDOW_EMPTY && (s->write_window > 0)) {
 //                if (http_v2_update_priority(ctx, conn.second, s))
 //                    return manapi::ERR_UNKNOWN;
 //            }
 //        }
 //
 //
-//        ctx->timeout = manapi::async::current()->timerpool()->append_timer_sync(ctx->worker->m_config->init_proto_timeout,
+//        ctx->timeout = manapi::rt::current()->timerpool()->append_timer_sync(ctx->worker->m_config->init_proto_timeout,
 //            [ctx, conn = ctx->conn] (const manapi::timer& ) -> void {
 //                http_v2_goaway_t http_goaway = {
-//                    .err_code = manapi::net::worker::HTTP2_ERROR_SETTINGS_TIMEOUT,
+//                    .err_code = manapi::io::worker::HTTP2_ERROR_SETTINGS_TIMEOUT,
 //                    .err_msg = "SETTINGS timeout"
 //                };
 //
-//                if (!(ctx->flags & manapi::net::http::HTTP2_CTX_FLAG_WANT_CLOSE)) {
+//                if (!(ctx->flags & manapi::io::http::HTTP2_CTX_FLAG_WANT_CLOSE)) {
 //                    if (auto rhs = http_v2_send_goaway (ctx, &http_goaway))
 //                        manapi_log_trace(manapi::debug::LOG_TRACE_LOW, "http2:send goaway failed err=%d", rhs);
-//                    ctx->flags |= manapi::net::http::HTTP2_CTX_FLAG_WANT_CLOSE;
+//                    ctx->flags |= manapi::io::http::HTTP2_CTX_FLAG_WANT_CLOSE;
 //                }
 //                ctx->worker->feed_event(conn, manapi::ev::DISCONNECT, nullptr);
 //        }).unwrap();
@@ -642,15 +642,15 @@
 //    return manapi::ERR_OK;
 //}
 //
-//static int http_v2_rst_stream_ex (manapi::net::http::http_v2_t *ctx, manapi::net::worker::connection *conn, int stream_id, int errcode) MANAPICORE_NOEXCEPT {
-//    if (ctx->flags & manapi::net::http::HTTP2_CTX_FLAG_REALY_CLOSE)
+//static int http_v2_rst_stream_ex (manapi::io::http::http_v2_t *ctx, manapi::io::worker::connection *conn, int stream_id, int errcode) MANAPICORE_NOEXCEPT {
+//    if (ctx->flags & manapi::io::http::HTTP2_CTX_FLAG_REALY_CLOSE)
 //        return 0;
 //
 //    if (conn) {
-//        if (conn->wrk.flags & manapi::net::worker::WRK_INTERFACE_IS_DRAINING)
+//        if (conn->wrk.flags & manapi::io::worker::WRK_INTERFACE_IS_DRAINING)
 //            return 0;
 //
-//        conn->wrk.flags |= manapi::net::worker::WRK_INTERFACE_IS_DRAINING;
+//        conn->wrk.flags |= manapi::io::worker::WRK_INTERFACE_IS_DRAINING;
 //    }
 //
 //
@@ -662,9 +662,9 @@
 //    return http_v2_send_frame(ctx, HTTP2_FRAME_RST_STREAM, 0, stream_id, &buff, 1, buff.len);
 //}
 //
-//int manapi::net::http::http_v2_on_closing(http_v2_t *ctx) MANAPICORE_NOEXCEPT {
+//int manapi::io::http::http_v2_on_closing(http_v2_t *ctx) MANAPICORE_NOEXCEPT {
 //    http_v2_goaway_t http_goaway = {
-//        .err_code = manapi::net::worker::HTTP2_ERROR_NO_ERROR,
+//        .err_code = manapi::io::worker::HTTP2_ERROR_NO_ERROR,
 //        .err_msg = "shutdown"
 //    };
 //
@@ -683,8 +683,8 @@
 //    return manapi::ERR_FAILED_PRECONDITION;
 //}
 //
-//int manapi::net::http::http_v2_on_close (http_v2_t *ctx) MANAPICORE_NOEXCEPT {
-//    manapi::net::worker::prepared::timer_clear(std::move(ctx->timeout));
+//int manapi::io::http::http_v2_on_close (http_v2_t *ctx) MANAPICORE_NOEXCEPT {
+//    manapi::io::worker::prepared::timer_clear(std::move(ctx->timeout));
 //
 //    for (auto it = ctx->streams.begin(); it != ctx->streams.end(); ++it) {
 //        if (!it->second)
@@ -703,7 +703,7 @@
 //    return 0;
 //}
 //
-//int manapi::net::http::http_v2_on_close_stream(http_v2_t *ctx, int id) MANAPICORE_NOEXCEPT {
+//int manapi::io::http::http_v2_on_close_stream(http_v2_t *ctx, int id) MANAPICORE_NOEXCEPT {
 //    try {
 //        auto it = ctx->streams.find(id);
 //        if (it == ctx->streams.end() || !it->second) {
@@ -733,7 +733,7 @@
 //    return manapi::ERR_OK;
 //}
 //
-//static int http_v2_stream_on_write (const manapi::net::worker::shared_conn &conn, manapi::net::http::http_v2_stream_t *data) MANAPICORE_NOEXCEPT {
+//static int http_v2_stream_on_write (const manapi::io::worker::shared_conn &conn, manapi::io::http::http_v2_stream_t *data) MANAPICORE_NOEXCEPT {
 //    if ((data->flags & manapi::ev::WRITE)) {
 //        if (!data->ev_cb.empty()) {
 //            data->ctx->http_v2_worker->feed_event(conn, manapi::ev::WRITE, nullptr);
@@ -745,7 +745,7 @@
 //    return 0;
 //}
 //
-//int manapi::net::http::http_v2_on_write(http_v2_t *ctx) MANAPICORE_NOEXCEPT {
+//int manapi::io::http::http_v2_on_write(http_v2_t *ctx) MANAPICORE_NOEXCEPT {
 //    manapi_log_trace(manapi::debug::LOG_TRACE_LOW, "http2: write event received write_window=%d", ctx->write_window);
 //
 //    if (ctx->current) {
@@ -784,7 +784,7 @@
 //    return 0;
 //}
 //
-//static int http_v2_process_window (const manapi::net::worker::shared_conn &conn, manapi::net::http::http_v2_stream_t *s) MANAPICORE_NOEXCEPT {
+//static int http_v2_process_window (const manapi::io::worker::shared_conn &conn, manapi::io::http::http_v2_stream_t *s) MANAPICORE_NOEXCEPT {
 //    auto ssw = static_cast<ssize_t>(s->top->recv.size());
 //    auto config = s->ctx->worker->m_config;
 //
@@ -803,7 +803,7 @@
 //         */
 //
 //        const auto allow = static_cast<int>(ssw - s->read_window);
-//        if (!(s->flags & (manapi::net::http::HTTP2_STREAM_CLOSED|manapi::net::http::HTTP2_STREAM_RECV_END))) {
+//        if (!(s->flags & (manapi::io::http::HTTP2_STREAM_CLOSED|manapi::io::http::HTTP2_STREAM_RECV_END))) {
 //            if (http_v2_send_window_frame(s->ctx, s->id, allow))
 //                return manapi::ERR_INTERNAL;
 //
@@ -823,7 +823,7 @@
 //    return manapi::ERR_OK;
 //}
 //
-//int manapi::net::http::http_v2_on_read_stream(const worker::shared_conn &conn) MANAPICORE_NOEXCEPT {
+//int manapi::io::http::http_v2_on_read_stream(const worker::shared_conn &conn) MANAPICORE_NOEXCEPT {
 //    auto const s = conn->as<http_v2_stream_t>();
 //
 //    bool const read_blocked = s->top->recv.size() >= s->ctx->worker->m_config->max_buffer_size;
@@ -837,18 +837,18 @@
 //    return http_v2_process_window (conn, s);
 //}
 //
-//static void http_v2_setup_goaway (manapi::net::http::http_v2_t *ctx, http_v2_goaway_t &http_goaway, int errnum, const char *msg) MANAPICORE_NOEXCEPT {
+//static void http_v2_setup_goaway (manapi::io::http::http_v2_t *ctx, http_v2_goaway_t &http_goaway, int errnum, const char *msg) MANAPICORE_NOEXCEPT {
 //    http_goaway.err_code = errnum;
 //    http_goaway.err_msg = msg;
-//    ctx->flags |= manapi::net::http::HTTP2_CTX_FLAG_REALY_CLOSE;
+//    ctx->flags |= manapi::io::http::HTTP2_CTX_FLAG_REALY_CLOSE;
 //    ctx->current = HTTP2_CALLBACK_GOAWAY;
 //}
 //
-//static void connection_interface_eraser (manapi::net::worker::connection *ptr) MANAPICORE_NOEXCEPT {
-//    delete ptr->as<manapi::net::http::http_v2_stream_t>();
+//static void connection_interface_eraser (manapi::io::worker::connection *ptr) MANAPICORE_NOEXCEPT {
+//    delete ptr->as<manapi::io::http::http_v2_stream_t>();
 //}
 //
-//int manapi::net::http::http_v2_work(http_v2_t *ctx, http::config *config, const char **nbuffer, std::size_t *nsize) MANAPICORE_NOEXCEPT {
+//int manapi::io::http::http_v2_work(http_v2_t *ctx, http::config *config, const char **nbuffer, std::size_t *nsize) MANAPICORE_NOEXCEPT {
 //    http_v2_goaway_t http_goaway;
 //
 //    std::size_t pos = 0;
@@ -947,7 +947,7 @@
 //                    while (pos != size) {
 //                        if (buffer[pos] != smlabel[ctx->pos1]) {
 //                            ctx->pos1 = 0;
-//                            http_goaway.err_code = manapi::net::worker::HTTP2_ERROR_PROTOCOL_ERROR;
+//                            http_goaway.err_code = manapi::io::worker::HTTP2_ERROR_PROTOCOL_ERROR;
 //                            http_goaway.err_msg = "invalid sm label";
 //                            ctx->current = HTTP2_CALLBACK_GOAWAY;
 //                            ctx->flags |= HTTP2_CTX_FLAG_REALY_CLOSE;
@@ -1244,8 +1244,8 @@
 //                             * n1 - error code
 //                             */
 //
-//                            if (ctx->n1 >= manapi::net::worker::HTTP2_ERROR_NO_ERROR
-//                                && ctx->n1 <= manapi::net::worker::HTTP2_ERROR_HTTP_1_1_REQUIRED) {
+//                            if (ctx->n1 >= manapi::io::worker::HTTP2_ERROR_NO_ERROR
+//                                && ctx->n1 <= manapi::io::worker::HTTP2_ERROR_HTTP_1_1_REQUIRED) {
 //                                auto s = ctx->streams.find(static_cast<int>(ctx->frame_stream_id));
 //                                if (s == ctx->streams.end() || !s->second) {
 //                                    if (ctx->frame_stream_id > ctx->last_stream_id) {
@@ -1400,19 +1400,19 @@
 //
 //                        if (s == ctx->streams.end() || !s->second) {
 //                            if (ctx->frame_stream_id < ctx->last_stream_id || (ctx->frame_stream_id % 2 == 0)) {
-//                                http_v2_setup_goaway(ctx, http_goaway, manapi::net::worker::HTTP2_ERROR_PROTOCOL_ERROR,
+//                                http_v2_setup_goaway(ctx, http_goaway, manapi::io::worker::HTTP2_ERROR_PROTOCOL_ERROR,
 //                                    "unexpected stream id");
 //                                goto repeat;
 //                            }
 //
 //                            if (ctx->frame_stream_id == ctx->last_stream_id) {
-//                                http_v2_setup_goaway(ctx, http_goaway, manapi::net::worker::HTTP2_ERROR_STREAM_CLOSED,
+//                                http_v2_setup_goaway(ctx, http_goaway, manapi::io::worker::HTTP2_ERROR_STREAM_CLOSED,
 //                                    "stream is closed");
 //                                goto repeat;
 //                            }
 //
 //                            if (ctx->concurrent_streams_size >= ctx->server->max_concurret_streams) {
-//                                http_v2_setup_goaway(ctx, http_goaway, manapi::net::worker::HTTP2_ERROR_REFUSED_STREAM,
+//                                http_v2_setup_goaway(ctx, http_goaway, manapi::io::worker::HTTP2_ERROR_REFUSED_STREAM,
 //                                    "max concurrent stream");
 //                                goto repeat;
 //                            }
@@ -1498,7 +1498,7 @@
 //                                goto repeat;
 //                            }
 //
-//                            // http_goaway.err_code = manapi::net::worker::HTTP2_ERROR_PROTOCOL_ERROR;
+//                            // http_goaway.err_code = manapi::io::worker::HTTP2_ERROR_PROTOCOL_ERROR;
 //                            // http_goaway.err_msg = "stream doesn't exist";
 //                            // ctx->current = HTTP2_CALLBACK_GOAWAY;
 //                            flg = false;
@@ -1739,7 +1739,7 @@
 //
 //                                if (http_v2_insert_priority (ctx, s->second, sdata,
 //                                    http_v2_real_priority_by_stream(sdata))) {
-//                                    http_goaway.err_code = manapi::net::worker::HTTP2_ERROR_INTERNAL_ERROR;
+//                                    http_goaway.err_code = manapi::io::worker::HTTP2_ERROR_INTERNAL_ERROR;
 //                                    http_goaway.err_msg = "priority status failed";
 //                                    ctx->current = HTTP2_CALLBACK_GOAWAY;
 //                                    ctx->flags |= HTTP2_CTX_FLAG_REALY_CLOSE;
@@ -1833,7 +1833,7 @@
 //
 //
 //                            // if (http_v2_check_real_working_stream(ctx)) {
-//                            //     http_goaway.err_code = manapi::net::worker::HTTP2_ERROR_INTERNAL_ERROR;
+//                            //     http_goaway.err_code = manapi::io::worker::HTTP2_ERROR_INTERNAL_ERROR;
 //                            //     http_goaway.err_msg = "working streams";
 //                            //     ctx->current = HTTP2_CALLBACK_GOAWAY;
 //                            //     ctx->flags |= HTTP2_CTX_FLAG_REALY_CLOSE;
@@ -1893,7 +1893,7 @@
 //                            }
 //
 //                            if (sdata->read_window < 0 || static_cast<uint32_t>(sdata->read_window) < datasize || ctx->read_window < datasize) {
-//                                http_goaway.err_code = manapi::net::worker::HTTP2_ERROR_FLOW_CONTROL_ERROR;
+//                                http_goaway.err_code = manapi::io::worker::HTTP2_ERROR_FLOW_CONTROL_ERROR;
 //                                http_goaway.err_msg = "read buffer overflow";
 //                                ctx->current = HTTP2_CALLBACK_GOAWAY;
 //                                ctx->flags |= HTTP2_CTX_FLAG_REALY_CLOSE;
@@ -1912,7 +1912,7 @@
 //                            sdata->transfered_k += datasize;
 //
 //                            if ((sdata->flags & ev::DISCONNECT)) {
-//                                http_goaway.err_code = manapi::net::worker::HTTP2_ERROR_REFUSED_STREAM;
+//                                http_goaway.err_code = manapi::io::worker::HTTP2_ERROR_REFUSED_STREAM;
 //                                http_goaway.err_msg = "stream was closed";
 //                                ctx->current = HTTP2_CALLBACK_GOAWAY;
 //                                ctx->flags |= HTTP2_CTX_FLAG_REALY_CLOSE;
@@ -2015,13 +2015,13 @@
 //                    switch (ctx->frame_type) {
 //                        case HTTP2_FRAME_DATA: {
 //                            if (!(ctx->frame_stream_id % 2)) {
-//                                http_v2_setup_goaway(ctx, http_goaway, manapi::net::worker::HTTP2_ERROR_FRAME_SIZE_ERROR,
+//                                http_v2_setup_goaway(ctx, http_goaway, manapi::io::worker::HTTP2_ERROR_FRAME_SIZE_ERROR,
 //                                    "invalid DATA");
 //                                goto finish;
 //                            }
 //                            if (ctx->frame_flag & HTTP2_FLAG_DATA_PADDED) {
 //                                if (ctx->frame_length <= 0) {
-//                                    http_v2_setup_goaway(ctx, http_goaway, manapi::net::worker::HTTP2_ERROR_FRAME_SIZE_ERROR,
+//                                    http_v2_setup_goaway(ctx, http_goaway, manapi::io::worker::HTTP2_ERROR_FRAME_SIZE_ERROR,
 //                                        "frame is empty");
 //                                    goto finish;
 //                                }
@@ -2056,21 +2056,21 @@
 //                                additional += 5;
 //
 //                            if (ctx->frame_length <= additional) {
-//                                http_v2_setup_goaway(ctx, http_goaway, manapi::net::worker::HTTP2_ERROR_FRAME_SIZE_ERROR,
+//                                http_v2_setup_goaway(ctx, http_goaway, manapi::io::worker::HTTP2_ERROR_FRAME_SIZE_ERROR,
 //                                    "frame is empty");
 //                                goto finish;
 //                            }
 //
 //                            if (ctx->frame_stream_id == ctx->last_stream_id) {
 //
-//                                http_v2_setup_goaway(ctx, http_goaway, manapi::net::worker::HTTP2_ERROR_PROTOCOL_ERROR,
+//                                http_v2_setup_goaway(ctx, http_goaway, manapi::io::worker::HTTP2_ERROR_PROTOCOL_ERROR,
 //                                    "id was used");
 //
 //                                goto finish;
 //                            }
 //
 //                            if (!ctx->frame_stream_id) {
-//                                http_v2_setup_goaway(ctx, http_goaway, manapi::net::worker::HTTP2_ERROR_FRAME_SIZE_ERROR,
+//                                http_v2_setup_goaway(ctx, http_goaway, manapi::io::worker::HTTP2_ERROR_FRAME_SIZE_ERROR,
 //                                    "0 is reserved");
 //                                goto finish;
 //                            }
@@ -2105,7 +2105,7 @@
 //                        }
 //                        case HTTP2_FRAME_RST_STREAM: {
 //                            if (!ctx->frame_stream_id || ctx->frame_length != 4) {
-//                                http_v2_setup_goaway(ctx, http_goaway, manapi::net::worker::HTTP2_ERROR_FRAME_SIZE_ERROR,
+//                                http_v2_setup_goaway(ctx, http_goaway, manapi::io::worker::HTTP2_ERROR_FRAME_SIZE_ERROR,
 //                                    "invalid RST_STREAM");
 //                                goto finish;
 //                            }
@@ -2116,7 +2116,7 @@
 //                        case HTTP2_FRAME_SETTINGS: {
 //                            // setting param size - 6 bytes
 //                            if (ctx->frame_length % 6 != 0 || ctx->frame_stream_id) {
-//                                http_v2_setup_goaway(ctx, http_goaway, manapi::net::worker::HTTP2_ERROR_FRAME_SIZE_ERROR,
+//                                http_v2_setup_goaway(ctx, http_goaway, manapi::io::worker::HTTP2_ERROR_FRAME_SIZE_ERROR,
 //                                    "invalid SETTINGS");
 //                                goto finish;
 //                            }
@@ -2129,7 +2129,7 @@
 //                                }
 //                                /* ack server settings */
 //                                ctx->current = HTTP2_CALLBACK_PARSE_NEW_FRAME;
-//                                manapi::net::worker::prepared::timer_clear(std::move(ctx->timeout));
+//                                manapi::io::worker::prepared::timer_clear(std::move(ctx->timeout));
 //                            }
 //                            else {
 //                                /* NodeJS can send empty settings */
@@ -2160,7 +2160,7 @@
 //                        }
 //                        case HTTP2_FRAME_PING: {
 //                            if (ctx->frame_stream_id) {
-//                                http_v2_setup_goaway(ctx, http_goaway, manapi::net::worker::HTTP2_ERROR_PROTOCOL_ERROR,
+//                                http_v2_setup_goaway(ctx, http_goaway, manapi::io::worker::HTTP2_ERROR_PROTOCOL_ERROR,
 //                                    "invalid PING");
 //                                goto finish;
 //                            }
@@ -2171,7 +2171,7 @@
 //                                 * Receipt of a PING frame with a length field value other than
 //                                 * 8 MUST be treated as a connection error (Section 5.4.1) of type FRAME_SIZE_ERROR.
 //                                 */
-//                                http_v2_setup_goaway(ctx, http_goaway, manapi::net::worker::HTTP2_ERROR_FRAME_SIZE_ERROR,
+//                                http_v2_setup_goaway(ctx, http_goaway, manapi::io::worker::HTTP2_ERROR_FRAME_SIZE_ERROR,
 //                                    "invalid PING");
 //                                goto finish;
 //                            }
@@ -2180,7 +2180,7 @@
 //                        }
 //                        case HTTP2_FRAME_GOAWAY: {
 //                            if (ctx->frame_length < 8 || ctx->frame_stream_id) {
-//                                http_v2_setup_goaway(ctx, http_goaway, manapi::net::worker::HTTP2_ERROR_FRAME_SIZE_ERROR,
+//                                http_v2_setup_goaway(ctx, http_goaway, manapi::io::worker::HTTP2_ERROR_FRAME_SIZE_ERROR,
 //                                    "invalid GOAWAY");
 //                                goto finish;
 //                            }
@@ -2198,7 +2198,7 @@
 //                                 */
 //
 //
-//                                http_v2_setup_goaway(ctx, http_goaway, manapi::net::worker::HTTP2_ERROR_FRAME_SIZE_ERROR,
+//                                http_v2_setup_goaway(ctx, http_goaway, manapi::io::worker::HTTP2_ERROR_FRAME_SIZE_ERROR,
 //                                    "invalid WINDOW_UPDATE");
 //                                goto finish;
 //                            }
@@ -2207,20 +2207,20 @@
 //                        }
 //                        case HTTP2_FRAME_CONTINUATION: {
 //                            if (!ctx->frame_stream_id) {
-//                                http_v2_setup_goaway(ctx, http_goaway, manapi::net::worker::HTTP2_ERROR_FRAME_SIZE_ERROR,
+//                                http_v2_setup_goaway(ctx, http_goaway, manapi::io::worker::HTTP2_ERROR_FRAME_SIZE_ERROR,
 //                                        "invalid 0 is reserved");
 //                                goto finish;
 //                            }
 //
 //                            if (!ctx->frame_length) {
-//                                http_v2_setup_goaway(ctx, http_goaway, manapi::net::worker::HTTP2_ERROR_FRAME_SIZE_ERROR,
+//                                http_v2_setup_goaway(ctx, http_goaway, manapi::io::worker::HTTP2_ERROR_FRAME_SIZE_ERROR,
 //                                    "frame is empty");
 //                                goto finish;
 //                            }
 //
 //                            if (ctx->frame_stream_id != ctx->last_stream_id) {
 //
-//                                http_v2_setup_goaway(ctx, http_goaway, manapi::net::worker::HTTP2_ERROR_PROTOCOL_ERROR,
+//                                http_v2_setup_goaway(ctx, http_goaway, manapi::io::worker::HTTP2_ERROR_PROTOCOL_ERROR,
 //                                    "provided stream id isn't handled");
 //
 //                                goto finish;
@@ -2246,7 +2246,7 @@
 //                             */
 //                            if (ctx->frame_stream_id != 0) {
 //
-//                                http_v2_setup_goaway(ctx, http_goaway, manapi::net::worker::HTTP2_ERROR_CONNECT_ERROR,
+//                                http_v2_setup_goaway(ctx, http_goaway, manapi::io::worker::HTTP2_ERROR_CONNECT_ERROR,
 //                                    "PRIORITY_UPDATE incorrect");
 //                                goto repeat;
 //                            }
@@ -2273,7 +2273,7 @@
 //                    }
 //
 //                    if (ctx->frame_length > static_cast<uint32_t>(ctx->server->max_frame_size)) {
-//                        http_v2_setup_goaway(ctx, http_goaway, manapi::net::worker::HTTP2_ERROR_FRAME_SIZE_ERROR,
+//                        http_v2_setup_goaway(ctx, http_goaway, manapi::io::worker::HTTP2_ERROR_FRAME_SIZE_ERROR,
 //                            "frame length is invalid");
 //                        goto finish;
 //                    }
@@ -2425,7 +2425,7 @@
 //                            auto const prev_sdata_flags = sdata->flags;
 //
 //                            if (http_v2_remove_priority(ctx, sdata, http_v2_real_priority_by_stream(sdata))) {
-//                                http_goaway.err_code = manapi::net::worker::HTTP2_ERROR_PROTOCOL_ERROR;
+//                                http_goaway.err_code = manapi::io::worker::HTTP2_ERROR_PROTOCOL_ERROR;
 //                                http_goaway.err_msg = "priority update failed";
 //                                ctx->current = HTTP2_CALLBACK_GOAWAY;
 //                                break;
@@ -2439,7 +2439,7 @@
 //                            //     sdata->flags ^= HTTP2_STREAM_PRIORITY_INCR;
 //
 //                            if (http_v2_insert_priority(ctx, sit->second, sdata, http_v2_real_priority_by_stream(sdata))) {
-//                                http_goaway.err_code = manapi::net::worker::HTTP2_ERROR_PROTOCOL_ERROR;
+//                                http_goaway.err_code = manapi::io::worker::HTTP2_ERROR_PROTOCOL_ERROR;
 //                                http_goaway.err_msg = "priority update failed";
 //                                ctx->current = HTTP2_CALLBACK_GOAWAY;
 //                                break;
@@ -2514,7 +2514,7 @@
 //    return EHTTP_V2_PROTOCOL_WANT_READ;
 //}
 //
-//ssize_t manapi::net::http::http_v2_write(const worker::shared_conn &conn, ev::buff_t *buff, uint32_t nbuff, bool finish) MANAPICORE_NOEXCEPT {
+//ssize_t manapi::io::http::http_v2_write(const worker::shared_conn &conn, ev::buff_t *buff, uint32_t nbuff, bool finish) MANAPICORE_NOEXCEPT {
 //    auto s = conn->as<http_v2_stream_t>();
 //    if (s->flags & (HTTP2_STREAM_CLOSED/*|http::HTTP2_STREAM_PRIORITY_LOCKED*/))
 //        return (s->flags & ev::DISCONNECT) ? -1 : 0;
@@ -2616,12 +2616,12 @@
 //    return static_cast<ssize_t>(res);
 //}
 //
-//int manapi::net::http::http_v2_rst_stream(const worker::shared_conn &s, int errcode) MANAPICORE_NOEXCEPT {
+//int manapi::io::http::http_v2_rst_stream(const worker::shared_conn &s, int errcode) MANAPICORE_NOEXCEPT {
 //    auto const data = s->as<http_v2_stream_t>();
 //    return http_v2_rst_stream_ex (data->ctx, s.get(), data->id, errcode);
 //}
 //
-//manapi::future<int> manapi::net::http::http_v2_response(worker::base *worker, const worker::shared_conn &connection, int status, std::map<std::string, std::string, std::less<>> headers, bool finish) {
+//manapi::future<int> manapi::io::http::http_v2_response(worker::base *worker, const worker::shared_conn &connection, int status, std::map<std::string, std::string, std::less<>> headers, bool finish) {
 //    auto const s = connection->as<http_v2_stream_t>();
 //
 //    if ((s->flags & ev::DISCONNECT) || (s->ctx->flags & HTTP2_CTX_FLAG_REALY_CLOSE))

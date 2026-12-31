@@ -17,21 +17,21 @@
 
 static_assert(MANAPICORE_NGHTTP3_DEPENDENCY && NGHTTP3_VERSION_NUM >= 0x010000, "libnghttp3 version must be greater than v1.0.0");
 
-extern manapi::net::worker::http_v3_callbacks_t ng_wrk_http3_callbacks;
+extern manapi::io::worker::http_v3_callbacks_t ng_wrk_http3_callbacks;
 
 enum http3_stream_flags {
     HTTP3_STREAM_WANT_READ = manapi::ev::READ,
     HTTP3_STREAM_WANT_WRITE = manapi::ev::WRITE,
     HTTP3_STREAM_CLOSED = manapi::ev::DISCONNECT,
-    HTTP3_STREAM_REMOVED = manapi::net::worker::base::CONN_REMOVED,
-    HTTP3_STREAM_RECV_END = manapi::net::worker::base::CONN_RECV_END,
-    HTTP3_STREAM_SEND_END  = manapi::net::worker::base::CONN_SEND_END,
-    HTTP3_STREAM_IO_WAITING = manapi::net::worker::base::CONN_IO_WAITING,
-    HTTP3_STREAM_TOP_READ = manapi::net::worker::base::CONN_TOP_READ,
-    HTTP3_STREAM_IS_READING = manapi::net::worker::base::CONN_MAX_CODE << 1,
-    HTTP3_STREAM_IS_DATA_STREAM = manapi::net::worker::base::CONN_MAX_CODE << 2,
-    HTTP3_STREAM_BUFF_IS_PROCESSING = manapi::net::worker::base::CONN_MAX_CODE << 3,
-    HTTP3_STREAM_IS_FINISHED = manapi::net::worker::base::CONN_MAX_CODE << 4
+    HTTP3_STREAM_REMOVED = manapi::io::worker::base::CONN_REMOVED,
+    HTTP3_STREAM_RECV_END = manapi::io::worker::base::CONN_RECV_END,
+    HTTP3_STREAM_SEND_END  = manapi::io::worker::base::CONN_SEND_END,
+    HTTP3_STREAM_IO_WAITING = manapi::io::worker::base::CONN_IO_WAITING,
+    HTTP3_STREAM_TOP_READ = manapi::io::worker::base::CONN_TOP_READ,
+    HTTP3_STREAM_IS_READING = manapi::io::worker::base::CONN_MAX_CODE << 1,
+    HTTP3_STREAM_IS_DATA_STREAM = manapi::io::worker::base::CONN_MAX_CODE << 2,
+    HTTP3_STREAM_BUFF_IS_PROCESSING = manapi::io::worker::base::CONN_MAX_CODE << 3,
+    HTTP3_STREAM_IS_FINISHED = manapi::io::worker::base::CONN_MAX_CODE << 4
     //HTTP3_STREAM_START_WORK_WAIT = 2048
 };
 
@@ -41,7 +41,7 @@ struct manapi_nghttp3_conn_deleter {
     }
 };
 
-struct manapi::net::worker::ng_wrk_http3_ctx_global_t {
+struct manapi::io::worker::ng_wrk_http3_ctx_global_t {
     uint8_t flags;
     std::shared_ptr<net::worker::http_v3> http3;
     net::worker::base *worker;
@@ -49,7 +49,7 @@ struct manapi::net::worker::ng_wrk_http3_ctx_global_t {
     uint64_t initial_max_stream_data_bidi_remote;
 };
 
-struct manapi::net::worker::ng_wrk_http3_ctx_t {
+struct manapi::io::worker::ng_wrk_http3_ctx_t {
     worker::connection *conn;
     nghttp3_settings h3_settings;
     std::unique_ptr<nghttp3_conn, manapi_nghttp3_conn_deleter> ctx;
@@ -59,11 +59,11 @@ struct manapi::net::worker::ng_wrk_http3_ctx_t {
     std::unordered_map<int64_t, shared_conn> streams;
 };
 
-struct ng_wrk_http3_stream_t : manapi::net::worker::http_v3_stream_base_t {
-    manapi::net::worker::ng_wrk_http3_ctx_t *ctx;
-    manapi::net::worker::connection* s;
-    std::unique_ptr<manapi::net::http::request_data_t> req;
-    manapi::bytebuffer buff;
+struct ng_wrk_http3_stream_t : manapi::io::worker::http_v3_stream_base_t {
+    manapi::io::worker::ng_wrk_http3_ctx_t *ctx;
+    manapi::io::worker::connection* s;
+    std::unique_ptr<manapi::io::http::request_data_t> req;
+    manapi::buffer buff;
 };
 
 enum ng_wrk_http3_ctx_flags {
@@ -80,9 +80,9 @@ struct nghttp3_nv_deleter {
 };
 
 #   define MANAPI_NGHTTP3_AS_STREAM(n__) (static_cast<ng_wrk_http3_stream_t *>(n__))
-#   define MANAPI_NGHTTP3_AS_CONN(n__) (static_cast<manapi::net::worker::ng_wrk_http3_ctx_t *>(n__))
+#   define MANAPI_NGHTTP3_AS_CONN(n__) (static_cast<manapi::io::worker::ng_wrk_http3_ctx_t *>(n__))
 
-static void ng_wrk_http3_flush_close (manapi::net::worker::ng_wrk_http3_ctx_t *ctx) MANAPICORE_NOEXCEPT {
+static void ng_wrk_http3_flush_close (manapi::io::worker::ng_wrk_http3_ctx_t *ctx) MANAPICORE_NOEXCEPT {
     auto conn = ctx->conn;
     // assert(conn);
     if (!ctx->active_connections && ctx->gctx->flags & WRKHTTP3_GCTX_FLAG_SHUTDOWN) {
@@ -91,12 +91,12 @@ static void ng_wrk_http3_flush_close (manapi::net::worker::ng_wrk_http3_ctx_t *c
                 ctx->rtt_shutdown.stop();
                 ctx->rtt_shutdown = nullptr;
             }
-            ctx->gctx->worker->close_connection(conn, manapi::net::worker::CLOSE_CONN_SHUTDOWN);
+            ctx->gctx->worker->close_connection(conn, manapi::io::worker::CLOSE_CONN_SHUTDOWN);
         }
     }
 }
 
-static void ng_wrk_close_connection (manapi::net::worker::shared_conn conn, bool ok) {
+static void ng_wrk_close_connection (manapi::io::worker::shared_conn conn, bool ok) {
     auto s = MANAPI_NGHTTP3_AS_STREAM(conn->wrk.data);
 
     if (!s) {
@@ -112,7 +112,7 @@ static void ng_wrk_close_connection (manapi::net::worker::shared_conn conn, bool
 
     auto &ctx = s->ctx;
 
-    auto flags = ok ? (manapi::net::worker::CLOSE_CONN_FINISHED) : (manapi::net::worker::CLOSE_CONN_ERR);
+    auto flags = ok ? (manapi::io::worker::CLOSE_CONN_FINISHED) : (manapi::io::worker::CLOSE_CONN_ERR);
 
     ctx->active_connections--;
     ctx->gctx->http3->close_connection(conn, flags);
@@ -121,7 +121,7 @@ static void ng_wrk_close_connection (manapi::net::worker::shared_conn conn, bool
     ng_wrk_http3_flush_close (s->ctx);
 }
 
-static int ng_wrk_http3_flush_write (manapi::net::worker::ng_wrk_http3_ctx_t *ctx) MANAPICORE_NOEXCEPT {
+static int ng_wrk_http3_flush_write (manapi::io::worker::ng_wrk_http3_ctx_t *ctx) MANAPICORE_NOEXCEPT {
     int64_t v_stream_id;
     nghttp3_vec vec[4];
 
@@ -147,7 +147,7 @@ static int ng_wrk_http3_flush_write (manapi::net::worker::ng_wrk_http3_ctx_t *ct
 
         auto v_conn = ctx->gctx->worker->stream_id(conn, v_stream_id);
         if (!v_conn) {
-            ctx->gctx->worker->close_connection(conn, manapi::net::worker::CLOSE_CONN_ERR);
+            ctx->gctx->worker->close_connection(conn, manapi::io::worker::CLOSE_CONN_ERR);
             break;
         }
 
@@ -211,7 +211,7 @@ static int ng_wrk_http3_flush_write (manapi::net::worker::ng_wrk_http3_ctx_t *ct
         continue;
 
         err: {
-            ctx->gctx->http3->close_connection(v_conn, manapi::net::worker::CLOSE_CONN_ERR);
+            ctx->gctx->http3->close_connection(v_conn, manapi::io::worker::CLOSE_CONN_ERR);
             break;
         }
     }
@@ -219,7 +219,7 @@ static int ng_wrk_http3_flush_write (manapi::net::worker::ng_wrk_http3_ctx_t *ct
     return manapi::ERR_OK;
 }
 
-static ssize_t ng_wrk_http3_write (const manapi::net::worker::shared_conn &conn, manapi::ev::buff_t *buff, uint32_t nbuff, bool finish) MANAPICORE_NOEXCEPT {
+static ssize_t ng_wrk_http3_write (const manapi::io::worker::shared_conn &conn, manapi::ev::buff_t *buff, uint32_t nbuff, bool finish) MANAPICORE_NOEXCEPT {
     auto const s = MANAPI_NGHTTP3_AS_STREAM (conn->wrk.data);
     auto const ctx = s->ctx->ctx.get();
     auto const stream_id = static_cast<int64_t>(s->ctx->gctx->worker->stream_id(conn));
@@ -239,7 +239,7 @@ static ssize_t ng_wrk_http3_write (const manapi::net::worker::shared_conn &conn,
 
     while (nbuff) {
         if (s->buff.empty()) {
-            auto sbuff_res = manapi::async::current()->memory_fabric()->buffer(s->ctx->gctx->worker->m_config->buffer_size);
+            auto sbuff_res = manapi::rt::current()->allocator()->buffer(s->ctx->gctx->worker->m_config->buffer_size);
             if (!sbuff_res)
                 return -1;
 
@@ -309,28 +309,28 @@ static ssize_t ng_wrk_http3_write (const manapi::net::worker::shared_conn &conn,
         assert(conn);
 
         if (s->flags & HTTP3_STREAM_IS_DATA_STREAM) {
-            s->ctx->gctx->http3->close_connection(conn, manapi::net::worker::CLOSE_CONN_ERR);
+            s->ctx->gctx->http3->close_connection(conn, manapi::io::worker::CLOSE_CONN_ERR);
         }
         else {
-            s->ctx->gctx->worker->close_connection(conn, manapi::net::worker::CLOSE_CONN_ERR);
+            s->ctx->gctx->worker->close_connection(conn, manapi::io::worker::CLOSE_CONN_ERR);
         }
 
         return -manapi::ERR_INTERNAL;
     }
 }
 
-static int ng_wrk_http3_global_cleanup (manapi::net::worker::wrk_interface_global_t *data, manapi::net::worker::base *w) MANAPICORE_NOEXCEPT {
-    auto ctx = static_cast<manapi::net::worker::ng_wrk_http3_ctx_global_t *> (data->data);
+static int ng_wrk_http3_global_cleanup (manapi::io::worker::wrk_interface_global_t *data, manapi::io::worker::base *w) MANAPICORE_NOEXCEPT {
+    auto ctx = static_cast<manapi::io::worker::ng_wrk_http3_ctx_global_t *> (data->data);
     delete ctx;
     data->data = nullptr;
     return manapi::ERR_OK;
 }
 
-static int ng_wrk_http3_cleanup (manapi::net::worker::connection *conn, manapi::net::worker::wrk_interface_global_t *global, manapi::net::worker::base *w) MANAPICORE_NOEXCEPT {
-    if (conn->wrk.flags & manapi::net::worker::WRK_INTERFACE_IS_STREAM) {
+static int ng_wrk_http3_cleanup (manapi::io::worker::connection *conn, manapi::io::worker::wrk_interface_global_t *global, manapi::io::worker::base *w) MANAPICORE_NOEXCEPT {
+    if (conn->wrk.flags & manapi::io::worker::WRK_INTERFACE_IS_STREAM) {
         auto wrk_data = static_cast<ng_wrk_http3_stream_t *>(conn->wrk.data);
         if (wrk_data) {
-            manapi::net::worker::shared_conn bconn (wrk_data->ctx->conn);
+            manapi::io::worker::shared_conn bconn (wrk_data->ctx->conn);
             bconn.unref();
         }
         delete wrk_data;
@@ -339,8 +339,8 @@ static int ng_wrk_http3_cleanup (manapi::net::worker::connection *conn, manapi::
         conn->wrk.data = nullptr;
     }
     else {
-        auto wrk_data = static_cast<manapi::net::worker::ng_wrk_http3_ctx_t *>(conn->wrk.data);
-        manapi::net::worker::prepared::timer_clear(std::move(wrk_data->rtt_shutdown));
+        auto wrk_data = static_cast<manapi::io::worker::ng_wrk_http3_ctx_t *>(conn->wrk.data);
+        manapi::io::worker::prepared::timer_clear(std::move(wrk_data->rtt_shutdown));
 
         delete wrk_data;
         conn->wrk.flags = 0;
@@ -349,12 +349,12 @@ static int ng_wrk_http3_cleanup (manapi::net::worker::connection *conn, manapi::
     return manapi::ERR_OK;
 }
 
-static int ng_wrk_http3(const manapi::net::worker::shared_conn &stream, int flags, const char *buffer, std::size_t nsize, manapi::net::worker::ibuffpool_t *p, manapi::net::worker::wrk_interface_global_t *global, manapi::net::worker::base *w) MANAPICORE_NOEXCEPT {
+static int ng_wrk_http3(const manapi::io::worker::shared_conn &stream, int flags, const char *buffer, std::size_t nsize, manapi::io::worker::ibuffpool_t *p, manapi::io::worker::wrk_interface_global_t *global, manapi::io::worker::base *w) MANAPICORE_NOEXCEPT {
     auto s = MANAPI_NGHTTP3_AS_STREAM (stream->wrk.data);
 
     assert (s);
 
-    manapi::net::worker::shared_conn http3_conn (s->ctx->conn);
+    manapi::io::worker::shared_conn http3_conn (s->ctx->conn);
     int64_t const stream_id = s->ctx->gctx->worker->stream_id(stream);
 
     if ((flags & manapi::ev::DISCONNECT)) {
@@ -388,9 +388,9 @@ static int ng_wrk_http3(const manapi::net::worker::shared_conn &stream, int flag
             }
         }
 
-        if (flags & manapi::net::worker::base::CONN_READ) {
+        if (flags & manapi::io::worker::base::CONN_READ) {
             auto rhs = nghttp3_conn_read_stream (s->ctx->ctx.get(), stream_id, reinterpret_cast<const uint8_t *>(buffer),
-                nsize, flags & manapi::net::worker::base::CONN_RECV_END);
+                nsize, flags & manapi::io::worker::base::CONN_RECV_END);
 
             if (rhs < 0) {
                 manapi_log_trace(manapi::debug::LOG_TRACE_LOW, "%s: %s failed due to %s",
@@ -398,8 +398,8 @@ static int ng_wrk_http3(const manapi::net::worker::shared_conn &stream, int flag
                 goto err;
             }
         }
-        else if (flags & (manapi::net::worker::base::CONN_RECV_END)) {
-            if (!(s->flags & manapi::net::worker::base::CONN_RECV_END)) {
+        else if (flags & (manapi::io::worker::base::CONN_RECV_END)) {
+            if (!(s->flags & manapi::io::worker::base::CONN_RECV_END)) {
                 auto rhs = nghttp3_conn_read_stream (s->ctx->ctx.get(), stream_id, nullptr,
                     0, true);
 
@@ -424,9 +424,9 @@ static int ng_wrk_http3(const manapi::net::worker::shared_conn &stream, int flag
 
         if (s) {
             if((s->flags & HTTP3_STREAM_IS_DATA_STREAM))
-                s->ctx->gctx->http3->close_connection(stream, manapi::net::worker::CLOSE_CONN_ERR);
+                s->ctx->gctx->http3->close_connection(stream, manapi::io::worker::CLOSE_CONN_ERR);
             else {
-                s->ctx->gctx->worker->close_connection(stream, manapi::net::worker::CLOSE_CONN_ERR);
+                s->ctx->gctx->worker->close_connection(stream, manapi::io::worker::CLOSE_CONN_ERR);
             }
         }
 
@@ -434,14 +434,14 @@ static int ng_wrk_http3(const manapi::net::worker::shared_conn &stream, int flag
     }
 }
 
-static int ng_wrk_http3_stream_init (const manapi::net::worker::shared_conn &conn, const manapi::net::worker::shared_conn &stream, manapi::net::worker::wrk_interface_global_t *global, manapi::net::worker::base *w) MANAPICORE_NOEXCEPT {
+static int ng_wrk_http3_stream_init (const manapi::io::worker::shared_conn &conn, const manapi::io::worker::shared_conn &stream, manapi::io::worker::wrk_interface_global_t *global, manapi::io::worker::base *w) MANAPICORE_NOEXCEPT {
     try {
         assert (conn->wrk.data);
         assert (!stream->wrk.data);
-        assert (!(conn->wrk.flags & manapi::net::worker::WRK_INTERFACE_IS_STREAM));
-        assert (stream->wrk.flags & manapi::net::worker::WRK_INTERFACE_IS_STREAM);
+        assert (!(conn->wrk.flags & manapi::io::worker::WRK_INTERFACE_IS_STREAM));
+        assert (stream->wrk.flags & manapi::io::worker::WRK_INTERFACE_IS_STREAM);
 
-        auto conn_data = static_cast<manapi::net::worker::ng_wrk_http3_ctx_t *> (conn->wrk.data);
+        auto conn_data = static_cast<manapi::io::worker::ng_wrk_http3_ctx_t *> (conn->wrk.data);
 
         if (!conn_data)
             return manapi::ERR_ABORTED;
@@ -455,7 +455,7 @@ static int ng_wrk_http3_stream_init (const manapi::net::worker::shared_conn &con
             return manapi::ERR_RESOURCE_EXHAUSTED;
 
         tp->ctx = conn_data;
-        tp->top.reset(new (std::nothrow) manapi::net::worker::connection_io{});
+        tp->top.reset(new (std::nothrow) manapi::io::worker::connection_io{});
         tp->s = stream.get();
 
         conn.ref().unwrap();
@@ -469,12 +469,12 @@ static int ng_wrk_http3_stream_init (const manapi::net::worker::shared_conn &con
         stream->wrk.data = tp.release();
 
         if (stream_id == 0) {
-            stream->wrk.flags |= manapi::net::worker::WRK_INTERFACE_IS_CTRL;
+            stream->wrk.flags |= manapi::io::worker::WRK_INTERFACE_IS_CTRL;
         }
 
         w->event_on(stream,
             [w, global]
-            (const manapi::net::worker::shared_conn & conn, int flags, const char *buffer, std::size_t nsize, manapi::net::worker::ibuffpool_t *p)
+            (const manapi::io::worker::shared_conn & conn, int flags, const char *buffer, std::size_t nsize, manapi::io::worker::ibuffpool_t *p)
             -> void {
             ng_wrk_http3(conn, flags, buffer, nsize, p, global, w);
         });
@@ -544,13 +544,13 @@ static int ng_wrk_http3_begin_headers (nghttp3_conn *conn, int64_t stream_id, vo
     }
 
     if (!s->req)
-        s->req.reset(new (std::nothrow) manapi::net::http::request_data_t{});
+        s->req.reset(new (std::nothrow) manapi::io::http::request_data_t{});
 
 
     if (!s->req)
         return NGHTTP3_ERR_NOMEM;
 
-    s->req->http = manapi::net::http::versions::HTTP_v3;
+    s->req->http = manapi::io::http::versions::HTTP_v3;
 
     return 0;
 }
@@ -587,22 +587,22 @@ static int ng_wrk_http3_end_headers (nghttp3_conn *conn, int64_t stream_id, int 
 
         s->ctx->gctx->worker->waiting(sconn, false);
 
-        int status = manapi::net::http::OK_200;
+        int status = manapi::io::http::OK_200;
 
         auto heit = s->req->headers.extract(":path");
         if (heit.empty()) {
-            status = manapi::net::http::BAD_REQUEST_400;
+            status = manapi::io::http::BAD_REQUEST_400;
             s->req->uri = "/";
             s->req->divided = -1;
         }
         else {
             s->req->uri = std::move(heit.mapped());
-            manapi::net::http::url_decode_stream url_decoder;
+            manapi::io::http::url_decode_stream url_decoder;
             if (auto rhs = url_decoder << s->req->uri) {
                 s->req->divided = -1;
                 s->req->uri = "/";
 
-                status = manapi::net::http::BAD_REQUEST_400;
+                status = manapi::io::http::BAD_REQUEST_400;
             }
             else {
                 s->req->path = url_decoder.result();
@@ -612,14 +612,14 @@ static int ng_wrk_http3_end_headers (nghttp3_conn *conn, int64_t stream_id, int 
 
         heit = s->req->headers.extract(":method");
         if (heit.empty()) {
-            status = manapi::net::http::BAD_REQUEST_400;
+            status = manapi::io::http::BAD_REQUEST_400;
             s->req->method = "GET";
         }
         else {
             s->req->method = std::move(heit.mapped());
         }
 
-        auto hit = s->req->headers.find(manapi::net::http::H_CONTENT_LENGTH);
+        auto hit = s->req->headers.find(manapi::io::http::H_CONTENT_LENGTH);
 
         if (hit == s->req->headers.end()) {
             s->req->body_size = -1;
@@ -635,12 +635,12 @@ static int ng_wrk_http3_end_headers (nghttp3_conn *conn, int64_t stream_id, int 
             }
 
             if (s->req->body_size < 0) {
-                status = manapi::net::http::BAD_REQUEST_400;
+                status = manapi::io::http::BAD_REQUEST_400;
                 s->req->body_size = 0;
             }
         }
 
-        // manapi::async::current()->etaskpool()->append_task(
+        // manapi::rt::current()->etaskpool()->append_task(
         //     [status, sconn] () -> void {
                 // auto s = MANAPI_NGHTTP3_AS_STREAM (sconn->wrk.data);
                 // if (!s)
@@ -657,8 +657,8 @@ static int ng_wrk_http3_end_headers (nghttp3_conn *conn, int64_t stream_id, int 
                     auto const req_ptr = s->req.get();
                     manapi_log_trace(manapi::debug::LOG_TRACE_MEDIUM,
                         "http3: %zu stream on %.*s", stream_id, req_ptr->uri.size(), req_ptr->uri.data());
-                    auto cdata = std::make_unique<manapi::net::http::internal::handle_data_t>(sconn, s->ctx->gctx->http3,
-                        req_ptr, std::make_unique<manapi::net::http::internal::cont_callback_cb_t>(
+                    auto cdata = std::make_unique<manapi::io::http::internal::handle_data_t>(sconn, s->ctx->gctx->http3,
+                        req_ptr, std::make_unique<manapi::io::http::internal::cont_callback_cb_t>(
                         [sconn] (bool ok) mutable
                         -> void {
                             if (!ok)
@@ -670,8 +670,8 @@ static int ng_wrk_http3_end_headers (nghttp3_conn *conn, int64_t stream_id, int 
                     // this->event_on(conn, std::unique_ptr<worker_watcher_cb>(nullptr));
                     // this->event_flags(conn, 0);
 
-                    cdata->router = manapi::net::http::server::cast(s->ctx->gctx->worker->m_site.get())->handler(req_ptr);
-                    manapi::net::http::internal::handle_income_request(std::move(cdata), status);
+                    cdata->router = manapi::io::http::server::cast(s->ctx->gctx->worker->m_site.get())->handler(req_ptr);
+                    manapi::io::http::internal::handle_income_request(std::move(cdata), status);
                 }
                 catch (std::exception const &e) {
                     manapi_log_error("%s:%s failed due to %s", "nghttp3", "conn start", e.what());
@@ -701,10 +701,10 @@ static int ng_wrk_http3_end_stream (nghttp3_conn *conn, int64_t stream_id, void 
 
     auto const config = s->ctx->gctx->worker->m_config.get();
 
-    s->flags |= manapi::net::worker::base::CONN_RECV_END;
+    s->flags |= manapi::io::worker::base::CONN_RECV_END;
 
     if (s->top->recv_size) {
-        if (auto err = manapi::net::worker::http_v3_flush_recv(config, sconn, s, true)) {
+        if (auto err = manapi::io::worker::http_v3_flush_recv(config, sconn, s, true)) {
             switch (err) {
                 case manapi::ERR_RESOURCE_EXHAUSTED:
                     return NGHTTP3_ERR_NOMEM;
@@ -714,7 +714,7 @@ static int ng_wrk_http3_end_stream (nghttp3_conn *conn, int64_t stream_id, void 
         }
     }
     else {
-        s->ctx->gctx->http3->feed_event(sconn, manapi::net::worker::base::CONN_RECV_END,
+        s->ctx->gctx->http3->feed_event(sconn, manapi::io::worker::base::CONN_RECV_END,
             nullptr, 0, nullptr);
     }
 
@@ -735,13 +735,13 @@ static int ng_wrk_http3_recv_data (nghttp3_conn *conn, int64_t stream_id, const 
 
     auto const config = s->ctx->gctx->worker->m_config.get();
 
-    auto rhs = manapi::net::worker::base::connection_io_send(&s->top->recv, reinterpret_cast<const char*>(data), datalen,
+    auto rhs = manapi::io::worker::base::connection_io_send(&s->top->recv, reinterpret_cast<const char*>(data), datalen,
         config->buffer_size, &s->top->recv_size, WORKER_MAX_CNT);
 
     if (rhs != static_cast<ssize_t>(datalen))
         return NGHTTP3_ERR_NOMEM;
 
-    if (auto err = manapi::net::worker::http_v3_flush_recv(config, sconn, s, false)) {
+    if (auto err = manapi::io::worker::http_v3_flush_recv(config, sconn, s, false)) {
         switch (err) {
             case manapi::ERR_RESOURCE_EXHAUSTED:
                 return NGHTTP3_ERR_NOMEM;
@@ -750,7 +750,7 @@ static int ng_wrk_http3_recv_data (nghttp3_conn *conn, int64_t stream_id, const 
         }
     }
 
-    if (manapi::net::worker::prepared::read_buffs_is_full(s->top.get(), config)) {
+    if (manapi::io::worker::prepared::read_buffs_is_full(s->top.get(), config)) {
         s->ctx->gctx->worker->event_toggle(sconn, false, manapi::ev::READ);
     }
 
@@ -786,7 +786,7 @@ static int ng_wrk_http3_recv_header (nghttp3_conn *conn, int64_t stream_id, int3
                 std::string(value_str)});
         }
         else {
-            if (manapi::net::http::header_has_more_fields(it->first)) {
+            if (manapi::io::http::header_has_more_fields(it->first)) {
                 it->second.append(", ");
                 it->second.append(value_str);
             }
@@ -843,7 +843,7 @@ static int ng_wrk_http3_recv_trailer (nghttp3_conn *conn, int64_t stream_id, int
             s->req->trailers.insert({std::string{name_str}, std::string(value_str)});
         }
         else {
-            if (manapi::net::http::header_has_more_fields(it->first)) {
+            if (manapi::io::http::header_has_more_fields(it->first)) {
                 it->second.append(", ");
                 it->second.append(value_str);
             }
@@ -865,12 +865,12 @@ static int ng_wrk_http3_reset_stream (nghttp3_conn *conn, int64_t stream_id, uin
 
     // assert(sconn);
 
-    s->ctx->gctx->http3->close_connection(sconn, manapi::net::worker::CLOSE_CONN_FINISHED);
+    s->ctx->gctx->http3->close_connection(sconn, manapi::io::worker::CLOSE_CONN_FINISHED);
 
     return 0;
 }
 
-static void ng_wrk_http3_shutdown_conn_next (manapi::net::worker::shared_conn conn) MANAPICORE_NOEXCEPT {
+static void ng_wrk_http3_shutdown_conn_next (manapi::io::worker::shared_conn conn) MANAPICORE_NOEXCEPT {
     auto data = MANAPI_NGHTTP3_AS_CONN(conn->wrk.data);
 
     if (data) {
@@ -899,13 +899,13 @@ static void ng_wrk_http3_shutdown_conn_next (manapi::net::worker::shared_conn co
         }
 
         if (!streams && !data->active_connections) {
-            data->gctx->worker->close_connection(conn, manapi::net::worker::CLOSE_CONN_ERR);
+            data->gctx->worker->close_connection(conn, manapi::io::worker::CLOSE_CONN_ERR);
         }
     }
 }
 
-static int ng_wrk_http3_shutdown_conn (const manapi::net::worker::shared_conn & conn, manapi::net::worker::wrk_interface_global_t *global, manapi::net::worker::base *w, bool force) MANAPICORE_NOEXCEPT {
-    if (conn->wrk.flags & manapi::net::worker::WRK_INTERFACE_IS_STREAM) {
+static int ng_wrk_http3_shutdown_conn (const manapi::io::worker::shared_conn & conn, manapi::io::worker::wrk_interface_global_t *global, manapi::io::worker::base *w, bool force) MANAPICORE_NOEXCEPT {
+    if (conn->wrk.flags & manapi::io::worker::WRK_INTERFACE_IS_STREAM) {
         auto data = MANAPI_NGHTTP3_AS_STREAM(conn->wrk.data);
 
         if (!data)
@@ -938,7 +938,7 @@ static int ng_wrk_http3_shutdown_conn (const manapi::net::worker::shared_conn & 
             }
 
             try {
-                auto rhs = manapi::async::current()->timerpool()->append_interval_sync(1000,
+                auto rhs = manapi::rt::current()->timerpool()->append_interval_sync(1000,
                     [conn = conn.get()] (const manapi::timer &t) mutable -> void {
                     ng_wrk_http3_shutdown_conn_next(conn);
                 });
@@ -988,7 +988,7 @@ static int ng_wrk_http3_shutdown (nghttp3_conn *conn, int64_t id, void *conn_use
     auto sconn = ctx->conn;
     // assert(sconn);
 
-    ctx->gctx->worker->close_connection(sconn, manapi::net::worker::CLOSE_CONN_SHUTDOWN);
+    ctx->gctx->worker->close_connection(sconn, manapi::io::worker::CLOSE_CONN_SHUTDOWN);
 
     return 0;
 }
@@ -1016,13 +1016,13 @@ static int ng_wrk_http3_stream_close (nghttp3_conn *conn, int64_t stream_id, uin
     return 0;
 }
 
-static int ng_wrk_http3_init (const manapi::net::worker::shared_conn &conn, manapi::net::worker::wrk_interface_global_t *global, manapi::net::worker::base *w) MANAPICORE_NOEXCEPT {
+static int ng_wrk_http3_init (const manapi::io::worker::shared_conn &conn, manapi::io::worker::wrk_interface_global_t *global, manapi::io::worker::base *w) MANAPICORE_NOEXCEPT {
     try {
         assert(!conn->wrk.data);
 
-        assert (!(conn->wrk.flags & manapi::net::worker::WRK_INTERFACE_IS_STREAM));
+        assert (!(conn->wrk.flags & manapi::io::worker::WRK_INTERFACE_IS_STREAM));
 
-        auto tp = std::make_unique<manapi::net::worker::ng_wrk_http3_ctx_t>();
+        auto tp = std::make_unique<manapi::io::worker::ng_wrk_http3_ctx_t>();
 
         /* nghttp2 init */
         nghttp3_callbacks callbacks{};
@@ -1057,7 +1057,7 @@ static int ng_wrk_http3_init (const manapi::net::worker::shared_conn &conn, mana
 
         callbacks.stream_close = ng_wrk_http3_stream_close;
 
-        auto global_ctx = static_cast<manapi::net::worker::ng_wrk_http3_ctx_global_t *> (global->data);
+        auto global_ctx = static_cast<manapi::io::worker::ng_wrk_http3_ctx_global_t *> (global->data);
         tp->gctx = global_ctx;
 
         auto const config = tp->gctx->worker->m_config;
@@ -1096,22 +1096,22 @@ static int ng_wrk_http3_init (const manapi::net::worker::shared_conn &conn, mana
 
         conn->wrk.data = tp.release();
 
-        auto res = w->new_stream(conn, manapi::net::worker::base::CONN_STREAM_FLAG_UNI|
-            manapi::net::worker::base::CONN_STREAM_FLAG_CTRL);
+        auto res = w->new_stream(conn, manapi::io::worker::base::CONN_STREAM_FLAG_UNI|
+            manapi::io::worker::base::CONN_STREAM_FLAG_CTRL);
         if (!res.ok())
             return manapi::ERR_ABORTED;
 
         auto ctrl_stream = res.unwrap();
 
-        res = w->new_stream(conn, manapi::net::worker::base::CONN_STREAM_FLAG_UNI|
-            manapi::net::worker::base::CONN_STREAM_FLAG_CTRL);
+        res = w->new_stream(conn, manapi::io::worker::base::CONN_STREAM_FLAG_UNI|
+            manapi::io::worker::base::CONN_STREAM_FLAG_CTRL);
         if (!res.ok())
             return manapi::ERR_ABORTED;
 
         auto encode_stream = res.unwrap();
 
-        res = w->new_stream(conn, manapi::net::worker::base::CONN_STREAM_FLAG_UNI|
-            manapi::net::worker::base::CONN_STREAM_FLAG_CTRL);
+        res = w->new_stream(conn, manapi::io::worker::base::CONN_STREAM_FLAG_UNI|
+            manapi::io::worker::base::CONN_STREAM_FLAG_CTRL);
 
         if (!res.ok())
             return manapi::ERR_ABORTED;
@@ -1220,7 +1220,7 @@ static nghttp3_ssize ng_wrk_http3_read_data (nghttp3_conn *conn, int64_t stream_
     return 1;
 }
 
-static int ng_wrk_http3_send_response_sync (const manapi::net::worker::shared_conn &stream, manapi::net::worker::wrk_interface_global_t *global, manapi::net::worker::base *w, manapi::net::http::response* res, bool finish) {
+static int ng_wrk_http3_send_response_sync (const manapi::io::worker::shared_conn &stream, manapi::io::worker::wrk_interface_global_t *global, manapi::io::worker::base *w, manapi::io::http::response* res, bool finish) {
     auto const s = MANAPI_NGHTTP3_AS_STREAM(stream->wrk.data);
     auto &ctx = s->ctx;
 
@@ -1277,11 +1277,11 @@ static int ng_wrk_http3_send_response_sync (const manapi::net::worker::shared_co
     return manapi::ERR_OK;
 }
 
-static manapi::future<int> ng_wrk_http3_send_response (const manapi::net::worker::shared_conn &stream, manapi::net::worker::wrk_interface_global_t *global, manapi::net::worker::base *w, manapi::net::http::response* res, bool finish) {
+static manapi::future<int> ng_wrk_http3_send_response (const manapi::io::worker::shared_conn &stream, manapi::io::worker::wrk_interface_global_t *global, manapi::io::worker::base *w, manapi::io::http::response* res, bool finish) {
     co_return ng_wrk_http3_send_response_sync(stream, global, w, res, finish);
 }
 
-manapi::status manapi::net::worker::ng_wrk_http3_global_init(manapi::net::worker::wrk_interface_global_t *global, manapi::net::worker::interface_worker *w) MANAPICORE_NOEXCEPT {
+manapi::status manapi::io::worker::ng_wrk_http3_global_init(manapi::io::worker::wrk_interface_global_t *global, manapi::io::worker::interface_worker *w) MANAPICORE_NOEXCEPT {
     try {
         assert(!global->data);
 
@@ -1339,7 +1339,7 @@ manapi::status manapi::net::worker::ng_wrk_http3_global_init(manapi::net::worker
     }
 }
 
-static int ng_wrk_http3_on_read_stream (const manapi::net::worker::shared_conn &conn) MANAPICORE_NOEXCEPT {
+static int ng_wrk_http3_on_read_stream (const manapi::io::worker::shared_conn &conn) MANAPICORE_NOEXCEPT {
     auto const s = MANAPI_NGHTTP3_AS_STREAM (conn->wrk.data);
 
     if (!s)
@@ -1347,10 +1347,10 @@ static int ng_wrk_http3_on_read_stream (const manapi::net::worker::shared_conn &
 
     auto const config = s->ctx->gctx->worker->m_config.get();
 
-    if (auto const rhs = manapi::net::worker::http_v3_flush_recv (config, conn, s, false))
+    if (auto const rhs = manapi::io::worker::http_v3_flush_recv (config, conn, s, false))
         return rhs;
 
-    if (!manapi::net::worker::prepared::read_buffs_is_full(s->top.get(), config)) {
+    if (!manapi::io::worker::prepared::read_buffs_is_full(s->top.get(), config)) {
         auto const stream_id = s->ctx->gctx->worker->stream_id(conn);
         if (stream_id < 0)
             return manapi::ERR_INTERNAL;
@@ -1366,7 +1366,7 @@ static int ng_wrk_http3_on_read_stream (const manapi::net::worker::shared_conn &
     return manapi::ERR_OK;
 }
 
-static int ng_wrk_http3_want_write (const manapi::net::worker::shared_conn &conn) MANAPICORE_NOEXCEPT {
+static int ng_wrk_http3_want_write (const manapi::io::worker::shared_conn &conn) MANAPICORE_NOEXCEPT {
     auto const s = MANAPI_NGHTTP3_AS_STREAM(conn->wrk.data);
 
     if (s) {
@@ -1379,7 +1379,7 @@ static int ng_wrk_http3_want_write (const manapi::net::worker::shared_conn &conn
     return 0;
 }
 
-static int ng_wrk_http3_rst (const manapi::net::worker::shared_conn &conn, int code) MANAPICORE_NOEXCEPT {
+static int ng_wrk_http3_rst (const manapi::io::worker::shared_conn &conn, int code) MANAPICORE_NOEXCEPT {
     auto const s = MANAPI_NGHTTP3_AS_STREAM(conn->wrk.data);
 
     //if ((s->flags & manapi::ev::DISCONNECT)) {
@@ -1388,25 +1388,25 @@ static int ng_wrk_http3_rst (const manapi::net::worker::shared_conn &conn, int c
         return manapi::ERR_NOT_FOUND;
 
     if (s->flags & HTTP3_STREAM_IS_DATA_STREAM) {
-        s->ctx->gctx->worker->close_connection(conn, manapi::net::worker::CLOSE_CONN_SHUTDOWN);
+        s->ctx->gctx->worker->close_connection(conn, manapi::io::worker::CLOSE_CONN_SHUTDOWN);
 
         ng_wrk_http3_flush_close(s->ctx);
     }
     else {
-        s->ctx->gctx->worker->close_connection(conn, manapi::net::worker::CLOSE_CONN_SHUTDOWN);
+        s->ctx->gctx->worker->close_connection(conn, manapi::io::worker::CLOSE_CONN_SHUTDOWN);
 
         if (!s->ctx->active_connections) {
             auto ctx_conn = s->ctx->conn;
             // assert(ctx_conn);
 
-            s->ctx->gctx->worker->close_connection(ctx_conn, manapi::net::worker::CLOSE_CONN_SHUTDOWN);
+            s->ctx->gctx->worker->close_connection(ctx_conn, manapi::io::worker::CLOSE_CONN_SHUTDOWN);
         }
     }
 
     return manapi::ERR_OK;
 }
 
-static bool ng_wrk_http3_is_writable (const manapi::net::worker::shared_conn &conn) MANAPICORE_NOEXCEPT {
+static bool ng_wrk_http3_is_writable (const manapi::io::worker::shared_conn &conn) MANAPICORE_NOEXCEPT {
     auto const s = MANAPI_NGHTTP3_AS_STREAM (conn->wrk.data);
 
     //auto const s = conn->as<http_v2_stream_t>();
@@ -1416,12 +1416,12 @@ static bool ng_wrk_http3_is_writable (const manapi::net::worker::shared_conn &co
     return s->ctx->gctx->worker->is_writable(conn);
 }
 
-static manapi::net::worker::connection::ipdata_t * ng_wrk_http3_ipdata (manapi::net::worker::connection *conn) MANAPICORE_NOEXCEPT {
+static manapi::io::worker::connection::ipdata_t * ng_wrk_http3_ipdata (manapi::io::worker::connection *conn) MANAPICORE_NOEXCEPT {
     auto const s = MANAPI_NGHTTP3_AS_STREAM (conn->wrk.data);
     return s->ctx->gctx->http3->ipdata(conn);
 }
 
-manapi::net::worker::http_v3_callbacks_t ng_wrk_http3_callbacks {
+manapi::io::worker::http_v3_callbacks_t ng_wrk_http3_callbacks {
     .http_v3_write = ng_wrk_http3_write,
     .http_v3_on_read_stream = ng_wrk_http3_on_read_stream,
     .http_v3_want_write = ng_wrk_http3_want_write,

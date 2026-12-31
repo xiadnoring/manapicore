@@ -10,7 +10,7 @@
 #include "./ManapiContext.hpp"
 #include "./ManapiCancelToken.hpp"
 
-namespace manapi::async {
+namespace manapi::rt {
     class tmutex {
         struct tmutex_promise;
     public:
@@ -22,7 +22,7 @@ namespace manapi::async {
          * lock with cancellation token
          * @return true if it was locked, otherwise, it returns false
          */
-        manapi::future<bool> lock(ctoken cancellation);
+        manapi::future<bool> lock(cancel_token cancellation);
 
         bool try_to_lock ();
 
@@ -34,7 +34,7 @@ namespace manapi::async {
          * lock with cancellation token
          * @return sbefore_delete if it was locked, otherwise, it returns CANCELLED error
          */
-        future<manapi::status_or<sbefore_delete>> lock_guard (manapi::ctoken cancellation);
+        future<manapi::status_or<sbefore_delete>> lock_guard (manapi::cancel_token cancellation);
 
         ~tmutex ();
     private:

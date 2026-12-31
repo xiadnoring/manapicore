@@ -10,11 +10,11 @@
 //#include "../std/ManapiStopToken.hpp"
 //#include "../ManapiUtils.hpp"
 //
-//namespace manapi::net::worker {
+//namespace manapi::io::worker {
 //    class base_http;
 //}
 //
-//namespace manapi::net::worker {
+//namespace manapi::io::worker {
 //    struct sockaddr_st {
 //        char data[std::max(sizeof (struct sockaddr_in), sizeof (struct sockaddr_in6))];
 //    };
@@ -76,7 +76,7 @@
 //        template <typename T>
 //        T *as () { assert (this->ptr); return static_cast <T *> (this->ptr); }
 //
-//        manapi::ctoken cancellation;
+//        manapi::cancel_token cancellation;
 //
 //        std::unique_ptr<ipdata_t> ipdata;
 //
@@ -92,7 +92,7 @@
 //    };
 //
 //    using shared_conn = reference <worker::connection>;
-//    using ibuffpool_t = bytebuffer;
+//    using ibuffpool_t = buffer;
 //    using worker_watcher_cb = std::move_only_function<void(const shared_conn &conn, int flags, manapi::slice_complex *sc)>;
 //
 //    /**
@@ -141,12 +141,12 @@
 //        /**
 //         * required if the worker interface asks for a custom limit rate callback
 //         */
-//        void (*update_limit_rate_cb)(const manapi::net::worker::shared_conn &conn, wrk_interface_global_t *global) MANAPICORE_NOEXCEPT;
+//        void (*update_limit_rate_cb)(const manapi::io::worker::shared_conn &conn, wrk_interface_global_t *global) MANAPICORE_NOEXCEPT;
 //
 //        /**
 //         * required
 //         */
-//        int (*custom_cb)(const manapi::net::worker::shared_conn &conn, wrk_interface_global_t *global, void* data);
+//        int (*custom_cb)(const manapi::io::worker::shared_conn &conn, wrk_interface_global_t *global, void* data);
 //
 //        /**
 //         * required, if worker interface asks for a shutdown support
@@ -254,7 +254,7 @@
 //
 //        manapi::future<ssize_t> fwrite (const shared_conn &conn, manapi::slice &slice, std::size_t size, bool finish);
 //
-//        virtual void stop (manapi::stoken token) = 0;
+//        virtual void stop (manapi::stop_token token) = 0;
 //
 //        virtual void event_on (const shared_conn & conn, worker_watcher_cb&& callback, int flags) MANAPICORE_NOEXCEPT;
 //
@@ -303,11 +303,11 @@
 //         */
 //        virtual status_or<shared_conn> new_stream (const shared_conn & conn, int flags) MANAPICORE_NOEXCEPT;
 //
-//        std::shared_ptr<manapi::net::worker::worker_data_t> m_worker_data;
+//        std::shared_ptr<manapi::io::worker::worker_data_t> m_worker_data;
 //
 //        std::shared_ptr<net::worker::base_http> m_site;
 //
-//        std::shared_ptr<manapi::net::http::config> m_config;
+//        std::shared_ptr<manapi::io::http::config> m_config;
 //
 //        int notify_cb (worker_watcher_cb &cb, const shared_conn & conn, int flags, manapi::slice_complex *sc) MANAPICORE_NOEXCEPT;
 //

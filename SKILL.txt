@@ -1,6 +1,15 @@
 # SKILL.txt — libmanapicore practical reference for AI agents
 
 Generated from sources only (include/, src/, tests/, examples/, CMakeLists.txt). The `docs/` directory is OUTDATED — do not rely on it. Line references are block-level and may drift after edits; verify with grep when unsure.
+> **API RESTRUCTURED (clean break):** namespaces and classes were renamed.
+> Old → new: `manapi::async`→`manapi::rt`, `manapi::string`→`manapi::text`, `manapi::math`→`manapi::num`,
+> `manapi::net`→`manapi::io`, `manapi::fs`→`manapi::io::fs`, `crypto::base64_*`→`text::base64_*`,
+> `context`→`runtime`, `cthread`→`loop_thread`, `object_pool`/`memory_fabric()`→`allocator`,
+> `bytebuffer`→`buffer`, `stoken`→`stop_token`, `ctoken`→`cancel_token`,
+> `ethread_pool`→`task_pool`, `mthread_pool`→`worker_pool`, `fetch`→`io::http_client`,
+> `fetch_formdata`→`form_data`, `err_num`→`errc`, `gbs()`→`block_signals()`, `threadpoolfs()`→`set_fs_threadpool_size()`.
+> Codemod script: `utils/rename_api.sh`. Physical header file moves (include/rt/..., include/mem/...) are a follow-up TODO.
+
 
 ## 1. LIBRARY OVERVIEW
 
@@ -47,29 +56,29 @@ Behavior-affecting macros:
 
 ## 3. NAMESPACES & MODULE MAP
 
-- `manapi` — everything core: status/status_or, exception, future<T>, context/cthread, slice family, bytebuffer, json, bigint, timer, object_pool, fs.
-- `manapi::async` — static accessors to the current thread context: `current()`, `eventloop()`, `timerpool()`, `etaskpool()`, `mtaskpool()`, `memory_fabric()`, `log()` [include/ManapiAsync.hpp:34-51]; `run(...)` task launcher [include/std/ManapiContext.hpp:41-92].
-- `manapi::async::internal` — coroutine promise machinery; do not use.
+- `manapi` — everything core: status/status_or, exception, future<T>, context/loop_thread, slice family, buffer, json, bigint, timer, allocator, fs.
+- `manapi::async` — static accessors to the current thread context: `current()`, `eventloop()`, `timerpool()`, `etaskpool()`, `mtaskpool()`, `allocator()`, `log()` [include/ManapiAsync.hpp:34-51]; `run(...)` task launcher [include/std/ManapiContext.hpp:41-92].
+- `manapi::rt::internal` — coroutine promise machinery; do not use.
 - `manapi::string` — string utilities [include/ManapiString.hpp:18].
 - `manapi::math` — binpow, random [include/ManapiMath.hpp:18].
 - `manapi::crypto` — base64 etc. [include/crypto/ManapiBase64.hpp:17].
 - `manapi::time` — current_time [src/ManapiTime.cpp:3].
-- `manapi::fs` — async filesystem [include/fs/ManapiFilesystem.hpp:11]; `manapi::fs::path` — path utils [include/fs/ManapiFilesystem.hpp:136].
-- `manapi::net` — fetch, fetch_formdata [include/ManapiFetch.hpp:19].
+- `manapi::fs` — async filesystem [include/fs/ManapiFilesystem.hpp:11]; `manapi::io::fs::path` — path utils [include/fs/ManapiFilesystem.hpp:136].
+- `manapi::net` — fetch, form_data [include/ManapiFetch.hpp:19].
 - `manapi::debug` — log trace levels.
 - `manapi::init_tools` / `manapi::clear_tools` — global library init/cleanup [include/ManapiInitTools.hpp:19,56].
 - `manapi::ev` — libuv wrapper types (buff_t, tcp, io, status_or aliases, loop_ref) [include/ManapiEventStructures.hpp].
 
-Lookup: memory → `manapi::object_pool` + `manapi::async::memory_fabric()`; errors → `manapi::status*`; concurrency → `manapi::context` + `manapi::async`; data → `manapi::slice`/`manapi::json`; files → `manapi::fs`; HTTP client → `manapi::net::fetch`.
+Lookup: memory → `manapi::allocator` + `manapi::rt::allocator()`; errors → `manapi::status*`; concurrency → `manapi::runtime` + `manapi::async`; data → `manapi::slice`/`manapi::json`; files → `manapi::fs`; HTTP client → `manapi::io::http_client`.
 
 ## 4. TYPES & ENUMS
 
 | Name | Namespace | Purpose | Notes |
 |---|---|---|---|
-| `err_num` | manapi | error codes, google-api-style | ERR_OK=0, ERR_UNKNOWN, ERR_INVALID_ARGUMENT, ERR_NOT_FOUND, ERR_CANCELLED, ERR_DEADLINE_EXCEEDED, ERR_ALREADY_EXISTS, ERR_PERMISSION_DENIED, ERR_UNAUTHENTICATED, ERR_RESOURCE_EXHAUSTED, ERR_FAILED_PRECONDITION, ERR_ABORTED, ERR_UNAVAILABLE, ERR_OUT_OF_RANGE, ERR_UNIMPLEMENTED, ERR_INTERNAL, ERR_DATA_LOSS [include/ManapiErrors.hpp:22-125] |
+| `errc` | manapi | error codes, google-api-style | ERR_OK=0, ERR_UNKNOWN, ERR_INVALID_ARGUMENT, ERR_NOT_FOUND, ERR_CANCELLED, ERR_DEADLINE_EXCEEDED, ERR_ALREADY_EXISTS, ERR_PERMISSION_DENIED, ERR_UNAUTHENTICATED, ERR_RESOURCE_EXHAUSTED, ERR_FAILED_PRECONDITION, ERR_ABORTED, ERR_UNAVAILABLE, ERR_OUT_OF_RANGE, ERR_UNIMPLEMENTED, ERR_INTERNAL, ERR_DATA_LOSS [include/ManapiErrors.hpp:22-125] |
 | `json_err_num` | manapi | json parse errors | ERR_JSON_INVALID_CHAR, ERR_JSON_NO_SUCH_KEY, ERR_JSON_OUT_OF_RANGE, ERR_JSON_DUPLICATE_KEY, ERR_JSON_UNSUPPORTED_TYPE, ERR_JSON_UNEXPECTED_END, ... [include/json/ManapiJson.hpp:28-39] |
 | `timer_types` | manapi | timer priority | TIMER_IMPORTANT=0, TIMER_DEFAULT, TIMER_POOR [include/ManapiTimerObject.hpp:11-14] |
-| `stoken_flags` | manapi | stoken behavior | STOKEN_FLAG_IMMEDIATELY_CALL=1 [include/std/ManapiStopToken.hpp:6-8] |
+| `stoken_flags` | manapi | stop_token behavior | STOKEN_FLAG_IMMEDIATELY_CALL=1 [include/std/ManapiStopToken.hpp:6-8] |
 | `json::types` | manapi::json | variant tag | type_null=0, type_number, type_string, type_decimal, type_boolean, type_object, type_array, type_integer, type_bigint, type_pair, type_source, type_slice [include/json/ManapiJson.hpp:80-107] |
 | `fetch::option_type` | manapi::net | fetch options | OPTION_HTTP1_1, OPTION_HTTP2, OPTION_HTTP3, OPTION_ALPN, OPTION_VERBOSE, OPTION_TCP_NO_DELAY, OPTION_VERIFY_HOST, OPTION_VERIFY_PEER, OPTION_TIMEOUT [include/ManapiFetch.hpp:130-140] |
 | `slice_part_t` | manapi | one segment of a slice chain | `{ ev::buff_t buff; slice_part_t *next; }` [include/std/ManapiSlice.hpp:19-22] |
@@ -84,11 +93,11 @@ Lookup: memory → `manapi::object_pool` + `manapi::async::memory_fabric()`; err
 Value type carrying an error code + message. Copyable and movable. Not an exception by itself.
 ```cpp
 status ();
-status (err_num code, const char *msg);
-status (err_num code, std::string_view msg);
-status (err_num code, std::string msg);
+status (errc code, const char *msg);
+status (errc code, std::string_view msg);
+status (errc code, std::string msg);
 std::string_view msg () const;
-err_num code () const;
+errc code () const;
 bool ok () const;
 void log () const;                      // logs via internal logger
 std::string_view status_msg () const;   // code name as string
@@ -104,7 +113,7 @@ Result-or-status container (`E = manapi::status` by default).
 ```cpp
 status_or (T &&value);  status_or (const T &value);
 status_or (E &&st);     status_or (const E &st);
-manapi::err_num code () const;
+manapi::errc code () const;
 std::string_view message () const;
 T &&unwrap ();                                  // THROWS manapi::exception on error; moves value out
 bool ok () const noexcept;
@@ -115,19 +124,19 @@ operator bool () noexcept;
 - Free function `manapi::unwrap(x)` forwards to `x.unwrap()` [include/ManapiErrors.hpp:429-432].
 
 ### 5.3 manapi::exception [include/ManapiErrors.hpp:193-241]
-`final : public std::exception`. Carries `err_num` + message.
+`final : public std::exception`. Carries `errc` + message.
 ```cpp
-explicit exception (manapi::err_num errnum, std::string message);
-explicit exception (manapi::err_num errnum, std::string_view message);
-explicit exception (manapi::err_num errnum, std::string_view fmt, ...);   // printf-style
-explicit exception (manapi::err_num errnum, const char *message);
+explicit exception (manapi::errc errnum, std::string message);
+explicit exception (manapi::errc errnum, std::string_view message);
+explicit exception (manapi::errc errnum, std::string_view fmt, ...);   // printf-style
+explicit exception (manapi::errc errnum, const char *message);
 const char * what () const noexcept override;
-manapi::err_num err_num () const;
+manapi::errc errc () const;
 ```
-- This is the only exception type the library throws by contract (plus `std::bad_alloc` at allocation boundaries, `std::invalid_argument`/`std::out_of_range` from `manapi::string::strtoll` [src/ManapiString.cpp:243-259], and `json_parse_exception` inside the json parser, see 5.9).
+- This is the only exception type the library throws by contract (plus `std::bad_alloc` at allocation boundaries, `std::invalid_argument`/`std::out_of_range` from `manapi::text::strtoll` [src/ManapiString.cpp:243-259], and `json_parse_exception` inside the json parser, see 5.9).
 
 ### 5.4 manapi::future<T> [include/ManapiAsync.hpp:169-257]
-Lazy coroutine task type. `promise_type = manapi::async::internal::promise<T>`. Move-only; destructor destroys the coroutine frame if not released.
+Lazy coroutine task type. `promise_type = manapi::rt::internal::promise<T>`. Move-only; destructor destroys the coroutine frame if not released.
 ```cpp
 future(std::coroutine_handle<promise_type> handle);
 void reset ();                                   // destroys the coroutine frame
@@ -139,46 +148,46 @@ Awaiter operator co_await () noexcept;           // co_await inside another coro
 ```
 - Write coroutines as `manapi::future<T> name(...) { ... co_return value; }`.
 - `co_await some_future` rethrows the child's exception in the parent [include/ManapiAsync.hpp:224-234].
-- Start a coroutine either by `manapi::async::run(...)` or by `co_await`ing it. Coroutines are LAZY: `initial_suspend` returns `std::suspend_always` [include/ManapiAsync.hpp:83]; a `future` that is never run/awaited never executes and is destroyed by `reset()`.
+- Start a coroutine either by `manapi::rt::run(...)` or by `co_await`ing it. Coroutines are LAZY: `initial_suspend` returns `std::suspend_always` [include/ManapiAsync.hpp:83]; a `future` that is never run/awaited never executes and is destroyed by `reset()`.
 
-### 5.5 manapi::context and manapi::cthread [include/std/ManapiContext.hpp:130-280]
-`cthread` = one event-loop thread context (eventloop + taskpool + timerpool + logger + memory_fabric). `context` = main context that can spawn N additional loop threads. Created only via `context::create` (private ctor).
+### 5.5 manapi::runtime and manapi::loop_thread [include/std/ManapiContext.hpp:130-280]
+`loop_thread` = one event-loop thread context (eventloop + taskpool + timerpool + logger + allocator). `context` = main context that can spawn N additional loop threads. Created only via `runtime::create` (private ctor).
 ```cpp
 static manapi::status_or<std::shared_ptr<context>> create () noexcept;
 static manapi::status_or<std::shared_ptr<context>> create (std::size_t threadnum) noexcept;
 manapi::status run (std::size_t loops, std::function<void(std::function<void()> bind)> callback, int pflags = 0) noexcept;
 void run (std::function<void(std::function<void()> bind)> callback);
-static void threadpoolfs (std::size_t cnt = 4) noexcept;      // fs blocking threadpool size
+static void set_fs_threadpool_size (std::size_t cnt = 4) noexcept;      // fs blocking threadpool size
 static std::unique_ptr<manapi::sigset_t> blockedsignals () noexcept;
-static void gbs (std::unique_ptr<manapi::sigset_t> n) noexcept; // set global blocked signals
-// inherited from cthread:
+static void block_signals (std::unique_ptr<manapi::sigset_t> n) noexcept; // set global blocked signals
+// inherited from loop_thread:
 manapi::ev::status start ();                                   // run loop synchronously
-void send_stop (manapi::stoken token) noexcept;
+void send_stop (manapi::stop_token token) noexcept;
 manapi::future<> stop ();
 const async::shared_eventloop &eventloop() noexcept;
 const async::shared_timerpool &timerpool() noexcept;
 const async::shared_etaskpool &etaskpool () noexcept;
-const async::shared_memory_fabric &memory_fabric () noexcept;
+const async::shared_memory_fabric &allocator () noexcept;
 const async::shared_logger &logger() noexcept;
 ```
 - Lifecycle (from examples/00-main.cpp:11-25 and tests/tools.hpp:19-57):
   1. `manapi::init_tools::log_trace_init(...)` (optional)
-  2. `manapi::context::threadpoolfs(2..4)`
-  3. `manapi::context::gbs(manapi::context::blockedsignals())`
-  4. `auto ctx = manapi::context::create(N).unwrap();`
+  2. `manapi::runtime::set_fs_threadpool_size(2..4)`
+  3. `manapi::runtime::block_signals(manapi::runtime::blockedsignals())`
+  4. `auto ctx = manapi::runtime::create(N).unwrap();`
   5. `ctx->run(N, [](std::function<void()> bind){ bind(); /* schedule tasks here */ }).unwrap();` — blocks until loops stop.
 - `run(loops, cb)` calls `cb` once per loop copy; inside cb call `bind()` to bind the loop to the current thread [include/std/ManapiContext.hpp:246-256].
 - Thread-safety: context methods are called from the main thread before `run`; per-loop objects must be used from their own loop thread (inferred from architecture; no explicit guarantees in headers — UNKNOWN).
 
 ### 5.6 manapi::async — free API [include/ManapiAsync.hpp:34-51; include/std/ManapiContext.hpp:41-92]
 ```cpp
-const std::shared_ptr<cthread> &current () noexcept;       // current thread context
-const std::shared_ptr<cthread> &try_current () noexcept;   // may be empty
+const std::shared_ptr<loop_thread> &current () noexcept;       // current thread context
+const std::shared_ptr<loop_thread> &try_current () noexcept;   // may be empty
 const std::shared_ptr<event_loop> &eventloop () noexcept;
 const std::shared_ptr<timer_pool> &timerpool () noexcept;
-const std::shared_ptr<ethread_pool> &etaskpool () noexcept;
-const std::shared_ptr<mthread_pool> &mtaskpool () noexcept;
-const std::shared_ptr<object_pool> &memory_fabric () noexcept;
+const std::shared_ptr<task_pool> &etaskpool () noexcept;
+const std::shared_ptr<worker_pool> &mtaskpool () noexcept;
+const std::shared_ptr<allocator> &allocator () noexcept;
 bool manapi::context_exists () noexcept;                   // [include/ManapiAsync.hpp:53-55]
 
 template<typename T = void> void run(manapi::future<T> &&task);                    // fire-and-forget; errors are logged
@@ -215,7 +224,7 @@ slice (const char* n);
 slice (const char *buffer, std::size_t sz);
 slice (slice &&n) noexcept;  slice &operator=(slice &&n) noexcept;
 manapi::status resize (std::size_t size) noexcept;
-manapi::status push_back (bytebuffer buffer) noexcept;           // takes ownership
+manapi::status push_back (buffer buffer) noexcept;           // takes ownership
 void push_back (slice &&s) noexcept;                             // concatenates chains
 manapi::status push_back (const void *buffer, std::size_t size) noexcept;
 manapi::status push_back (std::string_view buffer) noexcept;
@@ -226,15 +235,15 @@ manapi::slice copy () const;
 ```
 - `slice_view` — non-owning view [include/std/ManapiSlice.hpp:283-300]. `slice_ref` — list of external (not fabric-owned) buffers [include/std/ManapiSlice.hpp:302-321]. `slice_complex` — union of slice/slice_view [include/std/ManapiSlice.hpp:323-370].
 - Ownership: `slice` owns its `slice_part_t` chain and the fabric buffers inside. `slice_view` owns nothing — the source slice must outlive it (inferred from src/std/ManapiSlice.cpp:830-846).
-- Allocation requires an async context: `slice::create` and `push_back(const void*, size)` call `manapi::async::memory_fabric()` [src/std/ManapiSlice.cpp:942-944, 1181-1200]. `slice("literal")` also allocates → needs context.
+- Allocation requires an async context: `slice::create` and `push_back(const void*, size)` call `manapi::rt::allocator()` [src/std/ManapiSlice.cpp:942-944, 1181-1200]. `slice("literal")` also allocates → needs context.
 - Error model: `status` returns; `ResourceExhausted` on OOM, `OutOfRange` on bad shifts [include/std/ManapiSlice.hpp:223-278].
 
-### 5.8 manapi::bytebuffer [include/std/ManapiBuffer.hpp:11-74]
+### 5.8 manapi::buffer [include/std/ManapiBuffer.hpp:11-74]
 Contiguous growable buffer with a front `shift` (consumed bytes). Move-only.
 ```cpp
-bytebuffer ();
-bytebuffer (void *src, std::size_t size);
-bytebuffer (void *src, std::size_t size, std::size_t reserved);
+buffer ();
+buffer (void *src, std::size_t size);
+buffer (void *src, std::size_t size, std::size_t reserved);
 char *data ();   const char *data () const;
 char &operator[] (std::size_t i_);  char &at (std::size_t i_);
 std::size_t size () const;      // logical size
@@ -247,7 +256,7 @@ void *release ();               // give up ownership
 std::size_t shift () const;  void shift (std::size_t n);  void shift_add (std::size_t n);
 bool empty () const;  operator bool () const;
 ```
-- Allocate via `manapi::async::memory_fabric()->buffer(n)` (pooled, sizes rounded to pool levels) [src/ManapiMemoryPool.cpp:257-260].
+- Allocate via `manapi::rt::allocator()->buffer(n)` (pooled, sizes rounded to pool levels) [src/ManapiMemoryPool.cpp:257-260].
 
 ### 5.9 manapi::json [include/json/ManapiJson.hpp:41-1088]
 Variant JSON value: null/integer/decimal/string/bool/object/array/bigint/pair/source/slice. Copyable, movable; recursive type.
@@ -274,22 +283,22 @@ size_t size () const;  bool empty () const;
 - `OBJECT = std::unordered_map<std::string, manapi::json, manapi::text_hash, std::equal_to<>>`, `ARRAY = std::vector<manapi::json>` [include/json/ManapiJson.hpp:43-45].
 - Arithmetic/comparison operators for INTEGER/DECIMAL/STRING and (with GMP) BIGINT are provided [include/json/ManapiJson.hpp:447-694, 1044-1083].
 - `as_*` are STRICT (wrong type → throws; exact exception UNKNOWN — verify in src/json/ManapiJson.cpp); `cast_*` convert in-place per documented notes (e.g. cast_string accepts string/integer/bigint/decimal/slice) [include/json/ManapiJson.hpp:957-1015].
-- Parsing errors: `json_parse_exception : public std::exception` with `err_num()` [include/json/ManapiJson.hpp:1090-1113]; `json::parse` returns `status_or`.
+- Parsing errors: `json_parse_exception : public std::exception` with `errc()` [include/json/ManapiJson.hpp:1090-1113]; `json::parse` returns `status_or`.
 - Initializer-list construction works: `manapi::json config = {{"key", "value"}, {"arr", manapi::json::array()}};` (used in tests/tools.hpp:93-95).
 
-### 5.10 manapi::object_pool (memory fabric) [include/ManapiMemoryPool.hpp:57-96]
+### 5.10 manapi::allocator (memory fabric) [include/ManapiMemoryPool.hpp:57-96]
 Per-context pooled allocator. `area_size() == 4096` [include/ManapiMemoryPool.hpp:82].
 ```cpp
 manapi::status_or<manapi::slice> slice (std::size_t suggested);
-manapi::status_or<manapi::bytebuffer> buffer (std::size_t suggested);
-manapi::status_or<manapi::bytebuffer> buffer (std::size_t min, std::size_t max);
-manapi::bytebuffer buffer (void *pointer, std::size_t suggested);
+manapi::status_or<manapi::buffer> buffer (std::size_t suggested);
+manapi::status_or<manapi::buffer> buffer (std::size_t min, std::size_t max);
+manapi::buffer buffer (void *pointer, std::size_t suggested);
 void free (void *ptr, std::size_t size) noexcept;
 void clear ();
 static int mem_type (std::size_t size) noexcept;
 template<typename T, typename ...Args> object_item_pool<T> get (Args&&...args);  // pooled object
 ```
-- Buffers obtained from the fabric MUST be returned with `fabric->free(ptr, size)` or owned by `slice`/`bytebuffer` destructors. `object_item_pool<T>` frees `sizeof(T)` via the fabric in its destructor [include/ManapiMemoryPool.hpp:92-95].
+- Buffers obtained from the fabric MUST be returned with `fabric->free(ptr, size)` or owned by `slice`/`buffer` destructors. `object_item_pool<T>` frees `sizeof(T)` via the fabric in its destructor [include/ManapiMemoryPool.hpp:92-95].
 - OOM returns `status_resource_exhausted` (nothrow new inside) [src/ManapiMemoryPool.cpp:149-171] — but see bugs/oom-safety.md for known leak paths.
 
 ### 5.11 manapi::timer and manapi::timer_pool [include/ManapiTimerPool.hpp:16-142; include/ManapiTimerObject.hpp]
@@ -305,22 +314,22 @@ static manapi::status_or<timer> create (bool interval, timer_types type, sync_cb
 void stop () noexcept;  void clear () noexcept;
 manapi::status again (std::size_t ms) noexcept;
 ```
-- Timers belong to the loop's timerpool: `manapi::async::timerpool()->append_timer_sync(...)` (see tests/tools.hpp:31-43).
+- Timers belong to the loop's timerpool: `manapi::rt::timerpool()->append_timer_sync(...)` (see tests/tools.hpp:31-43).
 
-### 5.12 manapi::stoken / manapi::ctoken [include/std/ManapiStopToken.hpp:11-46; include/std/ManapiCancelToken.hpp:12-90]
-- `stoken` — stop signal with callback; copyable (shared data), move-assignable; `next(token)` chains; `ref()/unref()/count()`; `reset()/clear()`; `operator bool`.
+### 5.12 manapi::stop_token / manapi::cancel_token [include/std/ManapiStopToken.hpp:11-46; include/std/ManapiCancelToken.hpp:12-90]
+- `stop_token` — stop signal with callback; copyable (shared data), move-assignable; `next(token)` chains; `ref()/unref()/count()`; `reset()/clear()`; `operator bool`.
 ```cpp
-stoken ( std::move_only_function<void()> fin_cb, int flags = 0 );
-stoken* next ( const manapi::stoken &token ) noexcept;
+stop_token ( std::move_only_function<void()> fin_cb, int flags = 0 );
+stop_token* next ( const manapi::stop_token &token ) noexcept;
 ```
-- `ctoken` — cancellation token for async ops; copyable; `sub()` creates child; `cancel()` sends signal; `is_cancelled()`; `timeout(ms)` arms a timeout; `cancel_callback(cb)` must be called only in the event loop thread [include/std/ManapiCancelToken.hpp:52-66].
-- Almost every `manapi::fs` and fetch op takes `manapi::ctoken cancellation = nullptr` [include/fs/ManapiFilesystem.hpp:12-96; include/ManapiFetch.hpp:266].
-- OOM design note (project requirement): stopping the program via stoken does not allocate at runtime — only during initialization. Do not add allocations to stop paths.
+- `cancel_token` — cancellation token for async ops; copyable; `sub()` creates child; `cancel()` sends signal; `is_cancelled()`; `timeout(ms)` arms a timeout; `cancel_callback(cb)` must be called only in the event loop thread [include/std/ManapiCancelToken.hpp:52-66].
+- Almost every `manapi::fs` and fetch op takes `manapi::cancel_token cancellation = nullptr` [include/fs/ManapiFilesystem.hpp:12-96; include/ManapiFetch.hpp:266].
+- OOM design note (project requirement): stopping the program via stop_token does not allocate at runtime — only during initialization. Do not add allocations to stop paths.
 
 ### 5.13 manapi::event_loop [include/ManapiEventLoop.hpp:82-190]
-libuv loop wrapper. Created internally by context; low-level watchers (tcp/udp/io/idle/async/timer/prepare) are created via `create_watcher_*` returning `manapi::ev::status_or<std::shared_ptr<...>>`. `send_stop(stoken)` stops the loop. Most application code should use `context`/`async` instead of touching event_loop directly.
+libuv loop wrapper. Created internally by context; low-level watchers (tcp/udp/io/idle/async/timer/prepare) are created via `create_watcher_*` returning `manapi::ev::status_or<std::shared_ptr<...>>`. `send_stop(stop_token)` stops the loop. Most application code should use `context`/`async` instead of touching event_loop directly.
 
-### 5.14 manapi::net::fetch (cURL HTTP client) [include/ManapiFetch.hpp:121-292]
+### 5.14 manapi::io::http_client (cURL HTTP client) [include/ManapiFetch.hpp:121-292]
 Requires MANAPICORE_CURL_DEPENDENCY. Shared-pointer based; create via factory.
 ```cpp
 static manapi::status_or<std::shared_ptr<fetch>> create (std::string url) noexcept;
@@ -332,14 +341,14 @@ manapi::status send_header (std::string_view key, std::string_view value) noexce
 manapi::status option (option_type type, int32_t value) noexcept;
 manapi::status recv_body (std::move_only_function<ssize_t(char *, std::size_t)> handler) noexcept;
 manapi::status recv_async_body (std::move_only_function<manapi::future<ssize_t>(manapi::slice_view buffs, bool fin)> handler) noexcept;
-future<manapi::status> perform (manapi::ctoken token = nullptr);
+future<manapi::status> perform (manapi::cancel_token token = nullptr);
 future<manapi::status_or<std::string>> text ();
 future<manapi::status_or<manapi::json>> json ();
 uint16_t status_code () const noexcept;
 std::map<std::string, std::string, std::less<>> &headers ();
 void clear ();
 ```
-- Also `fetch_formdata` for multipart: `set_text(name, value)`, `set_file(name, filepath)`, `set_callback(name, size, cb)` [include/ManapiFetch.hpp:32-116].
+- Also `form_data` for multipart: `set_text(name, value)`, `set_file(name, filepath)`, `set_callback(name, size, cb)` [include/ManapiFetch.hpp:32-116].
 - Lifecycle: create → set method/headers/body → `co_await perform(token)` → read `status_code()`/`headers()`/body via recv callbacks → `clear()` for reuse.
 
 ### 5.15 manapi::bigint (GMP only) [include/ManapiBigint.hpp; src/ManapiBigint.cpp]
@@ -416,10 +425,10 @@ manapi_log_trace(manapi::debug::LOG_TRACE_*, fmt, ...);
 ## 7. ERROR HANDLING
 
 Model: value-returning `manapi::status` / `manapi::status_or<T>` for recoverable errors; exceptions only as an escape hatch:
-- `manapi::exception` (carries `err_num`) — thrown by `.unwrap()` and some strict accessors.
+- `manapi::exception` (carries `errc`) — thrown by `.unwrap()` and some strict accessors.
 - `std::bad_alloc` — caught at module boundaries and converted to `status_resource_exhausted` (e.g. [src/ManapiFetch.cpp:827-828; src/ManapiEventLoop.cpp:1809-1811]).
 - `json_parse_exception` — internal to the json parser; surfaced by `json::parse` as a status.
-- `std::invalid_argument`/`std::out_of_range` — from `manapi::string::strtoll` [src/ManapiString.cpp:243-259].
+- `std::invalid_argument`/`std::out_of_range` — from `manapi::text::strtoll` [src/ManapiString.cpp:243-259].
 
 Correct handling pattern:
 ```cpp
@@ -432,16 +441,16 @@ auto doc = std::move(res).unwrap();                 // safe: ok() checked
 
 ## 8. THREADING & CONCURRENCY
 
-- Architecture (inferred): one event loop per thread; `context::create(N)` spawns N additional loop threads; each loop thread has its own `cthread` with its own memory fabric, timer pool, task pools [include/std/ManapiContext.hpp:130-280].
-- `manapi::async::current()` etc. are thread-local lookups — valid only on a loop thread.
-- Rule: objects bound to a loop (timers, watchers, slices allocated by that loop's fabric) must be used from that loop's thread. Cross-thread hand-off goes through task pools (`etaskpool`/`mtaskpool`) or the `bind()` callback of `context::run`.
-- `ctoken::cancel_callback` must be set only in the event loop thread [include/std/ManapiCancelToken.hpp:52-66].
-- `object_pool` has a mutex member [include/ManapiMemoryPool.hpp:3,58] — cross-thread allocation appears supported (inferred); per-loop fabrics still preferred.
+- Architecture (inferred): one event loop per thread; `runtime::create(N)` spawns N additional loop threads; each loop thread has its own `loop_thread` with its own memory fabric, timer pool, task pools [include/std/ManapiContext.hpp:130-280].
+- `manapi::rt::current()` etc. are thread-local lookups — valid only on a loop thread.
+- Rule: objects bound to a loop (timers, watchers, slices allocated by that loop's fabric) must be used from that loop's thread. Cross-thread hand-off goes through task pools (`etaskpool`/`mtaskpool`) or the `bind()` callback of `runtime::run`.
+- `cancel_token::cancel_callback` must be set only in the event loop thread [include/std/ManapiCancelToken.hpp:52-66].
+- `allocator` has a mutex member [include/ManapiMemoryPool.hpp:3,58] — cross-thread allocation appears supported (inferred); per-loop fabrics still preferred.
 - UNKNOWN: explicit thread-safety guarantees for `json`, `slice`, `timer` — treat all as NOT thread-safe; verify in src/ if in doubt.
 
 ## 9. MEMORY & RESOURCES
 
-- Ownership chain: `object_pool` (fabric) allocates 4096-byte areas and larger blocks; `slice` owns chains of parts; `bytebuffer` owns one block; `object_item_pool<T>` owns pooled objects.
+- Ownership chain: `allocator` (fabric) allocates 4096-byte areas and larger blocks; `slice` owns chains of parts; `buffer` owns one block; `object_item_pool<T>` owns pooled objects.
 - Free fabric memory with `fabric->free(ptr, size)` — size must match the allocation size class [src/ManapiMemoryPool.cpp:138-180].
 - `future` destroys its coroutine frame in `reset()`/destructor — do not `co_await` the same future twice; do not destroy a running future from inside itself (use `release()` + `coro_finish` pattern as the library does [include/std/ManapiContext.hpp:318-333]).
 - Known leak/UB risks at OOM: see bugs/oom-safety.md (fabric buffers leaked when slice part allocation fails; recursive part deleter may overflow the stack on very long chains).
@@ -454,23 +463,23 @@ auto doc = std::move(res).unwrap();                 // safe: ok() checked
 int main () {
     manapi::init_tools::log_name_enable("manapicore", true);
     manapi::init_tools::log_trace_init (manapi::debug::LOG_TRACE_LOW);
-    manapi::context::threadpoolfs(4);
-    manapi::context::gbs (manapi::context::blockedsignals());
-    auto ctx = manapi::context::create(0).unwrap();
+    manapi::runtime::set_fs_threadpool_size(4);
+    manapi::runtime::block_signals (manapi::runtime::blockedsignals());
+    auto ctx = manapi::runtime::create(0).unwrap();
     ctx->run(0, [] (std::function<void()> bind) mutable -> void {
         bind();
     }).unwrap();
     return 0;
 }
 ```
-`bind()` binds the current loop to this thread; after it returns, schedule work with `manapi::async::run(...)`.
+`bind()` binds the current loop to this thread; after it returns, schedule work with `manapi::rt::run(...)`.
 
 ### 10.2 Running a coroutine task (pattern from tests/tools.hpp:28-57)
 ```cpp
 manapi::future<> my_task() { /* co_await ... */ co_return; }
 // inside a loop thread:
-manapi::async::run(my_task());                                // fire-and-forget
-manapi::async::run(my_task(), [](std::exception_ptr err) {    // with finish callback
+manapi::rt::run(my_task());                                // fire-and-forget
+manapi::rt::run(my_task(), [](std::exception_ptr err) {    // with finish callback
     if (err) { /* handle */ }
 });
 ```
@@ -488,7 +497,7 @@ auto s = manapi::slice("hello, ");
 s.push_back(std::string_view("world!"));
 ASSERT_TRUE(s.cmp("hello, world!", 13) == 0);
 
-auto b = manapi::async::memory_fabric()->buffer(4096).unwrap();  // pooled contiguous buffer
+auto b = manapi::rt::allocator()->buffer(4096).unwrap();  // pooled contiguous buffer
 b.resize(8096);                                                  // grows, preserves data
 ```
 Requires an async context (allocations go through the fabric).
@@ -504,7 +513,7 @@ std::string out = manapi::json::stringify(config, 2);
 
 ### 10.6 HTTP client via fetch (signatures from include/ManapiFetch.hpp; full flow EXAMPLE NEEDED in examples/)
 ```cpp
-auto f = manapi::net::fetch::create("https://example.com").unwrap();
+auto f = manapi::io::http_client::create("https://example.com").unwrap();
 f->method("GET");
 auto res = co_await f->perform();          // future<status>
 if (res.ok()) { auto text = co_await f->text(); }
@@ -512,29 +521,29 @@ if (res.ok()) { auto text = co_await f->text(); }
 
 ### 10.7 Filesystem (signatures from include/fs/ManapiFilesystem.hpp:12-96)
 ```cpp
-auto exists = co_await manapi::fs::exists("/tmp/x");                 // future<ev::status_or<bool>>
-co_await manapi::fs::mkdir("/tmp/a/b", 0755, true);                  // recursive
-auto content = co_await manapi::fs::read("/tmp/a/b/file");           // future<ev::status_or<std::string>>
+auto exists = co_await manapi::io::fs::exists("/tmp/x");                 // future<ev::status_or<bool>>
+co_await manapi::io::fs::mkdir("/tmp/a/b", 0755, true);                  // recursive
+auto content = co_await manapi::io::fs::read("/tmp/a/b/file");           // future<ev::status_or<std::string>>
 ```
 
 ### 10.8 Graceful shutdown (real example: tests/tools.hpp:47-50)
 ```cpp
-manapi::async::etaskpool()->append_task([] () -> void {
-    manapi::async::eventloop()->send_stop(manapi::stoken());
+manapi::rt::etaskpool()->append_task([] () -> void {
+    manapi::rt::eventloop()->send_stop(manapi::stop_token());
 });
 ```
 
 ## 11. ANTI-PATTERNS & GOTCHAS
 
 1. DO NOT use `manapi::bigint` comparison operators (`!=`, `>`, `<`, and derived `>=`, `<=`) — they are inverted [src/ManapiBigint.cpp:460-518]. Workaround: subtract and inspect the sign, or fix the bug first.
-2. DO NOT use `manapi::crypto::base64_decode` — it encodes instead of decoding [src/crypto/ManapiBase64.cpp:694].
+2. DO NOT use `manapi::text::base64_decode` — it encodes instead of decoding [src/crypto/ManapiBase64.cpp:694].
 3. DO NOT use `slice_base::to_string()` — returns an empty string [src/std/ManapiSlice.cpp:819-828]; iterate parts and concatenate manually.
 4. DO NOT call `split(s, "")` with an empty `s` — UB (crash) [src/ManapiString.cpp:69-80].
-5. DO NOT call `manapi::math::binpow(a, n)` with `n < 0` — infinite loop [src/ManapiMath.cpp:6-16].
+5. DO NOT call `manapi::num::binpow(a, n)` with `n < 0` — infinite loop [src/ManapiMath.cpp:6-16].
 6. DO NOT call `string::replace(s, "", to)` with unlimited count — infinite loop [src/ManapiString.cpp:201-241].
 7. `.unwrap()` throws — never in destructors/noexcept functions/libuv callbacks. Check `ok()` first.
 8. Slices: `shift_add` is irreversible; `slice_view` dangles if the owner dies; `cmp(data, size)` compares against the FULL slice length (a longer slice never equals a shorter prefix).
-9. Allocation needs a context: `slice`, fabric `bytebuffer`, timers, tasks — all require a running context. Constructing `slice("...")` outside a context will fail.
+9. Allocation needs a context: `slice`, fabric `buffer`, timers, tasks — all require a running context. Constructing `slice("...")` outside a context will fail.
 10. `docs/` is outdated — do not read it. Trust headers + this file + bugs/.
 11. `bigint::stringify()` output for values < 1e-N or very long values is unreliable [src/ManapiBigint.cpp:148-170].
 12. `string::ljust` pads with '0' regardless of the `c` argument [src/ManapiString.cpp:16-27].
@@ -548,11 +557,11 @@ manapi::async::etaskpool()->append_task([] () -> void {
 - [ ] libuv >= 1.49.2 installed or fetchable.
 - [ ] Optional deps match enabled MANAPICORE_*_DEPENDENCY options.
 - [ ] Link against target `manapicore`; include `include/` and build-dir `include/`.
-- [ ] `context::threadpoolfs()` and `context::gbs(blockedsignals())` called before `context::create()`.
+- [ ] `runtime::set_fs_threadpool_size()` and `runtime::block_signals(blockedsignals())` called before `runtime::create()`.
 - [ ] All async work scheduled from inside `ctx->run(...)` bound loops.
 - [ ] Every `status_or` consumed via `ok()`/`unwrap()` pattern; no `.unwrap()` in noexcept code.
-- [ ] Fabric buffers freed or owned (slice/bytebuffer); no raw free of foreign pointers.
-- [ ] Cancellation tokens threaded through long operations (`ctoken` params).
+- [ ] Fabric buffers freed or owned (slice/buffer); no raw free of foreign pointers.
+- [ ] Cancellation tokens threaded through long operations (`cancel_token` params).
 - [ ] Tests run: `ctest` in the build dir (binaries are `tests/<name>_ctest`).
 - [ ] Known-bug list (bugs/INDEX.md) reviewed; workarounds applied where listed.
 
@@ -561,7 +570,7 @@ manapi::async::etaskpool()->append_task([] () -> void {
 - Exact exception type thrown by `json::as_*` on type mismatch — verify in src/json/ManapiJson.cpp.
 - `manapi::ev::status` vs `manapi::status` relationship and `ev::status_or<T>` alias — verify in include/ManapiEventStructures.hpp.
 - Timer start semantics: whether `append_*` timers start immediately — verify in src/ManapiTimerPool.cpp.
-- `context::run` `pflags` values — verify in src/std/ManapiContext.cpp.
+- `runtime::run` `pflags` values — verify in src/std/ManapiContext.cpp.
 - `json::parse` `flags` values — verify in src/json/ManapiJson.cpp.
 - Library version string — include/ManapiVersions.hpp.
 - HTTP server API is commented out in include/ManapiHttp.hpp — if you need a server, check git history or wait for re-enable.
@@ -574,21 +583,21 @@ manapi::async::etaskpool()->append_task([] () -> void {
 |---|---|
 | `manapi::status` | error code + message value |
 | `manapi::status_or<T>` | result or error, unwrap throws |
-| `manapi::exception` | exception carrying err_num |
+| `manapi::exception` | exception carrying errc |
 | `manapi::future<T>` | lazy coroutine task |
-| `manapi::async::run` | launch coroutine on current loop |
-| `manapi::context` | create/run event loop threads |
-| `manapi::async::memory_fabric` | pooled allocator access |
+| `manapi::rt::run` | launch coroutine on current loop |
+| `manapi::runtime` | create/run event loop threads |
+| `manapi::rt::allocator` | pooled allocator access |
 | `manapi::slice` | owning segmented byte buffer |
-| `manapi::bytebuffer` | owning contiguous buffer with shift |
+| `manapi::buffer` | owning contiguous buffer with shift |
 | `manapi::json` | JSON variant value |
 | `manapi::timer_pool` | create timeout/interval timers |
-| `manapi::ctoken` | cancellation token for async ops |
-| `manapi::stoken` | stop signal with callback |
-| `manapi::net::fetch` | cURL-based HTTP client |
+| `manapi::cancel_token` | cancellation token for async ops |
+| `manapi::stop_token` | stop signal with callback |
+| `manapi::io::http_client` | cURL-based HTTP client |
 | `manapi::fs` | async filesystem operations |
 | `manapi::string` | split/replace/random/strtoll utils |
 | `manapi::math` | binpow, random numbers |
-| `manapi::crypto::base64_encode` | base64 encoding |
+| `manapi::text::base64_encode` | base64 encoding |
 
-Top-10 most used (by frequency in tests/examples): `status_or::ok/unwrap`, `manapi::async::run`, `context::create/run`, `memory_fabric()->buffer/slice`, `slice::push_back/cmp`, `json::parse/stringify`, `timerpool()->append_*`, `string::random/split`, `fs::read/write/exists`, `ctoken`.
+Top-10 most used (by frequency in tests/examples): `status_or::ok/unwrap`, `manapi::rt::run`, `runtime::create/run`, `allocator()->buffer/slice`, `slice::push_back/cmp`, `json::parse/stringify`, `timerpool()->append_*`, `string::random/split`, `fs::read/write/exists`, `cancel_token`.

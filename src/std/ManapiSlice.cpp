@@ -45,7 +45,7 @@ static manapi::status slice_shift_add (manapi::slice_data_t *data, std::size_t s
             data->m_size -= data->m_first->buff.len;
             auto next = data->m_first->next;
             if (flags & SLICE__FLAG_CAN_FREE) {
-                manapi::async::current()->memory_fabric()->free(data->m_first->buff.base, data->m_first->buff.len);
+                manapi::rt::current()->allocator()->free(data->m_first->buff.base, data->m_first->buff.len);
                 delete data->m_first;
             }
             else if (flags & SLICE__FLAG_CAN_FREE_ONLY_DIV) {
@@ -76,7 +76,7 @@ static manapi::status slice_rshift_add( manapi::slice_data_t *data, std::size_t 
         return manapi::status_ok();
     }
 
-    auto &mem = manapi::async::current()->memory_fabric();
+    auto &mem = manapi::rt::current()->allocator();
 
     if (data->m_rshift == static_cast<std::size_t>(data->m_last->buff.len)) {
         if (flags & SLICE__FLAG_CAN_FREE) {
@@ -151,7 +151,7 @@ static manapi::status slice_rshift_add( manapi::slice_data_t *data, std::size_t 
 
 static void slice_remove_rshift (manapi::slice_data_t *data) {
     if (!data->m_last) return;
-    auto z = manapi::async::memory_fabric();
+    auto z = manapi::rt::allocator();
     std::size_t new_size = static_cast<std::size_t>(data->m_last->buff.len) - data->m_rshift;
     if (z->mem_type(static_cast<std::size_t>(data->m_last->buff.len)) == z->mem_type(new_size)) {
         data->m_size -= data->m_rshift;
@@ -159,11 +159,11 @@ static void slice_remove_rshift (manapi::slice_data_t *data) {
     }
     else {
         if (new_size) {
-            auto bf = manapi::async::memory_fabric()->buffer(new_size).unwrap();
+            auto bf = manapi::rt::allocator()->buffer(new_size).unwrap();
             ::memcpy(bf.data(), data->m_last->buff.base, static_cast<std::size_t>(data->m_last->buff.len) - data->m_rshift);
 
             data->m_size -= static_cast<std::size_t>(data->m_last->buff.len);
-            manapi::async::memory_fabric()->free(data->m_last->buff.base, data->m_last->buff.len);
+            manapi::rt::allocator()->free(data->m_last->buff.base, data->m_last->buff.len);
 
             data->m_size += new_size;
 
@@ -184,7 +184,7 @@ static void slice_remove_rshift (manapi::slice_data_t *data) {
 
 static void slice_remove_shift (manapi::slice_data_t *data) {
     if (!data->m_first) return;
-    auto z = manapi::async::memory_fabric();
+    auto z = manapi::rt::allocator();
     std::size_t new_size = static_cast<std::size_t>(data->m_first->buff.len) - data->m_shift;
     if (z->mem_type(static_cast<std::size_t>(data->m_first->buff.len)) == z->mem_type(new_size)) {
         ::memmove(data->m_first->buff.base, data->m_first->buff.base + data->m_shift, static_cast<std::size_t>(data->m_first->buff.len) - data->m_shift);
@@ -193,10 +193,10 @@ static void slice_remove_shift (manapi::slice_data_t *data) {
     }
     else {
         if (new_size) {
-            auto bf = manapi::async::memory_fabric()->buffer(new_size).unwrap();
+            auto bf = manapi::rt::allocator()->buffer(new_size).unwrap();
             ::memcpy(bf.data(), data->m_first->buff.base + data->m_shift, static_cast<std::size_t>(data->m_first->buff.len) - data->m_shift);
             data->m_size -= static_cast<std::size_t>(data->m_first->buff.len);
-            manapi::async::memory_fabric()->free(data->m_first->buff.base, data->m_first->buff.len);
+            manapi::rt::allocator()->free(data->m_first->buff.base, data->m_first->buff.len);
 
             data->m_size += new_size;
 
@@ -456,7 +456,7 @@ manapi::status manapi::slice_base::shift_add(std::size_t shift) MANAPICORE_NOEXC
                 && this->m_first->buff.len <= this->m_shift) {
             this->m_shift -= this->m_first->buff.len;
             this->m_size -= this->m_first->buff.len;
-            //manapi::async::current()->memory_fabric()->free(this->m_first->buff.base, this->m_first->buff.len);
+            //manapi::rt::current()->allocator()->free(this->m_first->buff.base, this->m_first->buff.len);
             // auto const ptr = this->m_first;
             this->m_first = this->m_first->next;
             this->m_count -= 1;
@@ -940,7 +940,7 @@ manapi::slice::slice() : slice_base(nullptr, nullptr, 0, 0, 0, 0) {
 }
 
 manapi::status_or<manapi::slice> manapi::slice::create(std::size_t n) MANAPICORE_NOEXCEPT {
-    return manapi::async::current()->memory_fabric()->slice(n);
+    return manapi::rt::current()->allocator()->slice(n);
 }
 
 manapi::slice::slice(std::unique_ptr<slice_part_t, slice_part_deleter> buffs, slice_part_t*last, uint32_t nbuff)
@@ -1034,10 +1034,10 @@ manapi::status manapi::slice::resize(std::size_t size) MANAPICORE_NOEXCEPT {
         size -= rhs;
 
         if (size) {
-            if (this->m_last && this->m_last->buff.len < manapi::object_pool::area_size()) {
+            if (this->m_last && this->m_last->buff.len < manapi::allocator::area_size()) {
                 auto sz = static_cast<std::size_t>(this->m_last->buff.len) + size;
 
-                auto bf = manapi::async::memory_fabric()->buffer(std::max(sz, manapi::object_pool::area_size())).unwrap();
+                auto bf = manapi::rt::allocator()->buffer(std::max(sz, manapi::allocator::area_size())).unwrap();
 
                 if (bf.size() >= sz) {
                     this->m_rshift = bf.size() - sz;
@@ -1049,7 +1049,7 @@ manapi::status manapi::slice::resize(std::size_t size) MANAPICORE_NOEXCEPT {
 
                 ::memcpy(bf.data(), this->m_last->buff.base, static_cast<std::size_t>(this->m_last->buff.len) - prev_rshift);
                 this->m_size -= static_cast<std::size_t>(this->m_last->buff.len);
-                manapi::async::memory_fabric()->free(this->m_last->buff.base, this->m_last->buff.len);
+                manapi::rt::allocator()->free(this->m_last->buff.base, this->m_last->buff.len);
 
                 this->m_size += bf.size();
 
@@ -1057,7 +1057,7 @@ manapi::status manapi::slice::resize(std::size_t size) MANAPICORE_NOEXCEPT {
                 this->m_last->buff.base = static_cast<char *>(bf.release());
 
                 if (sz) {
-                    auto slice = manapi::async::memory_fabric()->slice(sz);
+                    auto slice = manapi::rt::allocator()->slice(sz);
                     if (!slice.ok())
                         return slice.err();
 
@@ -1065,7 +1065,7 @@ manapi::status manapi::slice::resize(std::size_t size) MANAPICORE_NOEXCEPT {
                 }
             }
             else {
-                auto slice = manapi::async::memory_fabric()->slice(size);
+                auto slice = manapi::rt::allocator()->slice(size);
                 if (!slice.ok())
                     return slice.err();
                 this->push_back(slice.unwrap());
@@ -1076,7 +1076,7 @@ manapi::status manapi::slice::resize(std::size_t size) MANAPICORE_NOEXCEPT {
     return status_ok();
 }
 
-manapi::status manapi::slice::push_back(bytebuffer buffer) MANAPICORE_NOEXCEPT {
+manapi::status manapi::slice::push_back(buffer buffer) MANAPICORE_NOEXCEPT {
     if (buffer.empty()) return status_ok();
 
     std::unique_ptr<slice_part_t> t (new (std::nothrow) slice_part_t{});
@@ -1173,7 +1173,7 @@ manapi::status manapi::slice::push_back(const ev::buff_t *buff) MANAPICORE_NOEXC
         manapi_log_error(e.what());
     }
 
-    manapi::async::memory_fabric()->free ( buff->base, static_cast<std::size_t>(buff->len) );
+    manapi::rt::allocator()->free ( buff->base, static_cast<std::size_t>(buff->len) );
 
     return status_resource_exhausted();
 }
@@ -1228,7 +1228,7 @@ manapi::status_or<manapi::slice> manapi::slice::split(std::size_t start, std::si
                 std::size_t cc_shift_sub = 0, cc_rshift_sub = 0;
                 if (res.m_first == this->m_first) cc_shift_sub = this->m_shift;
                 if (res.m_last == this->m_last) cc_rshift_sub = this->m_rshift;
-                auto cc = manapi::async::memory_fabric()->slice(res.m_shift + res.m_rshift - cc_shift_sub - cc_rshift_sub).unwrap();
+                auto cc = manapi::rt::allocator()->slice(res.m_shift + res.m_rshift - cc_shift_sub - cc_rshift_sub).unwrap();
 
                 assert(!cc.shift());
 
@@ -1321,7 +1321,7 @@ void manapi::slice::clear() MANAPICORE_NOEXCEPT {
     auto cur = this->m_first;
 
     while (cur&&cur != this->m_last->next) {
-        manapi::async::current()->memory_fabric()->free(cur->buff.base, cur->buff.len);
+        manapi::rt::current()->allocator()->free(cur->buff.base, cur->buff.len);
         delete std::exchange(cur, cur->next);
     }
 
@@ -1332,7 +1332,7 @@ void manapi::slice::clear() MANAPICORE_NOEXCEPT {
 }
 
 manapi::slice manapi::slice::copy() const {
-    auto nsv = manapi::async::memory_fabric()->slice(this->size()).unwrap();
+    auto nsv = manapi::rt::allocator()->slice(this->size()).unwrap();
     nsv.copy_from(*this, 0, 0, this->size()).unwrap();
     return std::move(nsv);
 }

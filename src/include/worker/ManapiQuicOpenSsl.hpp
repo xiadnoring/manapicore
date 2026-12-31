@@ -12,7 +12,7 @@
 
 #       define MANAPICORE_OPENSSL_QUIC_SUPPORT
 
-namespace manapi::net::worker {
+namespace manapi::io::worker {
     class openssl_quic : public udp {
     protected:
         struct quic_conn_t;
@@ -27,7 +27,7 @@ namespace manapi::net::worker {
 
         manapi::future<status> init(std::size_t deep) override;
 
-        void stop(manapi::stoken token) override;
+        void stop(manapi::stop_token token) override;
 
         void close_connection(shared_conn conn, int flags) MANAPICORE_NOEXCEPT override;
 
@@ -43,7 +43,7 @@ namespace manapi::net::worker {
 
         MANAPICORE_NODISCARD std::size_t recv_count(const shared_conn &conn) const MANAPICORE_NOEXCEPT override;
 
-        bytebuffer recv_first_buffer(const shared_conn &conn) MANAPICORE_NOEXCEPT override;
+        buffer recv_first_buffer(const shared_conn &conn) MANAPICORE_NOEXCEPT override;
 
         ssize_t sync_write(const shared_conn &conn, ev::buff_t *buff, uint32_t nbuff, bool finish) MANAPICORE_NOEXCEPT override;
 
@@ -103,7 +103,7 @@ namespace manapi::net::worker {
 
         std::unordered_map <std::string, std::map<std::uintptr_t, shared_conn>, manapi::text_hash, std::equal_to<>> conns_;
     private:
-        static manapi::status load_params (manapi::net::worker::openssl_quic *w, SSL_CTX *ctx, manapi::json sslconfig);
+        static manapi::status load_params (manapi::io::worker::openssl_quic *w, SSL_CTX *ctx, manapi::json sslconfig);
 
         static int select_alpn (SSL *ssl, const unsigned char **out, unsigned char *out_len, const unsigned char *in, unsigned int in_len, void *arg);
 

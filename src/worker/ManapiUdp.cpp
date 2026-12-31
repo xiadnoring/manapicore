@@ -10,27 +10,27 @@
 //#include "std/ManapiEasyCancelToken.hpp"
 //#include "../include/ManapiUtils.hpp"
 //
-//manapi::net::worker::udp::udp() : worker::interface_worker(), m_sockaddrin() {
+//manapi::io::worker::udp::udp() : worker::interface_worker(), m_sockaddrin() {
 //    this->m_local = nullptr;
 //}
 //
-//manapi::net::worker::udp::~udp() {
+//manapi::io::worker::udp::~udp() {
 //    ev::getaddrinfo::free(this->m_local);
 //
 //    if (this->m_udp_accept) {
-//        if (manapi::async::eventloop()->has_stop_callback( this->m_udp_accept )) {
-//            manapi::async::eventloop()->stop_callback(this->m_udp_accept, nullptr);
+//        if (manapi::rt::eventloop()->has_stop_callback( this->m_udp_accept )) {
+//            manapi::rt::eventloop()->stop_callback(this->m_udp_accept, nullptr);
 //            this->m_token.unref();
 //        }
 //        assert(!this->m_udp_accept->recv_stop());
-//        manapi::async::eventloop()->stop_watcher( std::move(this->m_udp_accept) );
+//        manapi::rt::eventloop()->stop_watcher( std::move(this->m_udp_accept) );
 //    }
 //}
 //
-//manapi::future<manapi::status> manapi::net::worker::udp::init(std::size_t deep) {
+//manapi::future<manapi::status> manapi::io::worker::udp::init(std::size_t deep) {
 //
 //    {
-//        auto st = co_await manapi::net::worker::interface_worker::init( deep + 1 );
+//        auto st = co_await manapi::io::worker::interface_worker::init( deep + 1 );
 //        if (!st.ok()) co_return std::move(st);
 //    }
 //
@@ -55,7 +55,7 @@
 //    manapi_log_trace(debug::LOG_TRACE_HIGH, "UDP PORT USED: %.*s. %.*s:%.*s",
 //        port.size(), port.data(), address.size(), address.data(), port.size(), port.data());
 //
-//    this->m_udp_accept = manapi::async::current()->eventloop()->create_watcher_udp([this] (const std::shared_ptr<ev::udp> &w, ssize_t nread, const ev::buff_t *buf, const sockaddr *addr, unsigned flags)
+//    this->m_udp_accept = manapi::rt::current()->eventloop()->create_watcher_udp([this] (const std::shared_ptr<ev::udp> &w, ssize_t nread, const ev::buff_t *buf, const sockaddr *addr, unsigned flags)
 //        -> void {
 //        if (nread > 0 && addr)
 //            this->onrecv(w, buf->base, static_cast<ssize_t>(nread), addr, flags);
@@ -67,7 +67,7 @@
 //        this->recv_buffer_alloc(nread, buff);
 //    }).unwrap();
 //
-//    manapi::async::current()->eventloop()->stop_callback(this->m_udp_accept,
+//    manapi::rt::current()->eventloop()->stop_callback(this->m_udp_accept,
 //        [ this ](const ev::shared_udp &) -> void { this->m_token.unref(); });
 //    this->m_token.ref();
 //
@@ -101,18 +101,18 @@
 //    co_return status_ok();
 //}
 //
-//void manapi::net::worker::udp::stop(manapi::stoken token) {
-//    manapi::async::current()->eventloop()->stop_watcher(std::move(this->m_udp_accept));
-//    manapi::net::worker::interface_worker::stop(token);
+//void manapi::io::worker::udp::stop(manapi::stop_token token) {
+//    manapi::rt::current()->eventloop()->stop_watcher(std::move(this->m_udp_accept));
+//    manapi::io::worker::interface_worker::stop(token);
 //}
 //
-//void manapi::net::worker::udp::recv_buffer_dealloc(const ev::buff_t *buf) {
+//void manapi::io::worker::udp::recv_buffer_dealloc(const ev::buff_t *buf) {
 //    /* free */
-//    manapi::async::memory_fabric()->free(buf->base, buf->len);
+//    manapi::rt::allocator()->free(buf->base, buf->len);
 //}
 //
-//void manapi::net::worker::udp::recv_buffer_alloc(std::size_t nread, ev::buff_t *buff) {
-//    auto bufres = manapi::async::memory_fabric()->buffer(1, nread);
+//void manapi::io::worker::udp::recv_buffer_alloc(std::size_t nread, ev::buff_t *buff) {
+//    auto bufres = manapi::rt::allocator()->buffer(1, nread);
 //    if (bufres.ok()) {
 //        auto buffer = bufres.unwrap();
 //        buff->len = static_cast<decltype(buff->len)>(buffer.realsize());

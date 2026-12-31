@@ -4,13 +4,13 @@
 //#include "./ManapiBaseWorker.hpp"
 //#include "./ManapiInterfaceWorker.hpp"
 //
-//namespace manapi::net::worker {
+//namespace manapi::io::worker {
 //    class udp : public worker::interface_worker {
 //    public:
 //        udp();
 //        ~udp() override;
 //        manapi::future<status> init(std::size_t deep) override;
-//        void stop(manapi::stoken token) override;
+//        void stop(manapi::stop_token token) override;
 //        virtual void onrecv (const std::shared_ptr<ev::udp> &watcher, char *buff, ssize_t size, const sockaddr *addr, unsigned flags) = 0;
 //    protected:
 //        virtual void recv_buffer_dealloc (const ev::buff_t *buf);

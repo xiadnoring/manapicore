@@ -23,3 +23,11 @@
 | OVERFLOW-001 | binpow-negative-exponent.md | math | OVERFLOW, CRITICAL |
 | OVERFLOW-002 | slice-vla-stack.md | slice | OVERFLOW, IMPORTANT, CROSS-COMPILE |
 | CROSS-001 | cross-compile-notes.md | build | CROSS-COMPILE, LOW |
+
+---
+
+**NOTE (API restructure):** 2026-12-31 the public API was renamed (clean break):
+`context`→`runtime`, `cthread`→`loop_thread`, `object_pool`/`memory_fabric()`→`allocator`, `bytebuffer`→`buffer`,
+`stoken`→`stop_token`, `ctoken`→`cancel_token`, `fetch`→`io::http_client`, `err_num`→`errc`,
+`manapi::async`→`manapi::rt`, `manapi::string`→`manapi::text`, `manapi::math`→`manapi::num`, `manapi::net`→`manapi::io`, `manapi::fs`→`manapi::io::fs`.
+File paths in the reports above still point to the same source files (paths unchanged), but LINE NUMBERS may have drifted — re-locate by symbol name.

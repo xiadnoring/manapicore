@@ -14,21 +14,21 @@
 //#include "../include/ManapiHttpInternal.hpp"
 //#include "../include/http/ManapiNgHttp2Interface.hpp"
 //
-//extern manapi::net::worker::http_v2_callbacks_t ng_wrk_http2_callbacks;
+//extern manapi::io::worker::http_v2_callbacks_t ng_wrk_http2_callbacks;
 //
 //enum http2_stream_flags {
 //    HTTP2_STREAM_WANT_READ = manapi::ev::READ,
 //    HTTP2_STREAM_WANT_WRITE = manapi::ev::WRITE,
 //    HTTP2_STREAM_CLOSED = manapi::ev::DISCONNECT,
-//    HTTP2_STREAM_REMOVED = manapi::net::worker::base::CONN_REMOVED,
-//    HTTP2_STREAM_RECV_END = manapi::net::worker::base::CONN_RECV_END,
-//    HTTP2_STREAM_SEND_END  = manapi::net::worker::base::CONN_SEND_END,
-//    HTTP2_STREAM_IO_WAITING = manapi::net::worker::base::CONN_IO_WAITING,
-//    HTTP2_STREAM_TOP_READ = manapi::net::worker::base::CONN_TOP_READ,
-//    HTTP2_STREAM_IS_READING = manapi::net::worker::base::CONN_MAX_CODE << 1,
-//    HTTP2_STREAM_TRAILERS = manapi::net::worker::base::CONN_MAX_CODE << 2,
-//    HTTP2_STREAM_DEFERRED_WRITE = manapi::net::worker::base::CONN_MAX_CODE << 3,
-//    HTTP2_STREAM_RECV_HEADERS = manapi::net::worker::base::CONN_MAX_CODE << 4
+//    HTTP2_STREAM_REMOVED = manapi::io::worker::base::CONN_REMOVED,
+//    HTTP2_STREAM_RECV_END = manapi::io::worker::base::CONN_RECV_END,
+//    HTTP2_STREAM_SEND_END  = manapi::io::worker::base::CONN_SEND_END,
+//    HTTP2_STREAM_IO_WAITING = manapi::io::worker::base::CONN_IO_WAITING,
+//    HTTP2_STREAM_TOP_READ = manapi::io::worker::base::CONN_TOP_READ,
+//    HTTP2_STREAM_IS_READING = manapi::io::worker::base::CONN_MAX_CODE << 1,
+//    HTTP2_STREAM_TRAILERS = manapi::io::worker::base::CONN_MAX_CODE << 2,
+//    HTTP2_STREAM_DEFERRED_WRITE = manapi::io::worker::base::CONN_MAX_CODE << 3,
+//    HTTP2_STREAM_RECV_HEADERS = manapi::io::worker::base::CONN_MAX_CODE << 4
 //    //HTTP2_STREAM_START_WORK_WAIT = 2048
 //};
 //
@@ -38,14 +38,14 @@
 //    HTTP2_CTX_LOOP = 1<<2
 //};
 //
-//struct manapi::net::worker::ng_wrk_http2_ctx_global_t {
+//struct manapi::io::worker::ng_wrk_http2_ctx_global_t {
 //    std::shared_ptr<net::worker::http_v2> http2;
 //    net::worker::base *worker;
 //};
 //
-//struct http_v2_stream_t : manapi::net::worker::http_v2_stream_base_t {
+//struct http_v2_stream_t : manapi::io::worker::http_v2_stream_base_t {
 //    int id;
-//    std::unique_ptr<manapi::net::http::request_data_t> req;
+//    std::unique_ptr<manapi::io::http::request_data_t> req;
 //};
 //
 //struct nghttp2_session_deleter {
@@ -60,7 +60,7 @@
 //    }
 //};
 //
-//struct manapi::net::worker::ng_wrk_http2_ctx_t {
+//struct manapi::io::worker::ng_wrk_http2_ctx_t {
 //    ng_wrk_http2_ctx_global_t *gctx;
 //    char flgs;
 //    std::unique_ptr<nghttp2_session, nghttp2_session_deleter> ctx;
@@ -73,8 +73,8 @@
 //    std::size_t size;
 //};
 //
-//static int ng_wrk_http2_cleanup (manapi::net::worker::connection *conn, manapi::net::worker::wrk_interface_global_t *global, manapi::net::worker::base *w) MANAPICORE_NOEXCEPT {
-//    auto wrk_data = static_cast<manapi::net::worker::ng_wrk_http2_ctx_t *>(conn->wrk.data);
+//static int ng_wrk_http2_cleanup (manapi::io::worker::connection *conn, manapi::io::worker::wrk_interface_global_t *global, manapi::io::worker::base *w) MANAPICORE_NOEXCEPT {
+//    auto wrk_data = static_cast<manapi::io::worker::ng_wrk_http2_ctx_t *>(conn->wrk.data);
 //    if (wrk_data)
 //        wrk_data->ctx.reset();
 //    delete wrk_data;
@@ -95,15 +95,15 @@
 //    return manapi::ERR_OK;
 //}
 //
-//static void ng_wrk_http2_on_close (const manapi::net::worker::shared_conn &conn) {
-//    auto wrk_ctx = static_cast<manapi::net::worker::ng_wrk_http2_ctx_t *> (conn->wrk.data);
+//static void ng_wrk_http2_on_close (const manapi::io::worker::shared_conn &conn) {
+//    auto wrk_ctx = static_cast<manapi::io::worker::ng_wrk_http2_ctx_t *> (conn->wrk.data);
 //    if (!wrk_ctx)
 //        return;
 //
 //    if (!wrk_ctx->streams_size
 //        && wrk_ctx->flgs & HTTP2_CTX_WANT_CLOSE) {
 //        wrk_ctx->gctx->worker->event_on(wrk_ctx->conn, nullptr);
-//        wrk_ctx->gctx->worker->close_connection(wrk_ctx->conn, manapi::net::worker::CLOSE_CONN_SHUTDOWN);
+//        wrk_ctx->gctx->worker->close_connection(wrk_ctx->conn, manapi::io::worker::CLOSE_CONN_SHUTDOWN);
 //
 //        if (!(wrk_ctx->flgs & HTTP2_CTX_IS_CLOSED)) {
 //            manapi::reference ref (wrk_ctx->conn);
@@ -115,11 +115,11 @@
 //}
 //
 //
-//static void ng_wrk_http2_close_connection (manapi::net::worker::shared_conn conn, manapi::net::worker::shared_conn sconn, manapi::net::worker::base *w, bool ok) MANAPICORE_NOEXCEPT {
+//static void ng_wrk_http2_close_connection (manapi::io::worker::shared_conn conn, manapi::io::worker::shared_conn sconn, manapi::io::worker::base *w, bool ok) MANAPICORE_NOEXCEPT {
 //    auto const sdata = sconn->as<http_v2_stream_t>();
-//    auto ctx = static_cast<manapi::net::worker::ng_wrk_http2_ctx_t *>(conn->wrk.data);
+//    auto ctx = static_cast<manapi::io::worker::ng_wrk_http2_ctx_t *>(conn->wrk.data);
 //
-//    auto const flags = ok ? manapi::net::worker::CLOSE_CONN_SHUTDOWN : manapi::net::worker::CLOSE_CONN_ERR;
+//    auto const flags = ok ? manapi::io::worker::CLOSE_CONN_SHUTDOWN : manapi::io::worker::CLOSE_CONN_ERR;
 //    manapi_log_ftrace(manapi::debug::trace_level::LOG_TRACE_LOW, "nghttp2: close conn id=%zu ctx=%p", sdata->id, ctx);
 //    ctx->gctx->http2->close_connection(sconn, flags);
 //    auto it = ctx->streams.find(sdata->id);
@@ -139,13 +139,13 @@
 //    }
 //}
 //
-//static void ng_wrk_http2_rst_streams (manapi::net::worker::ng_wrk_http2_ctx_t *ctx) {
+//static void ng_wrk_http2_rst_streams (manapi::io::worker::ng_wrk_http2_ctx_t *ctx) {
 //    for (const auto &s : ctx->streams) {
 //        if (!s.second)
 //            continue;
 //        auto data = s.second->as<http_v2_stream_t>();
 //        if (data->flags & HTTP2_STREAM_RECV_HEADERS) {
-//            ctx->gctx->http2->close_connection(s.second, manapi::net::worker::CLOSE_CONN_ERR);
+//            ctx->gctx->http2->close_connection(s.second, manapi::io::worker::CLOSE_CONN_ERR);
 //        }
 //        else {
 //            ng_wrk_http2_close_connection (ctx->conn, s.second, ctx->gctx->worker, false);
@@ -154,15 +154,15 @@
 //}
 //
 //static int ng_wrk_http2_on_stream_close_callback (nghttp2_session *session, int32_t stream_id, uint32_t error_code, void *user_data) {
-//    auto const sess = static_cast<manapi::net::worker::ng_wrk_http2_ctx_t *>(user_data);
-//    auto conn = static_cast<manapi::net::worker::shared_conn *>(nghttp2_session_get_stream_user_data(session, stream_id));
+//    auto const sess = static_cast<manapi::io::worker::ng_wrk_http2_ctx_t *>(user_data);
+//    auto conn = static_cast<manapi::io::worker::shared_conn *>(nghttp2_session_get_stream_user_data(session, stream_id));
 //    if (!conn)
 //        return 0;
 //
 //    auto sconn = *conn;
 //    auto data = sconn->as<http_v2_stream_t>();
 //    if (data->flags & HTTP2_STREAM_RECV_HEADERS) {
-//        sess->gctx->http2->close_connection(sconn, manapi::net::worker::CLOSE_CONN_ERR);
+//        sess->gctx->http2->close_connection(sconn, manapi::io::worker::CLOSE_CONN_ERR);
 //    }
 //    else {
 //        ng_wrk_http2_close_connection (sess->conn, sconn, sess->gctx->worker, false);
@@ -171,7 +171,7 @@
 //    return 0;
 //}
 //
-//static void ng_wrk_http2_try_send_goaway (manapi::net::worker::ng_wrk_http2_ctx_t *wrk_ctx) MANAPICORE_NOEXCEPT {
+//static void ng_wrk_http2_try_send_goaway (manapi::io::worker::ng_wrk_http2_ctx_t *wrk_ctx) MANAPICORE_NOEXCEPT {
 //    auto http_v2_ctx = wrk_ctx->ctx.get();
 //    constexpr char shutdown_msg[] = "shutdown";
 //    if (!(wrk_ctx->flgs & HTTP2_CTX_WANT_CLOSE)) {
@@ -184,8 +184,8 @@
 //    }
 //}
 //
-//static int ng_wrk_http2(const manapi::net::worker::shared_conn &conn, int flags, const char *buffer, std::size_t nsize, manapi::net::worker::ibuffpool_t *p, manapi::net::worker::wrk_interface_global_t *global, manapi::net::worker::base *w) MANAPICORE_NOEXCEPT {
-//    auto wrk_ctx = static_cast<manapi::net::worker::ng_wrk_http2_ctx_t *> (conn->wrk.data);
+//static int ng_wrk_http2(const manapi::io::worker::shared_conn &conn, int flags, const char *buffer, std::size_t nsize, manapi::io::worker::ibuffpool_t *p, manapi::io::worker::wrk_interface_global_t *global, manapi::io::worker::base *w) MANAPICORE_NOEXCEPT {
+//    auto wrk_ctx = static_cast<manapi::io::worker::ng_wrk_http2_ctx_t *> (conn->wrk.data);
 //    auto http_v2_ctx = wrk_ctx->ctx.get();
 //
 //    if (wrk_ctx->flgs & HTTP2_CTX_LOOP)
@@ -197,7 +197,7 @@
 //        goto err;
 //    }
 //
-//    if (flags & manapi::net::worker::base::CONN_WANT_CLOSE) {
+//    if (flags & manapi::io::worker::base::CONN_WANT_CLOSE) {
 //        ng_wrk_http2_try_send_goaway (wrk_ctx);
 //    }
 //
@@ -256,7 +256,7 @@
 //
 //        ng_wrk_http2_write(http_v2_ctx);
 //
-//        wrk_ctx->gctx->worker->event_toggle(wrk_ctx->conn, false, manapi::net::worker::base::CONN_WANT_CLOSE);
+//        wrk_ctx->gctx->worker->event_toggle(wrk_ctx->conn, false, manapi::io::worker::base::CONN_WANT_CLOSE);
 //
 //        wrk_ctx->flgs ^= HTTP2_CTX_LOOP;
 //
@@ -269,7 +269,7 @@
 //std::size_t ss5 =0 ;
 //
 //static ssize_t ng_wrk_http2_send_callback(nghttp2_session *session, const uint8_t *data, size_t length, int flags, void *user_data) {
-//    auto const s = static_cast<manapi::net::worker::ng_wrk_http2_ctx_t *>(user_data);
+//    auto const s = static_cast<manapi::io::worker::ng_wrk_http2_ctx_t *>(user_data);
 //
 //    ss5 += length;
 //
@@ -288,11 +288,11 @@
 //}
 //
 //static int ng_wrk_http2_on_frame_recv_callback (nghttp2_session *session, const nghttp2_frame *frame, void *user_data) {
-//    auto const sess = static_cast<manapi::net::worker::ng_wrk_http2_ctx_t *>(user_data);
+//    auto const sess = static_cast<manapi::io::worker::ng_wrk_http2_ctx_t *>(user_data);
 //    switch (frame->hd.type) {
 //        case NGHTTP2_DATA: {
 //
-//            auto const conn = static_cast<manapi::net::worker::shared_conn *>(nghttp2_session_get_stream_user_data(session, frame->hd.stream_id));
+//            auto const conn = static_cast<manapi::io::worker::shared_conn *>(nghttp2_session_get_stream_user_data(session, frame->hd.stream_id));
 //            if (!conn)
 //                return 0;
 //
@@ -308,7 +308,7 @@
 //            break;
 //        }
 //        case NGHTTP2_HEADERS: {
-//            auto const conn = static_cast<manapi::net::worker::shared_conn *>(nghttp2_session_get_stream_user_data(session, frame->hd.stream_id));
+//            auto const conn = static_cast<manapi::io::worker::shared_conn *>(nghttp2_session_get_stream_user_data(session, frame->hd.stream_id));
 //            if (!conn)
 //                return 0;
 //
@@ -335,22 +335,22 @@
 //
 //                        sess->gctx->worker->waiting(sess->conn, false);
 //
-//                        int status = manapi::net::http::OK_200;
+//                        int status = manapi::io::http::OK_200;
 //
 //                        auto heit = s->req->headers.extract(":path");
 //                        if (heit.empty()) {
-//                            status = manapi::net::http::BAD_REQUEST_400;
+//                            status = manapi::io::http::BAD_REQUEST_400;
 //                            s->req->uri = "/";
 //                            s->req->divided = -1;
 //                        }
 //                        else {
 //                            s->req->uri = std::move(heit.mapped());
-//                            manapi::net::http::url_decode_stream url_decoder;
+//                            manapi::io::http::url_decode_stream url_decoder;
 //                            if (auto rhs = url_decoder << s->req->uri) {
 //                                s->req->divided = -1;
 //                                s->req->uri = "/";
 //
-//                                status = manapi::net::http::BAD_REQUEST_400;
+//                                status = manapi::io::http::BAD_REQUEST_400;
 //                            }
 //                            else {
 //                                s->req->path = url_decoder.result();
@@ -360,14 +360,14 @@
 //
 //                        heit = s->req->headers.extract(":method");
 //                        if (heit.empty()) {
-//                            status = manapi::net::http::BAD_REQUEST_400;
+//                            status = manapi::io::http::BAD_REQUEST_400;
 //                            s->req->method = "GET";
 //                        }
 //                        else {
 //                            s->req->method = std::move(heit.mapped());
 //                        }
 //
-//                        auto hit = s->req->headers.find(manapi::net::http::H_CONTENT_LENGTH);
+//                        auto hit = s->req->headers.find(manapi::io::http::H_CONTENT_LENGTH);
 //                        if (hit == s->req->headers.end()) {
 //                            s->req->body_size = -1;
 //                        }
@@ -382,7 +382,7 @@
 //                            }
 //
 //                            if (s->req->body_size < 0) {
-//                                status = manapi::net::http::BAD_REQUEST_400;
+//                                status = manapi::io::http::BAD_REQUEST_400;
 //                                s->req->body_size = 0;
 //                            }
 //                        }
@@ -392,12 +392,12 @@
 //                        auto const req_ptr = s->req.get();
 //                        manapi_log_trace("http2: %d stream on %.*s", id, req_ptr->uri.size(), req_ptr->uri.data());
 //                        try {
-//                            auto cdata = std::make_unique<manapi::net::http::internal::handle_data_t>(sconn, sess->gctx->http2,
-//                                req_ptr, std::make_unique<manapi::net::http::internal::cont_callback_cb_t>(
+//                            auto cdata = std::make_unique<manapi::io::http::internal::handle_data_t>(sconn, sess->gctx->http2,
+//                                req_ptr, std::make_unique<manapi::io::http::internal::cont_callback_cb_t>(
 //                                [w = sess->gctx->worker, sconn, conn = sess->conn] (bool ok) mutable
 //                                -> void {
 //                                    // MANAPICORE_MUST_ALLOC_START
-//                                    // manapi::async::current()->etaskpool()->append_task(
+//                                    // manapi::rt::current()->etaskpool()->append_task(
 //                                    //     [w, ok, conn, sconn] () mutable  -> void {
 //                                            ng_wrk_http2_close_connection((conn), (sconn), w, ok);
 //                                    // });
@@ -407,8 +407,8 @@
 //                            // this->event_on(conn, std::unique_ptr<worker_watcher_cb>(nullptr));
 //                            // this->event_flags(conn, 0);
 //
-//                            cdata->router = manapi::net::http::server::cast(sess->gctx->worker->m_site.get())->handler(req_ptr);
-//                            manapi::net::http::internal::handle_income_request(std::move(cdata), status);
+//                            cdata->router = manapi::io::http::server::cast(sess->gctx->worker->m_site.get())->handler(req_ptr);
+//                            manapi::io::http::internal::handle_income_request(std::move(cdata), status);
 //                        }
 //                        catch (std::exception const &e) {
 //                            manapi_log_error("%s: %s failed due to %s", "nghttp2", "client start", e.what());
@@ -460,11 +460,11 @@
 //}
 //
 //static int ng_wrk_http2_on_header_callback (nghttp2_session *session, const nghttp2_frame *frame, const uint8_t *name, size_t namelen, const uint8_t *value, size_t valuelen, uint8_t flags, void *user_data) {
-//    auto const sess = static_cast<manapi::net::worker::ng_wrk_http2_ctx_t *>(user_data);
+//    auto const sess = static_cast<manapi::io::worker::ng_wrk_http2_ctx_t *>(user_data);
 //    switch (frame->hd.type) {
 //        case NGHTTP2_HEADERS: {
 //
-//            auto conn = static_cast<manapi::net::worker::shared_conn *>(nghttp2_session_get_stream_user_data(session, frame->hd.stream_id));
+//            auto conn = static_cast<manapi::io::worker::shared_conn *>(nghttp2_session_get_stream_user_data(session, frame->hd.stream_id));
 //            if (!conn)
 //                break;
 //
@@ -505,7 +505,7 @@
 //                        s->req->trailers.insert({std::string(name_str), std::string(value_str)});
 //                    }
 //                    else {
-//                        if (manapi::net::http::header_has_more_fields(it->first)) {
+//                        if (manapi::io::http::header_has_more_fields(it->first)) {
 //                            it->second.append(", ");
 //                            it->second.append(value_str);
 //                        }
@@ -533,7 +533,7 @@
 //                        s->req->headers.insert({std::string(name_str), std::string(value_str)});
 //                    }
 //                    else {
-//                        if (manapi::net::http::header_has_more_fields(it->first)) {
+//                        if (manapi::io::http::header_has_more_fields(it->first)) {
 //                            it->second.append(", ");
 //                            it->second.append(value_str);
 //                        }
@@ -557,8 +557,8 @@
 //}
 //
 //static int ng_wrk_http2_data_chunk_recv_callback (nghttp2_session *session, uint8_t flags, int32_t stream_id, const uint8_t *data, size_t len, void *user_data) {
-//    auto const sess = static_cast<manapi::net::worker::ng_wrk_http2_ctx_t *>(user_data);
-//    auto conn = static_cast<manapi::net::worker::shared_conn *>(nghttp2_session_get_stream_user_data(session, stream_id));
+//    auto const sess = static_cast<manapi::io::worker::ng_wrk_http2_ctx_t *>(user_data);
+//    auto conn = static_cast<manapi::io::worker::shared_conn *>(nghttp2_session_get_stream_user_data(session, stream_id));
 //    if (!conn)
 //        return NGHTTP2_ERR_STREAM_CLOSED;
 //
@@ -566,7 +566,7 @@
 //
 //    auto const config = sess->gctx->worker->m_config.get();
 //
-//    auto rhs = manapi::net::worker::base::connection_io_send(&s->top->recv, reinterpret_cast<const char*>(data),
+//    auto rhs = manapi::io::worker::base::connection_io_send(&s->top->recv, reinterpret_cast<const char*>(data),
 //        len,  config->buffer_size, &s->top->recv_size, WORKER_MAX_CNT);
 //
 //    if (rhs != static_cast<ssize_t>(len))
@@ -574,10 +574,10 @@
 //
 //    s->transfered_k += static_cast<std::size_t>(rhs);
 //
-//    if (manapi::net::worker::http_v2_flush_recv(config, *conn, s, flags & NGHTTP2_FLAG_END_STREAM))
+//    if (manapi::io::worker::http_v2_flush_recv(config, *conn, s, flags & NGHTTP2_FLAG_END_STREAM))
 //        return NGHTTP2_ERR_CALLBACK_FAILURE;
 //
-//    if (manapi::net::worker::prepared::read_buffs_is_full(s->top.get(), config)
+//    if (manapi::io::worker::prepared::read_buffs_is_full(s->top.get(), config)
 //            && !(s->flags & HTTP2_STREAM_IS_READING)) {
 //        s->flags |= HTTP2_STREAM_IS_READING;
 //        sess->want_read ++;
@@ -586,7 +586,7 @@
 //    return 0;
 //}
 //
-//static void ng_wrk_http2_stream_deleter (manapi::net::worker::connection *w) {
+//static void ng_wrk_http2_stream_deleter (manapi::io::worker::connection *w) {
 //    if (!w)
 //        return;
 //
@@ -597,7 +597,7 @@
 //
 //static int ng_wrk_http2_on_begin_headers_callback(nghttp2_session *session, const nghttp2_frame *frame, void *user_data) {
 //    try {
-//        auto const sess = static_cast<manapi::net::worker::ng_wrk_http2_ctx_t *>(user_data);
+//        auto const sess = static_cast<manapi::io::worker::ng_wrk_http2_ctx_t *>(user_data);
 //        if (frame->hd.type != NGHTTP2_HEADERS ||
 //                    frame->headers.cat != NGHTTP2_HCAT_REQUEST)
 //            return 0;
@@ -613,15 +613,15 @@
 //        auto tp = std::make_unique<http_v2_stream_t>();
 //        tp->speed_min_delay = static_cast<decltype(tp->speed_min_delay)>(sess->gctx->worker->m_config->speed_stream_check_delay);
 //        tp->id = id;
-//        tp->top = std::make_unique<manapi::net::worker::connection_io>();
-//        tp->req = std::make_unique<manapi::net::http::request_data_t>();
+//        tp->top = std::make_unique<manapi::io::worker::connection_io>();
+//        tp->req = std::make_unique<manapi::io::http::request_data_t>();
 //
 //        auto const pointer = tp.get();
 //
-//        manapi::net::worker::shared_conn w(new manapi::net::worker::connection(tp.release(),
+//        manapi::io::worker::shared_conn w(new manapi::io::worker::connection(tp.release(),
 //                                                                               ng_wrk_http2_stream_deleter));
 //
-//        w->version = manapi::net::http::versions::HTTP_v2;
+//        w->version = manapi::io::http::versions::HTTP_v2;
 //        pointer->req->http = w->version;
 //        w->wrk.data = sess;
 //
@@ -644,11 +644,11 @@
 //    return NGHTTP2_ERR_FATAL;
 //}
 //
-//static int ng_wrk_http2_init (const manapi::net::worker::shared_conn &conn, manapi::net::worker::wrk_interface_global_t *global, manapi::net::worker::base *w) MANAPICORE_NOEXCEPT {
+//static int ng_wrk_http2_init (const manapi::io::worker::shared_conn &conn, manapi::io::worker::wrk_interface_global_t *global, manapi::io::worker::base *w) MANAPICORE_NOEXCEPT {
 //    try {
 //        assert(!conn->wrk.data);
 //
-//        auto tp = std::make_unique<manapi::net::worker::ng_wrk_http2_ctx_t>();
+//        auto tp = std::make_unique<manapi::io::worker::ng_wrk_http2_ctx_t>();
 //
 //        /* nghttp2 init */
 //        nghttp2_session_callbacks *callbacks;
@@ -678,10 +678,10 @@
 //
 //        conn->wrk.data = tp.release();
 //
-//        conn->wrk.flags |= manapi::net::worker::WRK_INTERFACE_CUSTOM_RATE_LIMIT;
+//        conn->wrk.flags |= manapi::io::worker::WRK_INTERFACE_CUSTOM_RATE_LIMIT;
 //
-//        auto wrk_ctx = static_cast<manapi::net::worker::ng_wrk_http2_ctx_t *> (conn->wrk.data);
-//        auto global_ctx = static_cast<manapi::net::worker::ng_wrk_http2_ctx_global_t *> (global->data);
+//        auto wrk_ctx = static_cast<manapi::io::worker::ng_wrk_http2_ctx_t *> (conn->wrk.data);
+//        auto global_ctx = static_cast<manapi::io::worker::ng_wrk_http2_ctx_global_t *> (global->data);
 //
 //        wrk_ctx->gctx = global_ctx;
 //
@@ -700,12 +700,12 @@
 //
 //        w->event_on(conn,
 //            [w, global]
-//            (const manapi::net::worker::shared_conn & conn, int flags, const char *buffer, std::size_t nsize, manapi::net::worker::ibuffpool_t *p)
+//            (const manapi::io::worker::shared_conn & conn, int flags, const char *buffer, std::size_t nsize, manapi::io::worker::ibuffpool_t *p)
 //            -> void {
 //            ng_wrk_http2(conn, flags, buffer, nsize, p, global, w);
 //        });
 //
-//        w->event_flags(conn, manapi::ev::READ|manapi::ev::WRITE|manapi::net::worker::base::CONN_WANT_CLOSE);
+//        w->event_flags(conn, manapi::ev::READ|manapi::ev::WRITE|manapi::io::worker::base::CONN_WANT_CLOSE);
 //        conn.ref().unwrap();
 //
 //        return manapi::ERR_OK;
@@ -716,9 +716,9 @@
 //    }
 //}
 //
-//static void ng_wrk_http2_update_limit_rate (const manapi::net::worker::shared_conn &conn, manapi::net::worker::wrk_interface_global_t *global, manapi::net::worker::base *w) MANAPICORE_NOEXCEPT {
+//static void ng_wrk_http2_update_limit_rate (const manapi::io::worker::shared_conn &conn, manapi::io::worker::wrk_interface_global_t *global, manapi::io::worker::base *w) MANAPICORE_NOEXCEPT {
 //    try {
-//        auto const http_v2_ctx = static_cast<manapi::net::worker::ng_wrk_http2_ctx_t *> (conn->wrk.data);
+//        auto const http_v2_ctx = static_cast<manapi::io::worker::ng_wrk_http2_ctx_t *> (conn->wrk.data);
 //        if (http_v2_ctx) {
 //            for (auto it = http_v2_ctx->streams.begin(); it != http_v2_ctx->streams.end(); ) {
 //                if (!it->second) {
@@ -726,7 +726,7 @@
 //                    continue;
 //                }
 //
-//                static_cast<manapi::net::worker::ng_wrk_http2_ctx_global_t *> (global->data)
+//                static_cast<manapi::io::worker::ng_wrk_http2_ctx_global_t *> (global->data)
 //                    ->http2->update_limit_rate_stream(it->second);
 //
 //                ++it;
@@ -738,16 +738,16 @@
 //    }
 //}
 //
-//static int ng_wrk_http2_global_cleanup (manapi::net::worker::wrk_interface_global_t *data, manapi::net::worker::base *w) MANAPICORE_NOEXCEPT {
-//    auto ctx = static_cast<manapi::net::worker::ng_wrk_http2_ctx_global_t *> (data->data);
+//static int ng_wrk_http2_global_cleanup (manapi::io::worker::wrk_interface_global_t *data, manapi::io::worker::base *w) MANAPICORE_NOEXCEPT {
+//    auto ctx = static_cast<manapi::io::worker::ng_wrk_http2_ctx_global_t *> (data->data);
 //    delete ctx;
 //    data->data = nullptr;
 //    return manapi::ERR_OK;
 //}
 //
 //static ssize_t ng_wrk_http2_read_cb (nghttp2_session *session, int32_t stream_id, uint8_t *buf, size_t length, uint32_t *data_flags, nghttp2_data_source *source, void *user_data) {
-//    auto conn = static_cast<manapi::net::worker::shared_conn *>(nghttp2_session_get_stream_user_data(session, stream_id));
-//    auto const sess = static_cast<manapi::net::worker::ng_wrk_http2_ctx_t *>(user_data);
+//    auto conn = static_cast<manapi::io::worker::shared_conn *>(nghttp2_session_get_stream_user_data(session, stream_id));
+//    auto const sess = static_cast<manapi::io::worker::ng_wrk_http2_ctx_t *>(user_data);
 //    if (!conn)
 //        return 0;
 //
@@ -794,12 +794,12 @@
 //    return static_cast<ssize_t>(res);
 //}
 //
-//static int ng_wrk_http2_send_response_sync (const manapi::net::worker::shared_conn &conn, manapi::net::worker::wrk_interface_global_t *global, manapi::net::worker::base *w, manapi::net::http::response* res, bool finish) MANAPICORE_NOEXCEPT {
+//static int ng_wrk_http2_send_response_sync (const manapi::io::worker::shared_conn &conn, manapi::io::worker::wrk_interface_global_t *global, manapi::io::worker::base *w, manapi::io::http::response* res, bool finish) MANAPICORE_NOEXCEPT {
 //    auto const s = conn->as<http_v2_stream_t>();
 //    if (!s)
 //        return manapi::ERR_ABORTED;
 //
-//    auto const http_v2_ctx = static_cast<manapi::net::worker::ng_wrk_http2_ctx_t *> (conn->wrk.data);
+//    auto const http_v2_ctx = static_cast<manapi::io::worker::ng_wrk_http2_ctx_t *> (conn->wrk.data);
 //
 //    if (!http_v2_ctx->ctx)
 //        return manapi::ERR_ABORTED;
@@ -866,11 +866,11 @@
 //    return manapi::ERR_OK;
 //}
 //
-//static manapi::future<int> ng_wrk_http2_send_response (const manapi::net::worker::shared_conn &conn, manapi::net::worker::wrk_interface_global_t *global, manapi::net::worker::base *w, manapi::net::http::response* res, bool finish) {
+//static manapi::future<int> ng_wrk_http2_send_response (const manapi::io::worker::shared_conn &conn, manapi::io::worker::wrk_interface_global_t *global, manapi::io::worker::base *w, manapi::io::http::response* res, bool finish) {
 //    co_return ng_wrk_http2_send_response_sync(conn, global, w, res, finish);
 //}
 //
-//manapi::status manapi::net::worker::ng_wrk_http2_global_init(manapi::net::worker::wrk_interface_global_t *global, manapi::net::worker::interface_worker *w) MANAPICORE_NOEXCEPT {
+//manapi::status manapi::io::worker::ng_wrk_http2_global_init(manapi::io::worker::wrk_interface_global_t *global, manapi::io::worker::interface_worker *w) MANAPICORE_NOEXCEPT {
 //    try {
 //        assert(!global->data);
 //
@@ -903,8 +903,8 @@
 //    }
 //}
 //
-//static bool ng_wrk_http2_is_writable (const manapi::net::worker::shared_conn &conn) MANAPICORE_NOEXCEPT {
-//    auto const http_v2_ctx = static_cast<manapi::net::worker::ng_wrk_http2_ctx_t *> (conn->wrk.data);
+//static bool ng_wrk_http2_is_writable (const manapi::io::worker::shared_conn &conn) MANAPICORE_NOEXCEPT {
+//    auto const http_v2_ctx = static_cast<manapi::io::worker::ng_wrk_http2_ctx_t *> (conn->wrk.data);
 //    //auto const s = conn->as<http_v2_stream_t>();
 //    //auto const config = http_v2_ctx->gctx->worker->m_config;
 //
@@ -912,8 +912,8 @@
 //    return http_v2_ctx->gctx->worker->is_writable( http_v2_ctx->conn );
 //}
 //
-//static int ng_wrk_http2_want_write (const manapi::net::worker::shared_conn &conn) MANAPICORE_NOEXCEPT {
-//    auto const http_v2_ctx = static_cast<manapi::net::worker::ng_wrk_http2_ctx_t *> (conn->wrk.data);
+//static int ng_wrk_http2_want_write (const manapi::io::worker::shared_conn &conn) MANAPICORE_NOEXCEPT {
+//    auto const http_v2_ctx = static_cast<manapi::io::worker::ng_wrk_http2_ctx_t *> (conn->wrk.data);
 //    if (http_v2_ctx) {
 //        // http_v2_ctx->gctx->worker->event_toggle(http_v2_ctx->conn, true, manapi::ev::WRITE);
 //
@@ -921,13 +921,13 @@
 //    return 0;
 //}
 //
-//static manapi::net::worker::connection::ipdata_t * ng_wrk_http2_ipdata (manapi::net::worker::connection *conn) MANAPICORE_NOEXCEPT {
-//    auto const http_v2_ctx = static_cast<manapi::net::worker::ng_wrk_http2_ctx_t *> (conn->wrk.data);
+//static manapi::io::worker::connection::ipdata_t * ng_wrk_http2_ipdata (manapi::io::worker::connection *conn) MANAPICORE_NOEXCEPT {
+//    auto const http_v2_ctx = static_cast<manapi::io::worker::ng_wrk_http2_ctx_t *> (conn->wrk.data);
 //    return http_v2_ctx->gctx->worker->ipdata(http_v2_ctx->conn);
 //}
 //
-//static int ng_wrk_http2_rst (const manapi::net::worker::shared_conn &conn, int code) MANAPICORE_NOEXCEPT {
-//    auto const http_v2_ctx = static_cast<manapi::net::worker::ng_wrk_http2_ctx_t *> (conn->wrk.data);
+//static int ng_wrk_http2_rst (const manapi::io::worker::shared_conn &conn, int code) MANAPICORE_NOEXCEPT {
+//    auto const http_v2_ctx = static_cast<manapi::io::worker::ng_wrk_http2_ctx_t *> (conn->wrk.data);
 //    auto const s = conn->as<http_v2_stream_t>();
 //
 //    if (!(s->flags & manapi::ev::DISCONNECT)) {
@@ -940,13 +940,13 @@
 //    return manapi::ERR_OK;
 //}
 //
-//static int ng_wrk_http2_on_read_stream (const manapi::net::worker::shared_conn &conn) MANAPICORE_NOEXCEPT {
-//    auto const http_v2_ctx = static_cast<manapi::net::worker::ng_wrk_http2_ctx_t *> (conn->wrk.data);
+//static int ng_wrk_http2_on_read_stream (const manapi::io::worker::shared_conn &conn) MANAPICORE_NOEXCEPT {
+//    auto const http_v2_ctx = static_cast<manapi::io::worker::ng_wrk_http2_ctx_t *> (conn->wrk.data);
 //    auto const s = conn->as<http_v2_stream_t>();
 //    if (!s)
 //        return manapi::ERR_OK;
 //    auto const config = http_v2_ctx->gctx->worker->m_config.get();
-//    if (auto const rhs = manapi::net::worker::http_v2_flush_recv (config, conn, s, false))
+//    if (auto const rhs = manapi::io::worker::http_v2_flush_recv (config, conn, s, false))
 //        return rhs;
 //
 //    if (!s->top->recv_size && s->flags & HTTP2_STREAM_IS_READING) {
@@ -961,8 +961,8 @@
 //}
 //
 //
-//static ssize_t ng_wrk_http2_write (const manapi::net::worker::shared_conn &conn, manapi::ev::buff_t *buff, uint32_t nbuff, bool finish) MANAPICORE_NOEXCEPT {
-//    auto const http_v2_ctx = static_cast<manapi::net::worker::ng_wrk_http2_ctx_t *> (conn->wrk.data);
+//static ssize_t ng_wrk_http2_write (const manapi::io::worker::shared_conn &conn, manapi::ev::buff_t *buff, uint32_t nbuff, bool finish) MANAPICORE_NOEXCEPT {
+//    auto const http_v2_ctx = static_cast<manapi::io::worker::ng_wrk_http2_ctx_t *> (conn->wrk.data);
 //    auto const s = conn->as<http_v2_stream_t>();
 //
 //    if (s->flags & (HTTP2_STREAM_CLOSED))
@@ -1010,12 +1010,12 @@
 //
 //    err: {
 //        http_v2_ctx->buffs = nullptr;
-//        http_v2_ctx->gctx->http2->close_connection(conn, manapi::net::worker::CLOSE_CONN_ERR);
+//        http_v2_ctx->gctx->http2->close_connection(conn, manapi::io::worker::CLOSE_CONN_ERR);
 //        return -manapi::ERR_INTERNAL;
 //    }
 //}
 //
-//manapi::net::worker::http_v2_callbacks_t ng_wrk_http2_callbacks {
+//manapi::io::worker::http_v2_callbacks_t ng_wrk_http2_callbacks {
 //    .http_v2_write = ng_wrk_http2_write,
 //    .http_v2_on_read_stream = ng_wrk_http2_on_read_stream,
 //    .http_v2_want_write = ng_wrk_http2_want_write,

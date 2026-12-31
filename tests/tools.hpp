@@ -20,36 +20,36 @@
 int main(int argc, const char *const argv[]) { \
     try { manapi::init_tools::log_trace_init(manapi::debug::trace_level::LOG_TRACE_LOW); }\
     catch (...) { manapi::init_tools::log_trace_init(manapi::debug::LOG_TRACE_NONE); }\
-    manapi::context::threadpoolfs(2); \
-    manapi::context::gbs (manapi::context::blockedsignals()); \
+    manapi::runtime::set_fs_threadpool_size(2); \
+    manapi::runtime::block_signals (manapi::runtime::blockedsignals()); \
     return utest_main(argc, argv); \
 }
 
-inline manapi::async::shared_ctx init_ctx (int *utest_result, std::size_t timout_in_ms = 30000, std::size_t threads = 0) {
-    auto ctx = manapi::context::create(threads).unwrap();
+inline manapi::rt::shared_ctx init_ctx (int *utest_result, std::size_t timout_in_ms = 30000, std::size_t threads = 0) {
+    auto ctx = manapi::runtime::create(threads).unwrap();
     /* task killer */
     ctx->timerpool()->append_interval_sync(timout_in_ms, manapi::TIMER_DEFAULT,[utest_result, timout_in_ms, flg = bool(false)] (manapi::timer t) mutable -> void {
         manapi_log_error("timeout in %zu ms was reached", timout_in_ms);
         *utest_result = UTEST_TEST_FAILURE;
         if (manapi::context_exists()) {
             manapi_log_debug("Active handles:");
-            ::uv_print_all_handles(manapi::async::current()->eventloop()->loop(), stdout);
+            ::uv_print_all_handles(manapi::rt::current()->eventloop()->loop(), stdout);
         }
         if (flg) {
             exit(-1);
         }
         flg = true;
-        manapi::async::run(manapi::async::current()->stop());
+        manapi::rt::run(manapi::rt::current()->stop());
     }).unwrap();
     return ctx;
 }
 
 inline void send_stop () {
-    manapi::async::etaskpool()->append_task([] ()
-        -> void {  manapi::async::eventloop()->send_stop( manapi::stoken() ); });
+    manapi::rt::etaskpool()->append_task([] ()
+        -> void {  manapi::rt::eventloop()->send_stop( manapi::stop_token() ); });
 }
 
-inline void wait_ctx (manapi::async::shared_ctx ctx) {
+inline void wait_ctx (manapi::rt::shared_ctx ctx) {
     ctx->run([] (std::function<void()> bind) -> void {
 
         bind();
@@ -57,23 +57,23 @@ inline void wait_ctx (manapi::async::shared_ctx ctx) {
 }
 
 //
-//inline std::shared_ptr<manapi::net::http::server> init_router (manapi::json cnf, std::move_only_function<manapi::future<>()> cb) {
-//    using http = manapi::net::http::server;
+//inline std::shared_ptr<manapi::io::http::server> init_router (manapi::json cnf, std::move_only_function<manapi::future<>()> cb) {
+//    using http = manapi::io::http::server;
 //
-//    auto server = manapi::net::http::server_ctx::create();
-//    auto router = manapi::net::http::server::create(server.unwrap()).unwrap();
+//    auto server = manapi::io::http::server_ctx::create();
+//    auto router = manapi::io::http::server::create(server.unwrap()).unwrap();
 //
 //    router->GET ("/", [] (http::req &req, http::uresp resp) -> void {
 //        resp->text("Hello, World!");
 //    }).unwrap();
 //
-//    manapi::async::run ([router, cnf, cb = std::move(cb)] () mutable -> manapi::future<> {
+//    manapi::rt::run ([router, cnf, cb = std::move(cb)] () mutable -> manapi::future<> {
 //        std::string certkey;
 //        std::string certpem;
 //
-//        std::string current = manapi::fs::path::current_path();
+//        std::string current = manapi::io::fs::path::current_path();
 //        while (true) {
-//            auto st = co_await manapi::fs::exists(manapi::fs::path::join(current, "examples", "self-signed-ssl"));
+//            auto st = co_await manapi::io::fs::exists(manapi::io::fs::path::join(current, "examples", "self-signed-ssl"));
 //            if (st.ok()) {
 //                if (st.unwrap())
 //                    break;
@@ -81,14 +81,14 @@ inline void wait_ctx (manapi::async::shared_ctx ctx) {
 //            else {
 //                st.err().log();
 //            }
-//            current = manapi::fs::path::join(current, "..");
-//            if (!current.contains(manapi::fs::path::delimiter)) {
+//            current = manapi::io::fs::path::join(current, "..");
+//            if (!current.contains(manapi::io::fs::path::delimiter)) {
 //                manapi_log_error("!!! failed to find self-signed-ssl !!!");
-//                co_await manapi::async::current()->stop();
+//                co_await manapi::rt::current()->stop();
 //                break;
 //            }
 //        }
-//        current = manapi::fs::path::join(current, "examples", "self-signed-ssl");
+//        current = manapi::io::fs::path::join(current, "examples", "self-signed-ssl");
 //
 //        manapi::json config = {
 //            {"pools", manapi::json::array()}
@@ -104,8 +104,8 @@ inline void wait_ctx (manapi::async::shared_ctx ctx) {
 //                {"buffer_size", 4096},
 //                {"ssl", {
 //                    {"verify_peer", false},
-//                    {"key", manapi::fs::path::join(current, "cert.key")},
-//                    {"cert", manapi::fs::path::join(current, "cert.crt")},
+//                    {"key", manapi::io::fs::path::join(current, "cert.key")},
+//                    {"cert", manapi::io::fs::path::join(current, "cert.crt")},
 //                    {"ticket", false},
 //                    {"enable", true}
 //                }},
@@ -132,8 +132,8 @@ inline void wait_ctx (manapi::async::shared_ctx ctx) {
 //                {"transport", "tls"},
 //                {"ssl", {
 //                    {"verify_peer", false},
-//                    {"key", manapi::fs::path::join(current, "cert.key")},
-//                    {"cert", manapi::fs::path::join(current, "cert.crt")},
+//                    {"key", manapi::io::fs::path::join(current, "cert.key")},
+//                    {"cert", manapi::io::fs::path::join(current, "cert.crt")},
 //                    {"ticket", false},
 //                    {"enable", true}
 //                }},
@@ -162,7 +162,7 @@ inline void wait_ctx (manapi::async::shared_ctx ctx) {
 //
 //        co_await cb();
 //
-//        co_await manapi::async::current()->stop();
+//        co_await manapi::rt::current()->stop();
 //    });
 //
 //    return router;

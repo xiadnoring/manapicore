@@ -1,14 +1,14 @@
 //#include "http/ManapiHttpConfig.hpp"
 //#include "../include/ManapiUtils.hpp"
 //
-//const std::map <std::string_view, manapi::net::http::versions::http> http_version_to_parse = {
-//    {"0.9", manapi::net::http::versions::HTTP_v0_9},
-//    {"1.0", manapi::net::http::versions::HTTP_v1_0},
-//    {"1.1", manapi::net::http::versions::HTTP_v1_1},
-//    {"2", manapi::net::http::versions::HTTP_v2},
-//    {"2.0", manapi::net::http::versions::HTTP_v2},
-//    {"3", manapi::net::http::versions::HTTP_v3},
-//    {"3.0", manapi::net::http::versions::HTTP_v3}
+//const std::map <std::string_view, manapi::io::http::versions::http> http_version_to_parse = {
+//    {"0.9", manapi::io::http::versions::HTTP_v0_9},
+//    {"1.0", manapi::io::http::versions::HTTP_v1_0},
+//    {"1.1", manapi::io::http::versions::HTTP_v1_1},
+//    {"2", manapi::io::http::versions::HTTP_v2},
+//    {"2.0", manapi::io::http::versions::HTTP_v2},
+//    {"3", manapi::io::http::versions::HTTP_v3},
+//    {"3.0", manapi::io::http::versions::HTTP_v3}
 //};
 //
 //enum http_version_bits {
@@ -20,7 +20,7 @@
 //};
 //
 //
-//manapi::net::http::config::config(const json &config) : server_addr{} {
+//manapi::io::http::config::config(const json &config) : server_addr{} {
 //    this->http_versions = 0;
 //    this->server_len = 0;
 //    this->init_proto_timeout = get_config_param<std::size_t> (config, "init_proto_timeout", 8000);
@@ -96,12 +96,12 @@
 //    }
 //}
 //
-//manapi::net::http::config::~config() = default;
+//manapi::io::http::config::~config() = default;
 //
 //// ======================[ configs funcs]==========================
 //
 //
-//bool manapi::net::http::config::contains_http_version(int version) {
+//bool manapi::io::http::config::contains_http_version(int version) {
 //    uint32_t num = 0;
 //    switch (version) {
 //        case http::versions::HTTP_v0_9: num = HTTP_VER_BIT_0_9; break;
@@ -114,7 +114,7 @@
 //    return this->http_versions & num;
 //}
 //
-//std::vector<std::string_view> manapi::net::http::config::alpns() {
+//std::vector<std::string_view> manapi::io::http::config::alpns() {
 //    std::vector<std::string_view> tests;
 //    if (this->http_versions & HTTP_VER_BIT_0_9)
 //        tests.push_back("http/0.9");
@@ -130,7 +130,7 @@
 //    return std::move(tests);
 //}
 //
-//std::string_view manapi::net::http::config::stringify_http_version(int version) {
+//std::string_view manapi::io::http::config::stringify_http_version(int version) {
 //    switch (version) {
 //        case versions::HTTP_v0_9: return "0.9";
 //        case versions::HTTP_v1_0: return "1.0";
@@ -141,7 +141,7 @@
 //    }
 //}
 //
-//manapi::status_or<manapi::net::http::versions::http> manapi::net::http::config::parse_http_version(std::string_view version) MANAPICORE_NOEXCEPT {
+//manapi::status_or<manapi::io::http::versions::http> manapi::io::http::config::parse_http_version(std::string_view version) MANAPICORE_NOEXCEPT {
 //    auto it = http_version_to_parse.find(version);
 //    if (it != http_version_to_parse.end())
 //        return it->second;

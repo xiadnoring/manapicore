@@ -15,17 +15,17 @@
 //#include "../json/ManapiJsonMask.hpp"
 //#include "../worker/ManapiBaseWorker.hpp"
 //
-//namespace manapi::net::http {
+//namespace manapi::io::http {
 //    class request {
 //    public:
 //        using onrecv_sync_cb = std::move_only_function<ssize_t(const char *buffer, std::size_t size, bool fin)>;
 //        using onrecv_async_cb = std::move_only_function<manapi::future<ssize_t>(slice_view buffs, bool fin)>;
 //
-//        request(std::unique_ptr<manapi::net::http::manapi_socket_information> ip_data, manapi::net::http::request_data_t *request_data, manapi::net::worker::shared_conn *conn, worker::shared_worker worker);
+//        request(std::unique_ptr<manapi::io::http::manapi_socket_information> ip_data, manapi::io::http::request_data_t *request_data, manapi::io::worker::shared_conn *conn, worker::shared_worker worker);
 //
 //        ~request();
 //
-//        manapi::ctoken cancellation ();
+//        manapi::cancel_token cancellation ();
 //
 //        MANAPICORE_NODISCARD const http::manapi_socket_information &ip_data () const;
 //
@@ -97,7 +97,7 @@
 //        // body, headers, url and etc
 //        http::request_data_t *m_request_data;
 //
-//        manapi::net::worker::shared_conn * m_conn;
+//        manapi::io::worker::shared_conn * m_conn;
 //
 //        // server
 //        worker::shared_worker m_worker;

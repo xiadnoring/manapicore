@@ -26,7 +26,7 @@ static constexpr size_t manapi__quiche_token_max_len = sizeof ("quiche") - 1 + s
 
 struct manapi__quiche_grab_headers_t {
     std::map<std::string, std::string, std::less<>> *headers;
-    manapi::net::http::config *config;
+    manapi::io::http::config *config;
     uint32_t *headers_size;
     uint32_t max_headers_size;
 };
@@ -35,14 +35,14 @@ enum http_v3_stream_flags {
     HTTP_V3_STREAM_WANT_READ = manapi::ev::READ,
     HTTP_V3_STREAM_WANT_WRITE = manapi::ev::WRITE,
     HTTP_V3_STREAM_CLOSED = manapi::ev::DISCONNECT,
-    HTTP_V3_STREAM_REMOVED = manapi::net::worker::base::CONN_REMOVED,
-    HTTP_V3_STREAM_RECV_END = manapi::net::worker::base::CONN_RECV_END,
-    HTTP_V3_STREAM_SEND_END = manapi::net::worker::base::CONN_SEND_END,
-    HTTP_V3_STREAM_IO_WAITING = manapi::net::worker::base::CONN_IO_WAITING,
-    HTTP_V3_STREAM_RECV_FLUSH = manapi::net::worker::base::CONN_MAX_CODE << 1,
+    HTTP_V3_STREAM_REMOVED = manapi::io::worker::base::CONN_REMOVED,
+    HTTP_V3_STREAM_RECV_END = manapi::io::worker::base::CONN_RECV_END,
+    HTTP_V3_STREAM_SEND_END = manapi::io::worker::base::CONN_SEND_END,
+    HTTP_V3_STREAM_IO_WAITING = manapi::io::worker::base::CONN_IO_WAITING,
+    HTTP_V3_STREAM_RECV_FLUSH = manapi::io::worker::base::CONN_MAX_CODE << 1,
 };
 
-struct manapi::net::worker::http_v3_cloudflare_quiche::connection_t {
+struct manapi::io::worker::http_v3_cloudflare_quiche::connection_t {
     std::string cid;
     int flags;
     http_v3_cloudflare_quiche *worker;
@@ -56,7 +56,7 @@ struct manapi::net::worker::http_v3_cloudflare_quiche::connection_t {
     int64_t last_stream_id;
 };
 
-struct manapi::net::worker::http_v3_cloudflare_quiche::connection_stream_t : connection_prepared_t {
+struct manapi::io::worker::http_v3_cloudflare_quiche::connection_stream_t : connection_prepared_t {
     int64_t id;
     connection_t *conn;
     std::unique_ptr<http::request_data_t> req;
@@ -88,10 +88,10 @@ requires(manapi::macros::version_is_less(MANAPICORE_QUICHE_VERSION, "0.25.0"))
 manapi::status_or<quiche_cc_algorithm> manapi_quiche_bbr_algo_check (const T &cc_algo) {
 #define QUICHE_CC_BBR 2
 #define QUICHE_CC_BBR2 3
-    if (manapi::string::equals("bbr", cc_algo, 0b10)) {
+    if (manapi::text::equals("bbr", cc_algo, 0b10)) {
         return static_cast<quiche_cc_algorithm>(QUICHE_CC_BBR);
     }
-    if (manapi::string::equals("bbr2", cc_algo, 0b10)) {
+    if (manapi::text::equals("bbr2", cc_algo, 0b10)) {
         return static_cast<quiche_cc_algorithm>(QUICHE_CC_BBR2);
     }
     return manapi::status_not_found();
@@ -103,7 +103,7 @@ template<typename T>
 requires(manapi::macros::version_is_greater_or_equal(MANAPICORE_QUICHE_VERSION, "0.25.0"))
 manapi::status_or<quiche_cc_algorithm> manapi_quiche_bbr_algo_check (const T &cc_algo) {
 #define QUICHE_CC_BBR2_GCONGESTION 4
-    if (manapi::string::equals("bbr2", cc_algo, 0b10)) {
+    if (manapi::text::equals("bbr2", cc_algo, 0b10)) {
         return static_cast<quiche_cc_algorithm> (QUICHE_CC_BBR2_GCONGESTION);
     }
     return manapi::status_not_found();
@@ -123,12 +123,12 @@ struct quiche_h3_event_deleter {
     }
 };
 
-manapi::net::worker::http_v3_cloudflare_quiche::http_v3_cloudflare_quiche() : udp() {
+manapi::io::worker::http_v3_cloudflare_quiche::http_v3_cloudflare_quiche() : udp() {
     this->m_quiche_config = nullptr;
     this->m_quiche_h3_config = nullptr;
 }
 
-manapi::net::worker::http_v3_cloudflare_quiche::~http_v3_cloudflare_quiche() {
+manapi::io::worker::http_v3_cloudflare_quiche::~http_v3_cloudflare_quiche() {
     prepared::timer_clear(std::move(this->m_limit_rate_timer));
 
     if (this->m_quiche_h3_config)
@@ -138,11 +138,11 @@ manapi::net::worker::http_v3_cloudflare_quiche::~http_v3_cloudflare_quiche() {
         quiche_config_free(std::exchange(this->m_quiche_config, nullptr));
 }
 
-std::shared_ptr<manapi::net::worker::http_v3_cloudflare_quiche> manapi::net::worker::http_v3_cloudflare_quiche::create() {
+std::shared_ptr<manapi::io::worker::http_v3_cloudflare_quiche> manapi::io::worker::http_v3_cloudflare_quiche::create() {
     return std::make_shared<worker::http_v3_cloudflare_quiche>();
 }
 
-manapi::future<manapi::status> manapi::net::worker::http_v3_cloudflare_quiche::init(std::size_t deep) {
+manapi::future<manapi::status> manapi::io::worker::http_v3_cloudflare_quiche::init(std::size_t deep) {
     {
         auto st = co_await udp::init(deep + 1);
         if (!st) co_return std::move(st);
@@ -186,7 +186,7 @@ manapi::future<manapi::status> manapi::net::worker::http_v3_cloudflare_quiche::i
 
     do {
         if (auto rhs = this->m_udp_accept->recv_start()) {
-            manapi::async::current()->logger()->error(ERR_FAILED_PRECONDITION, "couldn't start recv due to result - {}", rhs);
+            manapi::rt::current()->logger()->error(ERR_FAILED_PRECONDITION, "couldn't start recv due to result - {}", rhs);
             goto err;
         }
 
@@ -249,11 +249,11 @@ manapi::future<manapi::status> manapi::net::worker::http_v3_cloudflare_quiche::i
                     quiche_cc_algorithm algo = QUICHE_CC_RENO;
                     int find = 0;
 
-                    if (manapi::string::equals("cubic", cc_algo, 0b10)) {
+                    if (manapi::text::equals("cubic", cc_algo, 0b10)) {
                         algo = QUICHE_CC_CUBIC;
                         find = 1;
                     }
-                    else if (manapi::string::equals("reno", cc_algo, 0b10)) {
+                    else if (manapi::text::equals("reno", cc_algo, 0b10)) {
                         algo = QUICHE_CC_RENO;
                         find = 1;
                     }
@@ -273,7 +273,7 @@ manapi::future<manapi::status> manapi::net::worker::http_v3_cloudflare_quiche::i
         }
 
         /* every 1 second */
-        auto rhs = manapi::async::current()->timerpool()->append_interval_sync(1000,
+        auto rhs = manapi::rt::current()->timerpool()->append_interval_sync(1000,
             manapi::TIMER_IMPORTANT,
             [this] (manapi::timer t) -> void { this->update_limit_rate(); });
 
@@ -288,11 +288,11 @@ err:
     co_return status_internal("quiche: init() failed");
 }
 
-void manapi::net::worker::http_v3_cloudflare_quiche::stop(manapi::stoken token) {
+void manapi::io::worker::http_v3_cloudflare_quiche::stop(manapi::stop_token token) {
     udp::stop(token);
 }
 
-void manapi::net::worker::http_v3_cloudflare_quiche::close_connection(shared_conn conn, int flags) MANAPICORE_NOEXCEPT {
+void manapi::io::worker::http_v3_cloudflare_quiche::close_connection(shared_conn conn, int flags) MANAPICORE_NOEXCEPT {
     if (!conn)
         return;
 
@@ -348,18 +348,18 @@ void manapi::net::worker::http_v3_cloudflare_quiche::close_connection(shared_con
     conn->cancellation.cancel();
 }
 
-void manapi::net::worker::http_v3_cloudflare_quiche::reset_all_streams(connection_t *conn_data) MANAPICORE_NOEXCEPT {
+void manapi::io::worker::http_v3_cloudflare_quiche::reset_all_streams(connection_t *conn_data) MANAPICORE_NOEXCEPT {
     for (const auto &s : conn_data->streams)
         this->close_connection(s.second, CLOSE_CONN_ERR);
 }
 
-manapi::net::worker::connection::ipdata_t * manapi::net::worker::http_v3_cloudflare_quiche::ipdata(
+manapi::io::worker::connection::ipdata_t * manapi::io::worker::http_v3_cloudflare_quiche::ipdata(
     worker::connection *conn) MANAPICORE_NOEXCEPT {
     auto const data = conn->as<connection_stream_t>();
     return data->conn->self->ipdata.get();
 }
 
-void manapi::net::worker::http_v3_cloudflare_quiche::on_quiche_timeout(manapi::timer w, const shared_conn &connection) MANAPICORE_NOEXCEPT {
+void manapi::io::worker::http_v3_cloudflare_quiche::on_quiche_timeout(manapi::timer w, const shared_conn &connection) MANAPICORE_NOEXCEPT {
     auto conn_data = connection->as<connection_t>();
 
     quiche_conn_on_timeout(conn_data->conn);
@@ -369,7 +369,7 @@ void manapi::net::worker::http_v3_cloudflare_quiche::on_quiche_timeout(manapi::t
     http_v3_cloudflare_quiche::flush_connection_closed(connection, conn_data);
 }
 
-int manapi::net::worker::http_v3_cloudflare_quiche::grab_headers(uint8_t *name, size_t name_len, uint8_t *value, size_t value_len, void *argp) MANAPICORE_NOEXCEPT {
+int manapi::io::worker::http_v3_cloudflare_quiche::grab_headers(uint8_t *name, size_t name_len, uint8_t *value, size_t value_len, void *argp) MANAPICORE_NOEXCEPT {
     try {
         auto req = static_cast<manapi__quiche_grab_headers_t *> (argp);
         auto const key = std::string_view{reinterpret_cast<const char *>(name), name_len};
@@ -402,7 +402,7 @@ int manapi::net::worker::http_v3_cloudflare_quiche::grab_headers(uint8_t *name, 
     return 1;
 }
 
-bool manapi::net::worker::http_v3_cloudflare_quiche::validate_token(char *token, size_t token_len, char *odcid, size_t *odcid_len, const sockaddr *sockaddr_src, const socklen_t &sockaddr_len) MANAPICORE_NOEXCEPT {
+bool manapi::io::worker::http_v3_cloudflare_quiche::validate_token(char *token, size_t token_len, char *odcid, size_t *odcid_len, const sockaddr *sockaddr_src, const socklen_t &sockaddr_len) MANAPICORE_NOEXCEPT {
     const auto hs = sizeof ("quiche") - 1 + sockaddr_len;
 
     if (token_len < hs) {
@@ -424,7 +424,7 @@ bool manapi::net::worker::http_v3_cloudflare_quiche::validate_token(char *token,
     return true;
 }
 
-int manapi::net::worker::http_v3_cloudflare_quiche::gen_mint_token(char *dcid, size_t dcid_len, char *token, size_t *token_len, const sockaddr *sockaddr_src, const socklen_t &sockaddr_len) MANAPICORE_NOEXCEPT {
+int manapi::io::worker::http_v3_cloudflare_quiche::gen_mint_token(char *dcid, size_t dcid_len, char *token, size_t *token_len, const sockaddr *sockaddr_src, const socklen_t &sockaddr_len) MANAPICORE_NOEXCEPT {
     std::size_t const s = sizeof("quiche")-1 + sockaddr_len + dcid_len;
 
     if (*token_len < s) {
@@ -450,7 +450,7 @@ manapi::status quiche_udp_send_data_ (manapi::ev::udp *udp, manapi::ev::buff_t *
         ssize_t const sent = udp->try_send(buff, 1, send_addr);
         if (sent != static_cast<ssize_t>(buff->len)) {
             std::unique_ptr<manapi::ev::buff_t, udp_send_buff_deleter> buffs (new manapi::ev::buff_t{});
-            auto queue_item = std::make_unique<manapi::net::worker::http_v3_cloudflare_quiche::queue_udp_send_t>();
+            auto queue_item = std::make_unique<manapi::io::worker::http_v3_cloudflare_quiche::queue_udp_send_t>();
 
             buffs->len = buff->len;
             buffs->base = new char[buff->len];
@@ -473,7 +473,7 @@ manapi::status quiche_udp_send_data_ (manapi::ev::udp *udp, manapi::ev::buff_t *
                 }
             };
 
-            auto res = manapi::async::current()->eventloop()->create_watcher_udp_send(
+            auto res = manapi::rt::current()->eventloop()->create_watcher_udp_send(
                 udp, std::move(cb), buffptr, 1, send_to);
 
             if (!res.ok())
@@ -492,7 +492,7 @@ manapi::status quiche_udp_send_data_ (manapi::ev::udp *udp, manapi::ev::buff_t *
     return manapi::status_internal("quiche_udp_send_data_ failed");
 }
 
-int manapi::net::worker::http_v3_cloudflare_quiche::quiche_flush_egress(connection_t *data) MANAPICORE_NOEXCEPT {
+int manapi::io::worker::http_v3_cloudflare_quiche::quiche_flush_egress(connection_t *data) MANAPICORE_NOEXCEPT {
     if (data->flags & CONN_CLOSED)
         return -1;
 
@@ -559,7 +559,7 @@ int manapi::net::worker::http_v3_cloudflare_quiche::quiche_flush_egress(connecti
                         }
                     };
 
-                    auto res = manapi::async::current()->eventloop()->create_watcher_udp_send(
+                    auto res = manapi::rt::current()->eventloop()->create_watcher_udp_send(
                         this->m_udp_accept.get(), std::move(cb), buffptr, 1, send_to);
 
                     if (res.ok()) {
@@ -586,11 +586,11 @@ int manapi::net::worker::http_v3_cloudflare_quiche::quiche_flush_egress(connecti
     return 0;
 }
 
-void manapi::net::worker::http_v3_cloudflare_quiche::waiting(const shared_conn &conn, bool state) MANAPICORE_NOEXCEPT {
+void manapi::io::worker::http_v3_cloudflare_quiche::waiting(const shared_conn &conn, bool state) MANAPICORE_NOEXCEPT {
     prepared::waiting(conn, state);
 }
 
-void manapi::net::worker::http_v3_cloudflare_quiche::quiche_timeout_again(connection_t *connection) MANAPICORE_NOEXCEPT {
+void manapi::io::worker::http_v3_cloudflare_quiche::quiche_timeout_again(connection_t *connection) MANAPICORE_NOEXCEPT {
     auto const repeat = static_cast<std::size_t> (quiche_conn_timeout_as_millis(connection->conn));
 
     auto rhs = connection->timeout.again(repeat > 0 ? repeat : 200);
@@ -599,14 +599,14 @@ void manapi::net::worker::http_v3_cloudflare_quiche::quiche_timeout_again(connec
     }
 }
 
-void manapi::net::worker::http_v3_cloudflare_quiche::connection_interface_eraser(connection *ptr) MANAPICORE_NOEXCEPT {
+void manapi::io::worker::http_v3_cloudflare_quiche::connection_interface_eraser(connection *ptr) MANAPICORE_NOEXCEPT {
     auto const p = ptr->as<connection_t>();
     prepared::timer_clear(std::move(p->timeout));
     manapi_log_trace(debug::LOG_TRACE_MEDIUM, "quiche: close %p conn", p);
     delete p;
 }
 
-void manapi::net::worker::http_v3_cloudflare_quiche::stream_interface_eraser(worker::connection *ptr) MANAPICORE_NOEXCEPT {
+void manapi::io::worker::http_v3_cloudflare_quiche::stream_interface_eraser(worker::connection *ptr) MANAPICORE_NOEXCEPT {
     auto const p = ptr->as<connection_stream_t>();
     manapi_log_trace(debug::LOG_TRACE_MEDIUM, "quiche: close %p stream on %p conn", p, p->conn);
     delete ptr->as<connection_stream_t>();
@@ -621,25 +621,25 @@ void quiche_set_header_(quiche_h3_header *header, std::string_view key, std::str
     };
 }
 
-static void wrk_close_conn1 ( manapi::net::worker::shared_conn conn, manapi::net::worker::shared_conn stream_conn, manapi::net::worker::base *w, bool ok) {
+static void wrk_close_conn1 ( manapi::io::worker::shared_conn conn, manapi::io::worker::shared_conn stream_conn, manapi::io::worker::base *w, bool ok) {
     MANAPICORE_MUST_ALLOC_START
-    manapi::async::current()->etaskpool()->append_task(
+    manapi::rt::current()->etaskpool()->append_task(
         [w, ok, stream_conn, conn] () -> void {
-        auto const s = stream_conn->as<manapi::net::worker::http_v3_cloudflare_quiche::connection_stream_t>();
-        auto const conndata = conn->as<manapi::net::worker::http_v3_cloudflare_quiche::connection_t>();
+        auto const s = stream_conn->as<manapi::io::worker::http_v3_cloudflare_quiche::connection_stream_t>();
+        auto const conndata = conn->as<manapi::io::worker::http_v3_cloudflare_quiche::connection_t>();
 
-        w->close_connection(stream_conn, (ok ? (manapi::net::worker::CLOSE_CONN_FINISHED) : (manapi::net::worker::CLOSE_CONN_ERR)));
+        w->close_connection(stream_conn, (ok ? (manapi::io::worker::CLOSE_CONN_FINISHED) : (manapi::io::worker::CLOSE_CONN_ERR)));
         conndata->streams.erase(s->id);
         if (!ok) {
             if (s->conn->streams.empty())
-                manapi::net::worker::http_v3_cloudflare_quiche::force_close(s->conn->self, s->conn);
+                manapi::io::worker::http_v3_cloudflare_quiche::force_close(s->conn->self, s->conn);
         }
-        manapi::net::worker::http_v3_cloudflare_quiche::flush_connection_closed(conn, conndata);
+        manapi::io::worker::http_v3_cloudflare_quiche::flush_connection_closed(conn, conndata);
     });
     MANAPICORE_MUST_ALLOC_END
 }
 
-void manapi::net::worker::http_v3_cloudflare_quiche::onrecv(const std::shared_ptr<ev::udp> &watcher, char *buff, ssize_t size, const sockaddr *addr, unsigned flags) MANAPICORE_NOEXCEPT {
+void manapi::io::worker::http_v3_cloudflare_quiche::onrecv(const std::shared_ptr<ev::udp> &watcher, char *buff, ssize_t size, const sockaddr *addr, unsigned flags) MANAPICORE_NOEXCEPT {
     std::array<char, 17> iparr{};
     shared_conn connection{nullptr};
 
@@ -650,7 +650,7 @@ void manapi::net::worker::http_v3_cloudflare_quiche::onrecv(const std::shared_pt
     uint8_t out[MANAPICORE_QUICHE_MAX_DATAGRAM_SIZE];
 
     auto sockaddr_src = (sockaddr *)addr;
-    sockaddr_len = async::socklen (sockaddr_src);
+    sockaddr_len = rt::socklen (sockaddr_src);
 
     connection_t *conn_data{nullptr};
 
@@ -762,7 +762,7 @@ void manapi::net::worker::http_v3_cloudflare_quiche::onrecv(const std::shared_pt
 
             conn_data = connection->as<connection_t>();
 
-            conn_data->timeout = manapi::async::current()->timerpool()->append_timer_sync (1000, [connection = connection.get()] (manapi::timer t)
+            conn_data->timeout = manapi::rt::current()->timerpool()->append_timer_sync (1000, [connection = connection.get()] (manapi::timer t)
                 -> void { http_v3_cloudflare_quiche::on_quiche_timeout(std::move(t), connection); }).unwrap();
 
             conn_data->self = connection;
@@ -954,8 +954,8 @@ void manapi::net::worker::http_v3_cloudflare_quiche::onrecv(const std::shared_pt
                                 manapi_log_trace(manapi::debug::LOG_TRACE_MEDIUM, "quiche:%.*s on %.*s id=%zu",
                                     req_ptr->method.size(), req_ptr->method.data(), req_ptr->uri.size(), req_ptr->uri.data(), stream_id);
 
-                                cdata->router = manapi::net::http::server::cast(this->m_site.get())->handler(req_ptr);
-                                net::http::internal::handle_income_request(std::move(cdata), http::OK_200);
+                                cdata->router = manapi::io::http::server::cast(this->m_site.get())->handler(req_ptr);
+                                io::http::internal::handle_income_request(std::move(cdata), http::OK_200);
                             }
                             catch (std::exception const &e) {
                                 manapi_log_error("%s: %s failed due to %s", "cf quiche", "onrecv", e.what());
@@ -1061,14 +1061,14 @@ void manapi::net::worker::http_v3_cloudflare_quiche::onrecv(const std::shared_pt
     }
 }
 
-ssize_t manapi::net::worker::http_v3_cloudflare_quiche::sync_write(const shared_conn &conn, ev::buff_t *buff, uint32_t nbuff, bool finish) MANAPICORE_NOEXCEPT {
+ssize_t manapi::io::worker::http_v3_cloudflare_quiche::sync_write(const shared_conn &conn, ev::buff_t *buff, uint32_t nbuff, bool finish) MANAPICORE_NOEXCEPT {
     auto data = conn->as<connection_stream_t>();
 
     if (this->m_config->speed_limit_rate < data->transfered)
         return 0;
 
     auto const limit_size = this->m_config->speed_limit_rate - data->transfered;
-    auto const size = manapi::net::worker::http_v3_cloudflare_quiche::buffs_cut_by_size(buff, nbuff, limit_size, finish);
+    auto const size = manapi::io::worker::http_v3_cloudflare_quiche::buffs_cut_by_size(buff, nbuff, limit_size, finish);
 
     if (!size)
         return 0;
@@ -1076,7 +1076,7 @@ ssize_t manapi::net::worker::http_v3_cloudflare_quiche::sync_write(const shared_
     return sync_write_ex (conn, buff, nbuff, static_cast<std::size_t>(size), finish, this->m_config->max_buffer_stack);
 }
 
-ssize_t manapi::net::worker::http_v3_cloudflare_quiche::sync_write_ex(const shared_conn &conn, ev::buff_t *buff, uint32_t nbuff, std::size_t size, bool finish, std::size_t maxcnt) MANAPICORE_NOEXCEPT {
+ssize_t manapi::io::worker::http_v3_cloudflare_quiche::sync_write_ex(const shared_conn &conn, ev::buff_t *buff, uint32_t nbuff, std::size_t size, bool finish, std::size_t maxcnt) MANAPICORE_NOEXCEPT {
     auto s = conn->as<connection_stream_t>();
 
     if (s->flags & ev::DISCONNECT)
@@ -1135,16 +1135,16 @@ ssize_t manapi::net::worker::http_v3_cloudflare_quiche::sync_write_ex(const shar
     return static_cast<ssize_t>(res);
 }
 
-int manapi::net::worker::http_v3_cloudflare_quiche::event_flags(const shared_conn &conn) MANAPICORE_NOEXCEPT {
+int manapi::io::worker::http_v3_cloudflare_quiche::event_flags(const shared_conn &conn) MANAPICORE_NOEXCEPT {
     return prepared::event_flags(conn);
 }
 
-int manapi::net::worker::http_v3_cloudflare_quiche::event_flags(const shared_conn &conn, int flags) MANAPICORE_NOEXCEPT {
+int manapi::io::worker::http_v3_cloudflare_quiche::event_flags(const shared_conn &conn, int flags) MANAPICORE_NOEXCEPT {
     auto const data = conn->as<connection_stream_t>();
 
     MANAPICORE_WORKER_EVENT_LOOP(data) {
         if (data->flags & ev::DISCONNECT) {
-            manapi::net::worker::http_v3_cloudflare_quiche::notify_cb(data->ev_cb, conn, CONN_CLOSED, nullptr, 0, nullptr);
+            manapi::io::worker::http_v3_cloudflare_quiche::notify_cb(data->ev_cb, conn, CONN_CLOSED, nullptr, 0, nullptr);
         }
         else if ((status & ev::READ)) {
 
@@ -1169,34 +1169,34 @@ int manapi::net::worker::http_v3_cloudflare_quiche::event_flags(const shared_con
     return prev;
 }
 
-manapi::net::worker::worker_watcher_cb manapi::net::worker::http_v3_cloudflare_quiche::event_on( const shared_conn &conn, worker_watcher_cb callback) MANAPICORE_NOEXCEPT {
+manapi::io::worker::worker_watcher_cb manapi::io::worker::http_v3_cloudflare_quiche::event_on( const shared_conn &conn, worker_watcher_cb callback) MANAPICORE_NOEXCEPT {
     return prepared::event_on(conn, std::move(callback));
 }
 
-void manapi::net::worker::http_v3_cloudflare_quiche::feed_event(const shared_conn &conn, int flags, const char *buff, std::size_t size, ibuffpool_t *p) MANAPICORE_NOEXCEPT {
+void manapi::io::worker::http_v3_cloudflare_quiche::feed_event(const shared_conn &conn, int flags, const char *buff, std::size_t size, ibuffpool_t *p) MANAPICORE_NOEXCEPT {
     prepared::feed_event(this, conn, flags, buff, size, p);
 }
 
-// bool manapi::net::worker::http_v3_cloudflare_quiche::is_send_pending(const shared_conn &conn) const noexcept(true) {
+// bool manapi::io::worker::http_v3_cloudflare_quiche::is_send_pending(const shared_conn &conn) const noexcept(true) {
 //     auto const data = conn->as<connection_stream_t>();
 //     return data->top->send_size != data->top->cur_send_size;
 // }
 
-bool manapi::net::worker::http_v3_cloudflare_quiche::is_writable(const shared_conn &conn) MANAPICORE_NOEXCEPT {
+bool manapi::io::worker::http_v3_cloudflare_quiche::is_writable(const shared_conn &conn) MANAPICORE_NOEXCEPT {
     auto const data = conn->as<connection_stream_t>();
     return prepared::is_writable(this->m_config.get(), conn, data);
 }
 
-std::size_t manapi::net::worker::http_v3_cloudflare_quiche::recv_count(const shared_conn &conn) const MANAPICORE_NOEXCEPT {
+std::size_t manapi::io::worker::http_v3_cloudflare_quiche::recv_count(const shared_conn &conn) const MANAPICORE_NOEXCEPT {
     return prepared::recv_count(conn);
 }
 
-manapi::bytebuffer manapi::net::worker::http_v3_cloudflare_quiche::recv_first_buffer(const shared_conn &conn) MANAPICORE_NOEXCEPT {
+manapi::buffer manapi::io::worker::http_v3_cloudflare_quiche::recv_first_buffer(const shared_conn &conn) MANAPICORE_NOEXCEPT {
     return prepared::recv_first_buffer(conn);
 }
 
 //
-// void manapi::net::worker::http_v3_cloudflare_quiche::recv_buffer_alloc(ssize_t nread, ev::buff_t *buff) {
+// void manapi::io::worker::http_v3_cloudflare_quiche::recv_buffer_alloc(ssize_t nread, ev::buff_t *buff) {
 //     if (this->flags & HTTP_V3_QUICHE_WORKER_BUFFER_WAS_FREED) {
 //         buff->base = this->recv_buffer.get();
 //         buff->len = MANAPICORE_QUICHE_MAX_DATAGRAM_SIZE;
@@ -1204,12 +1204,12 @@ manapi::bytebuffer manapi::net::worker::http_v3_cloudflare_quiche::recv_first_bu
 //     }
 // }
 //
-// void manapi::net::worker::http_v3_cloudflare_quiche::recv_buffer_dealloc(const ev::buff_t *buf) {
+// void manapi::io::worker::http_v3_cloudflare_quiche::recv_buffer_dealloc(const ev::buff_t *buf) {
 //     this->flags |= HTTP_V3_QUICHE_WORKER_BUFFER_WAS_FREED;
 // }
 
 
-void manapi::net::worker::http_v3_cloudflare_quiche::update_limit_rate() MANAPICORE_NOEXCEPT {
+void manapi::io::worker::http_v3_cloudflare_quiche::update_limit_rate() MANAPICORE_NOEXCEPT {
     /* in the event loop */
     for (auto nit = this->m_connections.begin(); nit != this->m_connections.end(); ) {
         if (nit->second.empty()) {
@@ -1225,7 +1225,7 @@ void manapi::net::worker::http_v3_cloudflare_quiche::update_limit_rate() MANAPIC
     }
 }
 
-void manapi::net::worker::http_v3_cloudflare_quiche::update_limit_rate_connection(const shared_conn &conn) MANAPICORE_NOEXCEPT {
+void manapi::io::worker::http_v3_cloudflare_quiche::update_limit_rate_connection(const shared_conn &conn) MANAPICORE_NOEXCEPT {
     auto const conn_data = conn->as<connection_t>();
 
     for (const auto &s : conn_data->streams) {
@@ -1235,7 +1235,7 @@ void manapi::net::worker::http_v3_cloudflare_quiche::update_limit_rate_connectio
     quiche_flush_egress(conn_data);
 }
 
-void manapi::net::worker::http_v3_cloudflare_quiche::update_limit_rate_stream(const shared_conn &conn) MANAPICORE_NOEXCEPT {
+void manapi::io::worker::http_v3_cloudflare_quiche::update_limit_rate_stream(const shared_conn &conn) MANAPICORE_NOEXCEPT {
     auto const conn_data = conn->as<connection_stream_t>();
 
     if (conn_data->transfered >= this->m_config->speed_limit_rate
@@ -1246,7 +1246,7 @@ void manapi::net::worker::http_v3_cloudflare_quiche::update_limit_rate_stream(co
             this->flush_read(conn);
 
         if (conn_data->flags & ev::WRITE)
-            if(manapi::net::worker::http_v3_cloudflare_quiche::notify_cb(conn_data->ev_cb, conn, ev::WRITE, nullptr, 0, nullptr)) {
+            if(manapi::io::worker::http_v3_cloudflare_quiche::notify_cb(conn_data->ev_cb, conn, ev::WRITE, nullptr, 0, nullptr)) {
                 this->close_connection(conn, CLOSE_CONN_EOS);
             }
     }
@@ -1273,17 +1273,17 @@ void manapi::net::worker::http_v3_cloudflare_quiche::update_limit_rate_stream(co
         conn_data->transfered = 0;
     }
     if (conn_data->flags & ev::WRITE) {
-        if (manapi::net::worker::http_v3_cloudflare_quiche::notify_cb(conn_data->ev_cb,conn, ev::WRITE, nullptr, 0, nullptr))
+        if (manapi::io::worker::http_v3_cloudflare_quiche::notify_cb(conn_data->ev_cb,conn, ev::WRITE, nullptr, 0, nullptr))
             this->close_connection(conn, CLOSE_CONN_ERR);
     }
 }
 
-int manapi::net::worker::http_v3_cloudflare_quiche::flush_read_buffers(const shared_conn &conn, connection_stream_t *s) MANAPICORE_NOEXCEPT {
+int manapi::io::worker::http_v3_cloudflare_quiche::flush_read_buffers(const shared_conn &conn, connection_stream_t *s) MANAPICORE_NOEXCEPT {
     prepared::flush_read(this, conn, s);
     return ERR_OK;
 }
 
-int manapi::net::worker::http_v3_cloudflare_quiche::flush_read(const shared_conn &stream) MANAPICORE_NOEXCEPT {
+int manapi::io::worker::http_v3_cloudflare_quiche::flush_read(const shared_conn &stream) MANAPICORE_NOEXCEPT {
     auto const s = stream->as<connection_stream_t>();
     auto top = &s->top->recv;
 
@@ -1312,7 +1312,7 @@ int manapi::net::worker::http_v3_cloudflare_quiche::flush_read(const shared_conn
                 reinterpret_cast<uint8_t *>(buffer), sizeof (buffer));
 
             if (rhs > 0) {
-                auto copy = manapi::net::worker::http_v3_cloudflare_quiche::connection_io_send(top, buffer, static_cast<std::size_t>(rhs), this->m_config->buffer_size,
+                auto copy = manapi::io::worker::http_v3_cloudflare_quiche::connection_io_send(top, buffer, static_cast<std::size_t>(rhs), this->m_config->buffer_size,
                     &s->top->recv_size, WORKER_MAX_CNT);
 
                 if (copy != rhs) {
@@ -1345,7 +1345,7 @@ finish:
     return res;
 }
 
-void manapi::net::worker::http_v3_cloudflare_quiche::force_close(shared_conn conn, connection_t *conn_data) MANAPICORE_NOEXCEPT {
+void manapi::io::worker::http_v3_cloudflare_quiche::force_close(shared_conn conn, connection_t *conn_data) MANAPICORE_NOEXCEPT {
     if (!conn)
         return;
 
@@ -1368,7 +1368,7 @@ void manapi::net::worker::http_v3_cloudflare_quiche::force_close(shared_conn con
                 stats.recv, stats.sent, stats.lost, path_stats.rtt, path_stats.cwnd);
 
         while (conn_data->queue_send) {
-            manapi::async::current()->eventloop()->stop_watcher_ptr(conn_data->queue_send->w);
+            manapi::rt::current()->eventloop()->stop_watcher_ptr(conn_data->queue_send->w);
             conn_data->queue_send = std::move(conn_data->queue_send->next);
         }
 
@@ -1406,13 +1406,13 @@ void manapi::net::worker::http_v3_cloudflare_quiche::force_close(shared_conn con
     }
 }
 
-void manapi::net::worker::http_v3_cloudflare_quiche::wrk_global(wrk_interface_global_t *data) MANAPICORE_NOEXCEPT {
+void manapi::io::worker::http_v3_cloudflare_quiche::wrk_global(wrk_interface_global_t *data) MANAPICORE_NOEXCEPT {
     udp::wrk_global(data);
     /* wrk global not working with cloudflare http3 */
     this->m_global.send_response = cloudflare_wrk_http3_send_response;
 }
 
-void manapi::net::worker::http_v3_cloudflare_quiche::flush_connection_closed(const shared_conn &conn, connection_t *conn_data) MANAPICORE_NOEXCEPT {
+void manapi::io::worker::http_v3_cloudflare_quiche::flush_connection_closed(const shared_conn &conn, connection_t *conn_data) MANAPICORE_NOEXCEPT {
     // if (!(conn_data->status & CONN_CLOSED) && (conn_data->status & CONN_HALF_CLOSED) && conn_data->streams.empty()) {
     //     conn_data->status.fetch_xor(CONN_HALF_CLOSED);
     // }
@@ -1436,7 +1436,7 @@ void manapi::net::worker::http_v3_cloudflare_quiche::flush_connection_closed(con
     }
 }
 
-void manapi::net::worker::http_v3_cloudflare_quiche::flush_write(const shared_conn &conn, connection_t *conn_data) MANAPICORE_NOEXCEPT {
+void manapi::io::worker::http_v3_cloudflare_quiche::flush_write(const shared_conn &conn, connection_t *conn_data) MANAPICORE_NOEXCEPT {
     if (conn_data->worker->quiche_flush_egress(conn_data)) {
         return;
     }
@@ -1450,7 +1450,7 @@ void manapi::net::worker::http_v3_cloudflare_quiche::flush_write(const shared_co
         if (stream_it != conn_data->streams.end()) {
             auto const s = stream_it->second->as<connection_stream_t>();
             if ((s->flags & ev::WRITE) && s->ev_cb) {
-                if (manapi::net::worker::http_v3_cloudflare_quiche::notify_cb(s->ev_cb, stream_it->second, ev::WRITE, nullptr, 0, nullptr))
+                if (manapi::io::worker::http_v3_cloudflare_quiche::notify_cb(s->ev_cb, stream_it->second, ev::WRITE, nullptr, 0, nullptr))
                     conn_data->worker->close_connection(stream_it->second, CLOSE_CONN_ERR);
             }
         }
@@ -1459,7 +1459,7 @@ void manapi::net::worker::http_v3_cloudflare_quiche::flush_write(const shared_co
 }
 
 
-manapi::future<int> manapi::net::worker::http_v3_cloudflare_quiche::cloudflare_wrk_http3_send_response( const manapi::net::worker::shared_conn &conn, manapi::net::worker::wrk_interface_global_t *global, manapi::net::worker::base *w, manapi::net::http::response *res, bool finish) {
+manapi::future<int> manapi::io::worker::http_v3_cloudflare_quiche::cloudflare_wrk_http3_send_response( const manapi::io::worker::shared_conn &conn, manapi::io::worker::wrk_interface_global_t *global, manapi::io::worker::base *w, manapi::io::http::response *res, bool finish) {
     try {
         struct q_headers_deleter {
             void operator()(quiche_h3_header *v) {
@@ -1508,7 +1508,7 @@ manapi::future<int> manapi::net::worker::http_v3_cloudflare_quiche::cloudflare_w
         size_t current_headers_size = 0;
         size_t constexpr max_headers_size = 4000;
 
-        using promise = manapi::async::promise_sync<ssize_t>;
+        using promise = manapi::rt::promise_sync<ssize_t>;
 
         worker_watcher_cb prev_cb{nullptr};
         int prev_events{0};

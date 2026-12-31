@@ -19,7 +19,7 @@
 //#include "../json/ManapiJsonMask.hpp"
 //#include "../std/ManapiStopToken.hpp"
 //
-//namespace manapi::net::worker {
+//namespace manapi::io::worker {
 //    struct pool_worker_t {
 //        void *data;
 //        std::size_t ref;
@@ -59,6 +59,6 @@
 //
 //        virtual manapi::future<manapi::status> stop () = 0;
 //
-//        virtual void send_stop ( manapi::stoken token ) = 0;
+//        virtual void send_stop ( manapi::stop_token token ) = 0;
 //    };
 //}

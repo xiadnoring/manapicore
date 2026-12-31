@@ -8,12 +8,12 @@
 #include "ManapiMath.hpp"
 #include "./include/ManapiUtils.hpp"
 
-[[maybe_unused]] void manapi::string::rjust (std::string &str, size_t size, char c) {
+[[maybe_unused]] void manapi::text::rjust (std::string &str, size_t size, char c) {
     while (str.size() < size)
         str += c;
 }
 
-[[maybe_unused]] void manapi::string::ljust (std::string &str, size_t size, char c) {
+[[maybe_unused]] void manapi::text::ljust (std::string &str, size_t size, char c) {
     if (str.size() >= size) return;
 
     std::string new_string;
@@ -28,15 +28,15 @@
 
 constexpr char ptr[] = "qwertyuiopasdfghjklzxcvbnmQWERTYUIOPASDFGHJKLZXCVBNM_-";
 
-std::string manapi::string::random (size_t len) {
+std::string manapi::text::random (size_t len) {
     return random(len, std::string_view{ptr, sizeof(ptr) - 1});
 }
 
-void manapi::string::random(char *dst, size_t len) MANAPICORE_NOEXCEPT {
+void manapi::text::random(char *dst, size_t len) MANAPICORE_NOEXCEPT {
     random(dst, len, std::string_view{ptr, sizeof(ptr) - 1});
 }
 
-std::string manapi::string::random (size_t len, std::string_view src) {
+std::string manapi::text::random (size_t len, std::string_view src) {
     if (src.empty()) {
         throw manapi::exception(ERR_INTERNAL, "random(...): 'src' parameter is empty");
     }
@@ -47,13 +47,13 @@ std::string manapi::string::random (size_t len, std::string_view src) {
     result.resize(len);
 
     for (size_t i = 0; i < len; i++) {
-        result[i] = src[manapi::math::random(0, back)];
+        result[i] = src[manapi::num::random(0, back)];
     }
 
     return std::move(result);
 }
 
-void manapi::string::random(char *dst, size_t len, std::string_view src) MANAPICORE_NOEXCEPT {
+void manapi::text::random(char *dst, size_t len, std::string_view src) MANAPICORE_NOEXCEPT {
     if (src.empty()) {
         manapi_log_error("random:source is empty");
         return;
@@ -62,11 +62,11 @@ void manapi::string::random(char *dst, size_t len, std::string_view src) MANAPIC
     const size_t back = src.size() - 1;
 
     for (size_t i = 0; i < len; i++) {
-        dst[i] = src[manapi::math::random(0, back)];
+        dst[i] = src[manapi::num::random(0, back)];
     }
 }
 
-std::vector<std::string_view> manapi::string::split(std::string_view s, std::string_view c, ssize_t cnt) {
+std::vector<std::string_view> manapi::text::split(std::string_view s, std::string_view c, ssize_t cnt) {
     std::vector<std::string_view> n;
 
     if (c.empty()) {
@@ -99,7 +99,7 @@ std::vector<std::string_view> manapi::string::split(std::string_view s, std::str
     return std::move(n);
 }
 
-std::vector<std::size_t> manapi::string::find_all(std::string_view s, std::string_view c, ssize_t cnt) {
+std::vector<std::size_t> manapi::text::find_all(std::string_view s, std::string_view c, ssize_t cnt) {
     std::vector<std::size_t> n;
 
     if (c.empty()) {
@@ -128,7 +128,7 @@ std::vector<std::size_t> manapi::string::find_all(std::string_view s, std::strin
     return std::move(n);
 }
 
-bool manapi::string::equals(std::string_view lhs, std::string_view rhs, int flags) {
+bool manapi::text::equals(std::string_view lhs, std::string_view rhs, int flags) {
     bool res = true;
     std::size_t i = 0;
     std::size_t const size = lhs.size();
@@ -173,21 +173,21 @@ bool manapi::string::equals(std::string_view lhs, std::string_view rhs, int flag
     return res;
 }
 
-void manapi::string::lower_ascii(std::string &n) {
+void manapi::text::lower_ascii(std::string &n) {
     for (auto &c : n) {
         if (c >= 'A' && c <= 'Z')
             c = c - ('Z' - 'z');
     }
 }
 
-std::string manapi::string::fill(size_t s, char c) {
+std::string manapi::text::fill(size_t s, char c) {
     std::string b;
     b.resize(s);
     memset(b.data(), c, s);
     return std::move(b);
 }
 
-std::size_t manapi::string::count(char c, std::string_view str) MANAPICORE_NOEXCEPT {
+std::size_t manapi::text::count(char c, std::string_view str) MANAPICORE_NOEXCEPT {
     std::size_t res = 0;
     auto it = str.find(c);
     while (it != std::string_view::npos) {
@@ -198,7 +198,7 @@ std::size_t manapi::string::count(char c, std::string_view str) MANAPICORE_NOEXC
     return res;
 }
 
-std::size_t manapi::string::replace(std::string &s, std::string_view from, std::string_view to, ssize_t cnt) {
+std::size_t manapi::text::replace(std::string &s, std::string_view from, std::string_view to, ssize_t cnt) {
     std::size_t res = 0;
     std::size_t shift;
     std::size_t start = 0;
@@ -240,7 +240,7 @@ std::size_t manapi::string::replace(std::string &s, std::string_view from, std::
     return res;
 }
 
-long long int manapi::string::strtoll(std::string_view s) {
+long long int manapi::text::strtoll(std::string_view s) {
     long long result;
     auto [ ptr, ec ] = std::from_chars (s.data(), s.data() + s.size(), result);
 

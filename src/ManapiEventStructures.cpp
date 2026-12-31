@@ -921,19 +921,19 @@ manapi::ev::status::status() {
 
 manapi::ev::status::~status() = default;
 
-manapi::ev::status::status(manapi::err_num code, std::string_view msg, int syserr) : manapi::status(code, msg) {
+manapi::ev::status::status(manapi::errc code, std::string_view msg, int syserr) : manapi::status(code, msg) {
     this->m_syserr = syserr;
 }
 
-manapi::ev::status::status(manapi::err_num code, std::string_view msg, int syserr, va_list args) : manapi::status(code, msg, args) {
+manapi::ev::status::status(manapi::errc code, std::string_view msg, int syserr, va_list args) : manapi::status(code, msg, args) {
     this->m_syserr = syserr;
 }
 
-manapi::ev::status::status(manapi::err_num code, std::string msg, int syserr) : manapi::status(code, std::move(msg)) {
+manapi::ev::status::status(manapi::errc code, std::string msg, int syserr) : manapi::status(code, std::move(msg)) {
     this->m_syserr = syserr;
 }
 
-manapi::ev::status::status(manapi::err_num code, const char *msg, int syserr) : manapi::status(code, msg) {
+manapi::ev::status::status(manapi::errc code, const char *msg, int syserr) : manapi::status(code, msg) {
     this->m_syserr = syserr;
 }
 
@@ -1036,7 +1036,7 @@ void manapi::ev::unique_file::reset() MANAPICORE_NOEXCEPT {
         auto fd = this->release().unwrap();
         ::uv_fs_t req;
         manapi_log_trace2("manapicore::fs", manapi::debug::LOG_TRACE_LOW, "fs:fd %d close", fd);
-        if (auto rhs = ::uv_fs_close(manapi::async::eventloop()->loop(), &req, fd, nullptr))
+        if (auto rhs = ::uv_fs_close(manapi::rt::eventloop()->loop(), &req, fd, nullptr))
             manapi_log_error("%s failed due to %s", "uv_fs_close", ev::strerror(rhs));
         ::uv_fs_req_cleanup(&req);
     }
@@ -1053,7 +1053,7 @@ bool manapi::ev::unique_file::has_value() const MANAPICORE_NOEXCEPT {
 
 void manapi::ev::dir_deleter_t::operator()(ev::dir_t *ptr) MANAPICORE_NOEXCEPT {
     ::uv_fs_t req;
-    if (auto rhs = ::uv_fs_closedir(manapi::async::eventloop()->loop(), &req, ptr, nullptr))
+    if (auto rhs = ::uv_fs_closedir(manapi::rt::eventloop()->loop(), &req, ptr, nullptr))
         manapi_log_error("%s failed due to %s", "uv_fs_closedir", ev::strerror(rhs));
     ::uv_fs_req_cleanup(&req);
 }

@@ -19,7 +19,7 @@
 //#define MANAPICORE_WORKER_EVENT_BREAK(n__) if (flags_before__ != n__->flags) { status = n__->flags; continue; }\
 //assert (n__->flags & CONN_EVENT_LOCKED); n__->flags ^= CONN_EVENT_LOCKED;  break;
 //
-//namespace manapi::net::worker {
+//namespace manapi::io::worker {
 //    struct connection_base_t {
 //        std::size_t transfered;
 //        std::size_t transfered_k;
@@ -31,7 +31,7 @@
 //    };
 //
 //    struct connection_prepared_base_t : connection_base2_t {
-//        std::vector<std::pair<manapi::net::worker::worker_watcher_cb, int>> ev_cb;
+//        std::vector<std::pair<manapi::io::worker::worker_watcher_cb, int>> ev_cb;
 //    };
 //
 //    struct connection_prepared_t : connection_prepared_base_t {

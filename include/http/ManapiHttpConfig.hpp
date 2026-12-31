@@ -24,7 +24,7 @@
 //#    include <netdb.h>
 //#endif
 //
-//namespace manapi::net::http {
+//namespace manapi::io::http {
 //    namespace versions {
 //        /**
 //         * it provides all existing TLS versions

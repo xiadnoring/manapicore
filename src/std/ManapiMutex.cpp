@@ -2,9 +2,9 @@
 #include "std/ManapiContext.hpp"
 #include "ManapiThreadPool.hpp"
 
-struct manapi::async::mutex::mutex_promise {
+struct manapi::rt::mutex::mutex_promise {
     mutex *parent;
-    manapi::ctoken *cancellation;
+    manapi::cancel_token *cancellation;
     std::coroutine_handle<> handle;
     std::size_t pos;
 
@@ -15,16 +15,16 @@ struct manapi::async::mutex::mutex_promise {
     void await_suspend (std::coroutine_handle<> handle);
 };
 
-bool manapi::async::mutex::mutex_promise::await_ready() MANAPICORE_NOEXCEPT {
+bool manapi::rt::mutex::mutex_promise::await_ready() MANAPICORE_NOEXCEPT {
     return false; }
 
-void manapi::async::mutex::mutex_promise::await_resume() MANAPICORE_NOEXCEPT {
+void manapi::rt::mutex::mutex_promise::await_resume() MANAPICORE_NOEXCEPT {
     if (this->cancellation) {
         this->cancellation->disable();
     }
 }
 
-void manapi::async::mutex::mutex_promise::await_suspend(std::coroutine_handle<> handle) {
+void manapi::rt::mutex::mutex_promise::await_suspend(std::coroutine_handle<> handle) {
     if (this->parent->m_own) {
         this->handle = handle;
         this->pos = this->parent->m_stack.size();
@@ -49,73 +49,73 @@ void manapi::async::mutex::mutex_promise::await_suspend(std::coroutine_handle<> 
     }
     else {
         this->parent->m_own = true;
-        async::coro_resume(handle);
+        rt::coro_resume(handle);
     }
 }
 
-manapi::async::mutex_locker::mutex_locker(mutex *mx) : mx(mx) {
+manapi::rt::mutex_locker::mutex_locker(mutex *mx) : mx(mx) {
 }
 
-manapi::async::mutex_locker::mutex_locker(mutex_locker &&n) MANAPICORE_NOEXCEPT {
+manapi::rt::mutex_locker::mutex_locker(mutex_locker &&n) MANAPICORE_NOEXCEPT {
     this->mx = n.mx;
     n.mx = nullptr;
 }
 
-manapi::async::mutex_locker & manapi::async::mutex_locker::operator=(mutex_locker &&n) MANAPICORE_NOEXCEPT {
+manapi::rt::mutex_locker & manapi::rt::mutex_locker::operator=(mutex_locker &&n) MANAPICORE_NOEXCEPT {
     this->mx = n.mx;
     n.mx = nullptr;
     return *this;
 }
 
-manapi::async::mutex_locker::~mutex_locker() {
+manapi::rt::mutex_locker::~mutex_locker() {
     this->call();
 }
 
-void manapi::async::mutex_locker::call() MANAPICORE_NOEXCEPT {
+void manapi::rt::mutex_locker::call() MANAPICORE_NOEXCEPT {
     if (this->mx) {
         this->mx->unlock();
     }
 }
 
-void manapi::async::mutex_locker::disable() MANAPICORE_NOEXCEPT {
+void manapi::rt::mutex_locker::disable() MANAPICORE_NOEXCEPT {
     this->mx = nullptr;
 }
 
-manapi::async::mutex_locker::mutex_locker() : mx(nullptr) {}
+manapi::rt::mutex_locker::mutex_locker() : mx(nullptr) {}
 
-manapi::async::mutex::mutex() {
+manapi::rt::mutex::mutex() {
     this->m_own = false;
 }
 
 
-manapi::async::mutex::mutex(mutex &&n) MANAPICORE_NOEXCEPT {
+manapi::rt::mutex::mutex(mutex &&n) MANAPICORE_NOEXCEPT {
     this->m_own = std::exchange(n.m_own, false);
     this->m_stack = std::move(n.m_stack);
 }
 
-manapi::async::mutex & manapi::async::mutex::operator=(mutex &&n) MANAPICORE_NOEXCEPT {
+manapi::rt::mutex & manapi::rt::mutex::operator=(mutex &&n) MANAPICORE_NOEXCEPT {
     this->m_own = std::exchange(n.m_own, false);
     this->m_stack = std::move(n.m_stack);
     return *this;
 }
 
-manapi::future<void> manapi::async::mutex::lock() {
+manapi::future<void> manapi::rt::mutex::lock() {
     co_await mutex_promise {this, nullptr};
     co_return;
 }
 
-manapi::future<bool> manapi::async::mutex::lock(manapi::ctoken cancellation) {
+manapi::future<bool> manapi::rt::mutex::lock(manapi::cancel_token cancellation) {
     co_await mutex_promise {this, &cancellation};
     co_return !cancellation.is_cancelled();
 }
 
-bool manapi::async::mutex::try_to_lock() MANAPICORE_NOEXCEPT {
+bool manapi::rt::mutex::try_to_lock() MANAPICORE_NOEXCEPT {
     if (this->m_own) { return false; }
     this->m_own = true;
     return true;
 }
 
-void manapi::async::mutex::unlock() MANAPICORE_NOEXCEPT {
+void manapi::rt::mutex::unlock() MANAPICORE_NOEXCEPT {
     if (!this->m_own) {
         return;
     }
@@ -127,25 +127,25 @@ void manapi::async::mutex::unlock() MANAPICORE_NOEXCEPT {
     auto promise = this->m_stack.back();
     this->m_stack.pop_back();
 
-    manapi::async::current()->etaskpool()->append_task(promise->handle);
+    manapi::rt::current()->etaskpool()->append_task(promise->handle);
 }
 
-manapi::future<manapi::async::mutex_locker> manapi::async::mutex::lock_guard()  {
+manapi::future<manapi::rt::mutex_locker> manapi::rt::mutex::lock_guard()  {
     co_await this->lock();
-    co_return async::mutex_locker{this};
+    co_return rt::mutex_locker{this};
 }
 
-manapi::future<manapi::status_or<manapi::async::mutex_locker>> manapi::async::mutex::lock_guard(manapi::ctoken cancellation) {
+manapi::future<manapi::status_or<manapi::rt::mutex_locker>> manapi::rt::mutex::lock_guard(manapi::cancel_token cancellation) {
     if (co_await this->lock(std::move(cancellation)))
-        co_return async::mutex_locker{this};
+        co_return rt::mutex_locker{this};
     co_return manapi::status_cancelled("mutex:lock_guard cancelled");
 }
 
-std::size_t manapi::async::mutex::waiting() const MANAPICORE_NOEXCEPT {
+std::size_t manapi::rt::mutex::waiting() const MANAPICORE_NOEXCEPT {
     return this->m_own + this->m_stack.size();
 }
 
-manapi::async::mutex::~mutex() {
+manapi::rt::mutex::~mutex() {
     /* unlock everything ! */
     if (!this->m_stack.empty())
         this->unlock();

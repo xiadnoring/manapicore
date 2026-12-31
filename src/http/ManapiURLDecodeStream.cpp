@@ -6,18 +6,18 @@
 #include "encoding/ManapiUnicode.hpp"
 #include "../include/ManapiUtils.hpp"
 
-manapi::net::http::url_decode_stream::url_decode_stream() : m_hex_symbols{'\0','\0'} {
+manapi::io::http::url_decode_stream::url_decode_stream() : m_hex_symbols{'\0','\0'} {
     this->m_hex_index = -1;
     this->m_divided = -1;
 }
 
-manapi::net::http::url_decode_stream::~url_decode_stream() = default;
+manapi::io::http::url_decode_stream::~url_decode_stream() = default;
 
-int manapi::net::http::url_decode_stream::operator<<(const char &c) {
+int manapi::io::http::url_decode_stream::operator<<(const char &c) {
     return this->handle_char(c);
 }
 
-int manapi::net::http::url_decode_stream::operator<<(std::string_view data) {
+int manapi::io::http::url_decode_stream::operator<<(std::string_view data) {
     for (auto const &c : data) {
         if (auto rhs = this->handle_char(c)) {
             return rhs;
@@ -26,18 +26,18 @@ int manapi::net::http::url_decode_stream::operator<<(std::string_view data) {
     return 0;
 }
 
-std::vector<std::string> manapi::net::http::url_decode_stream::result() {
+std::vector<std::string> manapi::io::http::url_decode_stream::result() {
     if (this->m_hex_index != -1)
         throw manapi::exception (ERR_INVALID_ARGUMENT, "url_decode_stream:failed");
     this->cleanup_uri();
     return std::move(this->m_result);
 }
 
-int manapi::net::http::url_decode_stream::divided() {
+int manapi::io::http::url_decode_stream::divided() {
     return std::exchange(this->m_divided, -1);
 }
 
-int manapi::net::http::url_decode_stream::handle_char(const char &c) {
+int manapi::io::http::url_decode_stream::handle_char(const char &c) {
     if (!encoding::url_allowed_symbol(c)) {
         return -1;
     }
@@ -95,7 +95,7 @@ int manapi::net::http::url_decode_stream::handle_char(const char &c) {
     return 0;
 }
 
-void manapi::net::http::url_decode_stream::cleanup_uri() {
+void manapi::io::http::url_decode_stream::cleanup_uri() {
     if (this->m_divided != -1) { return; }
     std::size_t i = this->m_result.size();
     while (i) {

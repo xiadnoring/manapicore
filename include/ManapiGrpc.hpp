@@ -12,7 +12,7 @@
 //#include "./std/ManapiStopToken.hpp"
 //
 //
-//namespace manapi::net::wgrpc {
+//namespace manapi::io::wgrpc {
 //    class event_engine_wrapper;
 //
 //    manapi::future<manapi::status_or<std::shared_ptr<grpc::ChannelCredentials>>> secure_channel_credentials (std::string certfile);
@@ -53,7 +53,7 @@
 //
 //        manapi::future<manapi::status> start (std::move_only_function<manapi::status(::grpc::ServerBuilder &b, grpc::Service *arg)> cb, grpc::Service * service = nullptr);
 //
-//        void send_stop (manapi::stoken token);
+//        void send_stop (manapi::stop_token token);
 //
 //        manapi::future<manapi::status> stop ();
 //    private:

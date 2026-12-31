@@ -5,13 +5,13 @@
 #include "../ManapiThreadPool.hpp"
 #include "../std/ManapiCancelToken.hpp"
 
-namespace manapi::fs {
+namespace manapi::io::fs {
     class fstream : public std::enable_shared_from_this<fstream> {
-        fstream (std::string path, ctoken cancellation);
+        fstream (std::string path, cancel_token cancellation);
 
-        fstream (ev::unique_file path, ctoken cancellation);
+        fstream (ev::unique_file path, cancel_token cancellation);
 
-        fstream (ev::file path, bool own, ctoken cancellation);
+        fstream (ev::file path, bool own, cancel_token cancellation);
     public:
         struct fstream_data_t;
 
@@ -23,11 +23,11 @@ namespace manapi::fs {
 
         operator bool () const MANAPICORE_NOEXCEPT;
 
-        static manapi::status_or<std::shared_ptr<fstream>> create (std::string path, ctoken cancellation = nullptr) MANAPICORE_NOEXCEPT;
+        static manapi::status_or<std::shared_ptr<fstream>> create (std::string path, cancel_token cancellation = nullptr) MANAPICORE_NOEXCEPT;
 
-        static manapi::status_or<std::shared_ptr<fstream>> create (ev::unique_file fd, ctoken cancellation = nullptr) MANAPICORE_NOEXCEPT;
+        static manapi::status_or<std::shared_ptr<fstream>> create (ev::unique_file fd, cancel_token cancellation = nullptr) MANAPICORE_NOEXCEPT;
 
-        static manapi::status_or<std::shared_ptr<fstream>> create (ev::file fd, bool own, ctoken cancellation = nullptr) MANAPICORE_NOEXCEPT;
+        static manapi::status_or<std::shared_ptr<fstream>> create (ev::file fd, bool own, cancel_token cancellation = nullptr) MANAPICORE_NOEXCEPT;
 
         fstream (fstream &&n) MANAPICORE_NOEXCEPT = delete;
 

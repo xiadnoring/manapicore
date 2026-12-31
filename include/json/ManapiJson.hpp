@@ -25,7 +25,7 @@ namespace manapi {
     /**
      * provides json error nums
      */
-    enum json_err_num {
+    enum json_errc {
         ERR_JSON_INVALID_CHAR = 0,
         ERR_JSON_INVALID_STRING,
         ERR_JSON_NO_SUCH_KEY,
@@ -1094,7 +1094,7 @@ namespace manapi {
          * @param errnum the json error number
          * @param msg the json error message
          */
-        explicit json_parse_exception(const json_err_num &errnum, const std::string &msg);
+        explicit json_parse_exception(const json_errc &errnum, const std::string &msg);
 
         /**
          * Get the json error message
@@ -1106,9 +1106,9 @@ namespace manapi {
          * Get the json error number
          * @return the json error number
          */
-        MANAPICORE_NODISCARD const json_err_num &err_num () const;
+        MANAPICORE_NODISCARD const json_errc &errc () const;
     private:
         std::string message;
-        json_err_num errnum;
+        json_errc errnum;
     };
 }

@@ -5,7 +5,7 @@
 //#include "../std/ManapiBuffer.hpp"
 //#include "./ManapiBaseUtils.hpp"
 //
-//namespace manapi::net::worker {
+//namespace manapi::io::worker {
 //    enum http3_error_type {
 //        HTTP3_ERROR_NO_ERROR = 0x0100,
 //        HTTP3_ERROR_GENERAL_PROTOCOL_ERROR = 0x0101,
@@ -35,7 +35,7 @@
 //        int (*http_v3_want_write)(const worker::shared_conn &conn) MANAPICORE_NOEXCEPT;
 //        int (*http_v3_rst_stream) (const worker::shared_conn &conn, int code) MANAPICORE_NOEXCEPT;
 //        bool (*http_v3_is_writable) (const worker::shared_conn &conn) MANAPICORE_NOEXCEPT;
-//        manapi::net::worker::connection::ipdata_t *(*http_v3_ip_data) (manapi::net::worker::connection *conn) MANAPICORE_NOEXCEPT;
+//        manapi::io::worker::connection::ipdata_t *(*http_v3_ip_data) (manapi::io::worker::connection *conn) MANAPICORE_NOEXCEPT;
 //    };
 //
 //    /**
@@ -45,7 +45,7 @@
 //     * @param s
 //     * @return ERR_OK on success, otherwise it returns ERR_ABORTED
 //     */
-//    int http_v3_flush_recv (http::config *config, const manapi::net::worker::shared_conn &conn, manapi::net::worker::http_v3_stream_base_t *s, bool force) MANAPICORE_NOEXCEPT;
+//    int http_v3_flush_recv (http::config *config, const manapi::io::worker::shared_conn &conn, manapi::io::worker::http_v3_stream_base_t *s, bool force) MANAPICORE_NOEXCEPT;
 //
 //    /**
 //     * HTTP/3 for workers, which supports a multistream
@@ -80,7 +80,7 @@
 //
 //        bool is_writable(const shared_conn &conn) MANAPICORE_NOEXCEPT override;
 //
-//        void stop(manapi::stoken token) override;
+//        void stop(manapi::stop_token token) override;
 //
 //        ssize_t sync_write(const shared_conn &conn, ev::buff_t *buff, uint32_t nbuff, bool finish) MANAPICORE_NOEXCEPT override;
 //
@@ -91,7 +91,7 @@
 //
 //        MANAPICORE_NODISCARD std::size_t recv_count(const shared_conn &conn) const MANAPICORE_NOEXCEPT override;
 //
-//        bytebuffer recv_first_buffer(const shared_conn &conn) MANAPICORE_NOEXCEPT override;
+//        buffer recv_first_buffer(const shared_conn &conn) MANAPICORE_NOEXCEPT override;
 //    private:
 //        http_v3_callbacks_t *m_callbacks;
 //        worker::base *m_w;

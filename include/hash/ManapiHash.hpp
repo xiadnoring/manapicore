@@ -17,5 +17,5 @@ namespace manapi::hash {
         MANAPICORE_NODISCARD virtual std::size_t final_size () const = 0;
     };
 
-    future<manapi::status> hash_file (hash::hash_base *inst, manapi::ev::file src, int64_t offset = -1, manapi::ctoken token = nullptr);
+    future<manapi::status> hash_file (hash::hash_base *inst, manapi::ev::file src, int64_t offset = -1, manapi::cancel_token token = nullptr);
 }

@@ -6,9 +6,9 @@
 #include "./ManapiRef.hpp"
 #include "./ManapiPromise.hpp"
 
-namespace manapi::async {
+namespace manapi::rt {
     struct parallel_t {
-        using promise_z = manapi::async::promise_async<void>;
+        using promise_z = manapi::rt::promise_async<void>;
 
         ~parallel_t() {
             if (this->resolve) {
@@ -106,7 +106,7 @@ namespace manapi::async {
             return this->value.some();
         }
     private:
-        manapi::async::mutex mx;
+        manapi::rt::mutex mx;
         manapi::reference<parallel_t> st;
         value_t value;
     };
@@ -162,7 +162,7 @@ namespace manapi::async {
             auto lk = co_await this->mx.lock_guard();
         }
     private:
-        manapi::async::mutex mx;
+        manapi::rt::mutex mx;
         manapi::reference<parallel_t> st;
         value_t value;
     };
@@ -170,7 +170,7 @@ namespace manapi::async {
     template<typename T>
     manapi::status parallel_run<T>::run(manapi::future<T> task) {
         if (this->mx.try_to_lock()) {
-            async::run<manapi::status>(this->value.run(std::move(task)),
+            rt::run<manapi::status>(this->value.run(std::move(task)),
                [data = this->shared_from_this()](std::exception_ptr err, manapi::status *status)
                        -> void {
                    data->mx.unlock();
@@ -184,7 +184,7 @@ namespace manapi::async {
 
     template <typename T = void>
     manapi::future<T> parallel_wait_get ( auto &&cb ) {
-        using promise = manapi::async::promise_async<void>;
+        using promise = manapi::rt::promise_async<void>;
         std::optional<T> res; co_await promise ([&cb, &res] ( promise::resolve_t resolve ) -> manapi::future<> {
             auto parallel_ctx = manapi::reference <parallel_t> (new parallel_t());
             parallel_ctx->resolve = std::move(resolve);
@@ -194,7 +194,7 @@ namespace manapi::async {
     }
 
     manapi::future<void> parallel_wait ( auto &&cb ) {
-        using promise = manapi::async::promise_async<void>;
+        using promise = manapi::rt::promise_async<void>;
         co_await promise ([&cb] ( promise::resolve_t resolve ) -> manapi::future<> {
             auto parallel_ctx = manapi::reference <parallel_t> (new parallel_t());
             parallel_ctx->resolve = std::move(resolve);

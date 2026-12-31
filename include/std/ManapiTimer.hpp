@@ -5,12 +5,12 @@
 #include "../ManapiTimerPool.hpp"
 #include "../std/ManapiCancelToken.hpp"
 
-namespace manapi::async {
+namespace manapi::rt {
     class delay {
     public:
-        delay (std::size_t ms, manapi::ctoken cancellation = nullptr)  {
+        delay (std::size_t ms, manapi::cancel_token cancellation = nullptr)  {
             if (cancellation) this->m_token = std::move(cancellation);
-            else this->m_token = manapi::ctoken();
+            else this->m_token = manapi::cancel_token();
 
             this->m_token.timeout(ms);
         }
@@ -22,11 +22,11 @@ namespace manapi::async {
 
         void await_suspend (std::coroutine_handle<> handle) {
             this->m_token.cancel_callback(
-                [handle] () mutable -> void { async::coro_resume(handle); });
+                [handle] () mutable -> void { rt::coro_resume(handle); });
         }
 
         void await_resume () const {}
     private:
-        manapi::ctoken m_token;
+        manapi::cancel_token m_token;
     };
 }

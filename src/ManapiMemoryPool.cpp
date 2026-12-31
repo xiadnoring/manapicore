@@ -129,11 +129,11 @@ manapi::object_item_pool_root & manapi::object_item_pool_root::operator=(object_
     return *this;
 }
 
-manapi::object_pool::object_pool() {
+manapi::allocator::allocator() {
     this->data = decltype(this->data) (new object_pool_data_t{}, object_pool_deleter{});
 }
 
-manapi::object_pool::~object_pool() = default;
+manapi::allocator::~allocator() = default;
 
 static int manapi__object_pool_malloc (manapi::object_pool_data_t *data, void **ptr, std::size_t *ptr_size, std::size_t suggested) {
     auto const lvl = bufflen2level(suggested);
@@ -179,9 +179,9 @@ static int manapi__object_pool_malloc (manapi::object_pool_data_t *data, void **
     return manapi::ERR_OK;
 }
 
-manapi::status_or<manapi::slice> manapi::object_pool::slice(std::size_t suggested) {
-    std::size_t cnt = suggested / object_pool::area_size();
-    std::size_t const left = suggested - cnt * object_pool::area_size();
+manapi::status_or<manapi::slice> manapi::allocator::slice(std::size_t suggested) {
+    std::size_t cnt = suggested / allocator::area_size();
+    std::size_t const left = suggested - cnt * allocator::area_size();
 
     std::unique_ptr<slice_part_t, slice::slice_part_deleter> buffs{};
 
@@ -206,12 +206,12 @@ manapi::status_or<manapi::slice> manapi::object_pool::slice(std::size_t suggeste
         void *buffptr{nullptr};
         std::size_t buffsize;
 
-        if (::manapi__object_pool_malloc(this->data.get(), &buffptr, &buffsize, object_pool::area_size())) {
+        if (::manapi__object_pool_malloc(this->data.get(), &buffptr, &buffsize, allocator::area_size())) {
             delete []static_cast<char*>(buffptr);
             return status_resource_exhausted();
         }
 
-        assert((buffsize >= object_pool::area_size()));
+        assert((buffsize >= allocator::area_size()));
         cur->buff.base = static_cast<char *>(buffptr);
         cur->buff.len = static_cast<decltype(cur->buff.len)>(buffsize);
     }
@@ -250,21 +250,21 @@ manapi::status_or<manapi::slice> manapi::object_pool::slice(std::size_t suggeste
     return std::move(b);
 }
 
-manapi::status_or<manapi::bytebuffer> manapi::object_pool::buffer(std::size_t min, std::size_t max) {
+manapi::status_or<manapi::buffer> manapi::allocator::buffer(std::size_t min, std::size_t max) {
     return this->buffer(max);
 }
 
-manapi::status_or<manapi::bytebuffer> manapi::object_pool::buffer(std::size_t suggested) {
+manapi::status_or<manapi::buffer> manapi::allocator::buffer(std::size_t suggested) {
     void *buffer{nullptr};
     std::size_t size;
     if (::manapi__object_pool_malloc (this->data.get(), &buffer, &size, suggested)) {
         delete []static_cast<char*>(buffer);
         return status_resource_exhausted();
     }
-    return manapi::bytebuffer (buffer, suggested, size);
+    return manapi::buffer (buffer, suggested, size);
 }
 
-void manapi::object_pool::free(void *pointer, std::size_t size) MANAPICORE_NOEXCEPT {
+void manapi::allocator::free(void *pointer, std::size_t size) MANAPICORE_NOEXCEPT {
     if (!size) {
         assert(!pointer);
         return;
@@ -284,15 +284,15 @@ void manapi::object_pool::free(void *pointer, std::size_t size) MANAPICORE_NOEXC
     }
 }
 
-void manapi::object_pool::clear() {
+void manapi::allocator::clear() {
     ::object_item_pool_clear (this->data);
 }
 
-int manapi::object_pool::mem_type(std::size_t size) MANAPICORE_NOEXCEPT {
+int manapi::allocator::mem_type(std::size_t size) MANAPICORE_NOEXCEPT {
     return ::bufflen2level(size);
 }
 
-manapi::bytebuffer manapi::object_pool::buffer(void *pointer, std::size_t suggested) {
-    return manapi::bytebuffer (pointer, suggested, suggested);
+manapi::buffer manapi::allocator::buffer(void *pointer, std::size_t suggested) {
+    return manapi::buffer (pointer, suggested, suggested);
 }
 

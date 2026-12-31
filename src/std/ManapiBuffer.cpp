@@ -8,43 +8,43 @@
 #include "std/ManapiContext.hpp"
 #include "../include/ManapiUtils.hpp"
 
-manapi::bytebuffer::bytebuffer() {
+manapi::buffer::buffer() {
     this->m_src = nullptr;
     this->m_s = 0;
     this->m_shift = 0;
     this->m_reserved = 0;
 }
 
-bool manapi::bytebuffer::operator==(const std::nullptr_t &) const {
+bool manapi::buffer::operator==(const std::nullptr_t &) const {
     return this->m_src == nullptr;
 }
 
-manapi::bytebuffer::bytebuffer(void *m_src, std::size_t size) {
+manapi::buffer::buffer(void *m_src, std::size_t size) {
     this->m_src = static_cast <uint8_t *> (m_src);
     this->m_s = static_cast<uint32_t>(size);
     this->m_reserved = static_cast<uint32_t>(size);
     this->m_shift = 0;
 }
 
-manapi::bytebuffer::bytebuffer(void *m_src, std::size_t size, std::size_t m_reserved) {
+manapi::buffer::buffer(void *m_src, std::size_t size, std::size_t m_reserved) {
     this->m_src = static_cast <uint8_t *> (m_src);
     this->m_s = static_cast<uint32_t>(size);
     this->m_reserved = static_cast<uint32_t>(m_reserved);
     this->m_shift = 0;
 }
 
-manapi::bytebuffer::~bytebuffer() {
+manapi::buffer::~buffer() {
     this->clear();
 }
 
-manapi::bytebuffer::bytebuffer(bytebuffer &&n) MANAPICORE_NOEXCEPT {
+manapi::buffer::buffer(buffer &&n) MANAPICORE_NOEXCEPT {
     this->m_s = std::exchange(n.m_s, 0);
     this->m_reserved = std::exchange(n.m_reserved, 0);
     this->m_src = std::exchange(n.m_src, nullptr);
     this->m_shift = std::exchange(n.m_shift, 0);
 }
 
-manapi::bytebuffer & manapi::bytebuffer::operator=(bytebuffer &&n) MANAPICORE_NOEXCEPT {
+manapi::buffer & manapi::buffer::operator=(buffer &&n) MANAPICORE_NOEXCEPT {
     this->clear();
 
     this->m_s = std::exchange(n.m_s, 0);
@@ -54,35 +54,35 @@ manapi::bytebuffer & manapi::bytebuffer::operator=(bytebuffer &&n) MANAPICORE_NO
     return *this;
 }
 
-char * manapi::bytebuffer::data() {
+char * manapi::buffer::data() {
     return reinterpret_cast<char *> (this->m_src) + this->m_shift;
 }
 
-char &manapi::bytebuffer::operator[](std::size_t i_) {
+char &manapi::buffer::operator[](std::size_t i_) {
     return this->at(i_);
 }
 
-char & manapi::bytebuffer::at(std::size_t i_) {
+char & manapi::buffer::at(std::size_t i_) {
     return *(this->data() + i_);
 }
 
-const char * manapi::bytebuffer::data() const {
+const char * manapi::buffer::data() const {
     return reinterpret_cast<char *> (this->m_src) + this->m_shift;
 }
 
-manapi::bytebuffer::operator bool() const {
+manapi::buffer::operator bool() const {
     return !!this->m_src;
 }
 
-std::size_t manapi::bytebuffer::size() const {
+std::size_t manapi::buffer::size() const {
     return this->m_s - this->m_shift;
 }
 
-std::size_t manapi::bytebuffer::realsize() const {
+std::size_t manapi::buffer::realsize() const {
     return this->m_reserved;
 }
 
-manapi::status manapi::bytebuffer::realresize(std::size_t s) MANAPICORE_NOEXCEPT {
+manapi::status manapi::buffer::realresize(std::size_t s) MANAPICORE_NOEXCEPT {
 
     if (this->m_s == s)
         return status_ok();
@@ -92,7 +92,7 @@ manapi::status manapi::bytebuffer::realresize(std::size_t s) MANAPICORE_NOEXCEPT
         return status_ok();
     }
 
-    auto z = manapi::async::memory_fabric();
+    auto z = manapi::rt::allocator();
     s -= this->m_shift;
 
     /* is slice */
@@ -102,10 +102,10 @@ manapi::status manapi::bytebuffer::realresize(std::size_t s) MANAPICORE_NOEXCEPT
     }
     else {
         if (s) {
-            auto bf = manapi::async::memory_fabric()->buffer(s).unwrap();
+            auto bf = manapi::rt::allocator()->buffer(s).unwrap();
 
             ::memcpy(bf.data(), this->m_src + this->m_shift, static_cast<std::size_t>(this->m_s) - this->m_shift);
-            manapi::async::memory_fabric()->free(this->m_src, static_cast<std::size_t>(this->m_reserved));
+            manapi::rt::allocator()->free(this->m_src, static_cast<std::size_t>(this->m_reserved));
 
             this->m_s = static_cast<uint32_t>(s);
             this->m_reserved = static_cast<uint32_t>(bf.realsize());
@@ -126,21 +126,21 @@ manapi::status manapi::bytebuffer::realresize(std::size_t s) MANAPICORE_NOEXCEPT
     return status_ok();
 }
 
-manapi::status manapi::bytebuffer::resize(std::size_t s) MANAPICORE_NOEXCEPT {
+manapi::status manapi::buffer::resize(std::size_t s) MANAPICORE_NOEXCEPT {
     return this->realresize(s + this->m_shift);
 }
 
-manapi::status manapi::bytebuffer::resize_max(std::size_t s) MANAPICORE_NOEXCEPT {
+manapi::status manapi::buffer::resize_max(std::size_t s) MANAPICORE_NOEXCEPT {
     return this->resize(std::max<std::size_t>(s, this->realsize()));
 }
 
-void manapi::bytebuffer::reset_shift() MANAPICORE_NOEXCEPT {
+void manapi::buffer::reset_shift() MANAPICORE_NOEXCEPT {
     this->m_shift = 0;
 }
 
-void manapi::bytebuffer::clear() MANAPICORE_NOEXCEPT {
+void manapi::buffer::clear() MANAPICORE_NOEXCEPT {
     if (this->m_src && this->m_reserved)
-        manapi::async::current()->memory_fabric()->free(reinterpret_cast<void*>(this->m_src), this->m_reserved);
+        manapi::rt::current()->allocator()->free(reinterpret_cast<void*>(this->m_src), this->m_reserved);
 
     this->m_src = nullptr;
     this->m_s = 0;
@@ -148,25 +148,25 @@ void manapi::bytebuffer::clear() MANAPICORE_NOEXCEPT {
     this->m_shift = 0;
 }
 
-void * manapi::bytebuffer::release() {
+void * manapi::buffer::release() {
     this->m_s = 0;
     this->m_reserved = 0;
     this->m_shift = 0;
     return std::exchange(this->m_src, nullptr);
 }
 
-std::size_t manapi::bytebuffer::shift() const {
+std::size_t manapi::buffer::shift() const {
     return this->m_shift;
 }
 
-void manapi::bytebuffer::shift(std::size_t n) {
+void manapi::buffer::shift(std::size_t n) {
     this->m_shift = static_cast<uint32_t>(n);
 }
 
-void manapi::bytebuffer::shift_add(std::size_t n) {
+void manapi::buffer::shift_add(std::size_t n) {
     this->m_shift += static_cast<uint32_t>(n);
 }
 
-bool manapi::bytebuffer::empty() const {
+bool manapi::buffer::empty() const {
     return !this->size();
 }

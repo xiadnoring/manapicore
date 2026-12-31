@@ -4,7 +4,7 @@
 #include "./ManapiContext.hpp"
 #include "./ManapiCancelToken.hpp"
 
-namespace manapi::async {
+namespace manapi::rt {
     manapi::status_or<socket_t> create_socket (int family, int protocol, int socktype) MANAPICORE_NOEXCEPT;
 
     void close_descriptor (socket_t fd) MANAPICORE_NOEXCEPT;
@@ -17,11 +17,11 @@ namespace manapi::async {
 
     manapi::future<manapi::ev::status> write_ready (socket_t fd);
 
-    manapi::future<manapi::ev::status_or<int>> custom_ready (int flags, socket_t fd, ctoken cancellation);
+    manapi::future<manapi::ev::status_or<int>> custom_ready (int flags, socket_t fd, cancel_token cancellation);
 
-    manapi::future<manapi::ev::status> read_ready (socket_t fd, ctoken cancellation);
+    manapi::future<manapi::ev::status> read_ready (socket_t fd, cancel_token cancellation);
 
-    manapi::future<manapi::ev::status> write_ready (socket_t fd, ctoken cancellation);
+    manapi::future<manapi::ev::status> write_ready (socket_t fd, cancel_token cancellation);
 
     socklen_t socklen (const sockaddr *addr) MANAPICORE_NOEXCEPT;
 }

@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-namespace manapi::net::http {
+namespace manapi::io::http {
     class url_decode_stream {
     public:
         url_decode_stream();

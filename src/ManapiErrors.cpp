@@ -79,7 +79,7 @@ void manapi::debug::set_log_trace_enabled (int value) MANAPICORE_NOEXCEPT {
     ::manapi__log_trace_enabled = value;
 }
 
-std::string_view manapi::get_msg_by_err_num (manapi::err_num err) {
+std::string_view manapi::get_msg_by_err_num (manapi::errc err) {
     switch (err) {
         case manapi::ERR_OK: return "ERR_OK";
         case manapi::ERR_ABORTED: return "ERR_ABORTED";
@@ -109,7 +109,7 @@ void manapi::extract_exception_ptr(std::exception_ptr err, int *errnum, std::str
     }
     catch (manapi::exception &e) {
         if (errnum)
-            *errnum = e.err_num();
+            *errnum = e.errc();
 
         if (msg)
             *msg = e.what();
@@ -129,7 +129,7 @@ void manapi::extract_exception_ptr(std::exception_ptr err, int *errnum, char *ms
     }
     catch (manapi::exception &e) {
         if (errnum)
-            *errnum = e.err_num();
+            *errnum = e.errc();
 
         if (msg && msg_size) {
             *msg_size = std::min<std::size_t>(*msg_size, strlen(e.what()));
@@ -231,13 +231,13 @@ manapi::messages & manapi::messages::operator=(const messages &n) {
     return *this;
 }
 
-void manapi::messages::errnum(manapi::err_num code) MANAPICORE_NOEXCEPT {
+void manapi::messages::errnum(manapi::errc code) MANAPICORE_NOEXCEPT {
     this->m_errnum = static_cast<uint32_t> (code)|(this->m_errnum & (1U<<31));
 }
 
-manapi::err_num manapi::messages::errnum() const MANAPICORE_NOEXCEPT {
-    if (this->m_errnum & (1U<<31)) return static_cast<manapi::err_num>(this->m_errnum ^ (1U<<31));
-    return static_cast<manapi::err_num>(this->m_errnum);
+manapi::errc manapi::messages::errnum() const MANAPICORE_NOEXCEPT {
+    if (this->m_errnum & (1U<<31)) return static_cast<manapi::errc>(this->m_errnum ^ (1U<<31));
+    return static_cast<manapi::errc>(this->m_errnum);
 }
 
 std::string_view manapi::messages::msg_view() const MANAPICORE_NOEXCEPT {
@@ -271,17 +271,17 @@ manapi::exception::exception(messages msg) {
     this->m_data = std::move(msg);
 }
 
-manapi::exception::exception(manapi::err_num errnum, std::string message) {
+manapi::exception::exception(manapi::errc errnum, std::string message) {
     this->m_data.errnum(errnum);
     this->m_data.msg(std::move(message));
 }
 
-manapi::exception::exception(manapi::err_num errnum, std::string_view message) {
+manapi::exception::exception(manapi::errc errnum, std::string_view message) {
     this->m_data.errnum(errnum);
     this->m_data.msg_view(message);
 }
 
-manapi::exception::exception(manapi::err_num errnum, std::string_view fmt, ...) {
+manapi::exception::exception(manapi::errc errnum, std::string_view fmt, ...) {
     va_list args;
     va_start(args, fmt);
 
@@ -294,7 +294,7 @@ manapi::exception::exception(manapi::err_num errnum, std::string_view fmt, ...) 
     this->m_data.msg(st.unwrap());
 }
 
-manapi::exception::exception(manapi::err_num errnum, const char *message) {
+manapi::exception::exception(manapi::errc errnum, const char *message) {
     this->m_data.errnum(errnum);
     this->m_data.msg_view(message);
 }
@@ -317,7 +317,7 @@ const char *manapi::exception::what() const MANAPICORE_NOEXCEPT {
     return this->m_data.msg_view().data();
 }
 
-manapi::err_num manapi::exception::err_num() const {
+manapi::errc manapi::exception::errc() const {
     return this->m_data.errnum();
 }
 
@@ -331,24 +331,24 @@ manapi::status::status(messages msg) {
     this->m_data = std::move(msg);
 }
 
-manapi::status::status(err_num code, const char *msg) {
+manapi::status::status(errc code, const char *msg) {
     this->m_data.errnum(code);
     this->m_data.msg_view(msg);
 }
 
-manapi::status::status(err_num code, std::string_view msg) {
+manapi::status::status(errc code, std::string_view msg) {
     this->m_data.errnum(code);
     this->m_data.msg_view(msg);
 }
 
-manapi::status::status(err_num code, std::string_view fmt, va_list args) {
+manapi::status::status(errc code, std::string_view fmt, va_list args) {
     this->m_data.errnum(code);
     auto st = manapi::vsprintf ( fmt.data(), args );
     if (st.ok()) this->m_data.msg( st.unwrap() );
     else this->m_data.msg_view("vsprintf failed");
 }
 
-manapi::status::status(err_num code, std::string msg) {
+manapi::status::status(errc code, std::string msg) {
     this->m_data.errnum(code);
     this->m_data.msg(std::move(msg));
 }
@@ -379,7 +379,7 @@ std::string_view manapi::status::msg() const {
     return this->m_data.msg_view();
 }
 
-manapi::err_num manapi::status::code() const {
+manapi::errc manapi::status::code() const {
     return this->m_data.errnum();
 }
 

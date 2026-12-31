@@ -25,8 +25,8 @@ UTEST(compress, compress_deflate) {
     {
         manapi::slice z;
         for (int i = 0; i < 2; i++) {
-            auto bt = manapi::async::memory_fabric()->buffer(manapi::object_pool::area_size()).unwrap();
-            manapi::string::random(bt.data(), bt.size());
+            auto bt = manapi::rt::allocator()->buffer(manapi::allocator::area_size()).unwrap();
+            manapi::text::random(bt.data(), bt.size());
 
             z.push_back(std::move(bt));
         }
@@ -57,8 +57,8 @@ UTEST(compress, compress_gzip) {
     {
         manapi::slice z;
         for (int i = 0; i < 2; i++) {
-            auto bt = manapi::async::memory_fabric()->buffer(manapi::object_pool::area_size()).unwrap();
-            manapi::string::random(bt.data(), bt.size());
+            auto bt = manapi::rt::allocator()->buffer(manapi::allocator::area_size()).unwrap();
+            manapi::text::random(bt.data(), bt.size());
 
             z.push_back(std::move(bt));
         }
@@ -89,7 +89,7 @@ UTEST(compress, compress_gzip_small_data) {
         auto st = std::string (MANAPI__COMPRESS_TEXT);
         manapi::slice z;
         for (int i = 0; i < 2; i++) {
-            auto bt = manapi::async::memory_fabric()->buffer(4096).unwrap();
+            auto bt = manapi::rt::allocator()->buffer(4096).unwrap();
             ::memcpy (bt.data(), st.data(), st.size());
 
             z.push_back(std::move(bt));
@@ -126,8 +126,8 @@ UTEST(compress, compress_zstd) {
     {
         manapi::slice z;
         for (int i = 0; i < 2; i++) {
-            auto bt = manapi::async::memory_fabric()->buffer(manapi::object_pool::area_size()).unwrap();
-            manapi::string::random(bt.data(), bt.size());
+            auto bt = manapi::rt::allocator()->buffer(manapi::allocator::area_size()).unwrap();
+            manapi::text::random(bt.data(), bt.size());
 
             z.push_back(std::move(bt));
         }
@@ -160,7 +160,7 @@ UTEST(compress, compress_zstd_small_data) {
         auto st = std::string (MANAPI__COMPRESS_TEXT);
         manapi::slice z;
         for (int i = 0; i < 2; i++) {
-            auto bt = manapi::async::memory_fabric()->buffer(4096).unwrap();
+            auto bt = manapi::rt::allocator()->buffer(4096).unwrap();
             ::memcpy (bt.data(), st.data(), st.size());
 
             z.push_back(std::move(bt));
@@ -197,8 +197,8 @@ UTEST(compress, compress_brotli) {
     {
         manapi::slice z;
         for (int i = 0; i < 2; i++) {
-            auto bt = manapi::async::memory_fabric()->buffer(manapi::object_pool::area_size()).unwrap();
-            manapi::string::random(bt.data(), bt.size());
+            auto bt = manapi::rt::allocator()->buffer(manapi::allocator::area_size()).unwrap();
+            manapi::text::random(bt.data(), bt.size());
 
             z.push_back(std::move(bt));
         }
@@ -231,7 +231,7 @@ UTEST(compress, compress_brotli_small_data) {
         auto st = std::string (MANAPI__COMPRESS_TEXT);
         manapi::slice z;
         for (int i = 0; i < 2; i++) {
-            auto bt = manapi::async::memory_fabric()->buffer(4096).unwrap();
+            auto bt = manapi::rt::allocator()->buffer(4096).unwrap();
             ::memcpy (bt.data(), st.data(), st.size());
 
             z.push_back(std::move(bt));

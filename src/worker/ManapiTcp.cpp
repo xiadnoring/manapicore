@@ -31,13 +31,13 @@
 //}
 //
 //
-//manapi::net::worker::TCP::TCP()
+//manapi::io::worker::TCP::TCP()
 //        : interface_worker (), m_sockaddrin() {
 //    this->m_local = nullptr;
 //    this->m_flags = 0;
 //}
 //
-//manapi::net::worker::TCP::~TCP() {
+//manapi::io::worker::TCP::~TCP() {
 //    if (this->m_local) {
 //        ev::getaddrinfo::free(this->m_local);
 //    }
@@ -49,20 +49,20 @@
 //
 //
 //    if (this->m_watcher_accept) {
-//        if (manapi::async::eventloop()->has_stop_callback( this->m_watcher_accept )) {
-//            manapi::async::eventloop()->stop_callback(this->m_watcher_accept, nullptr);
+//        if (manapi::rt::eventloop()->has_stop_callback( this->m_watcher_accept )) {
+//            manapi::rt::eventloop()->stop_callback(this->m_watcher_accept, nullptr);
 //            this->m_token.unref();
 //        }
 //        assert(!this->m_watcher_accept->read_stop());
-//        manapi::async::eventloop()->stop_watcher( std::move(this->m_watcher_accept) );
+//        manapi::rt::eventloop()->stop_watcher( std::move(this->m_watcher_accept) );
 //    }
 //}
 //
-//manapi::future<manapi::status> manapi::net::worker::TCP::init(std::size_t deep) {
+//manapi::future<manapi::status> manapi::io::worker::TCP::init(std::size_t deep) {
 //    try {
 //
 //        {
-//            auto st = co_await manapi::net::worker::interface_worker::init( deep + 1 );
+//            auto st = co_await manapi::io::worker::interface_worker::init( deep + 1 );
 //            if (!st.ok()) co_return std::move(st);
 //        }
 //
@@ -86,14 +86,14 @@
 //                         address.size(), address.data(), port.size(), port.data());
 //
 //        /* every 1 second */
-//        this->m_limit_rate_timer = manapi::async::current()->timerpool()->append_interval_sync(1000,manapi::TIMER_IMPORTANT,
+//        this->m_limit_rate_timer = manapi::rt::current()->timerpool()->append_interval_sync(1000,manapi::TIMER_IMPORTANT,
 //                                                                                               [this] (const manapi::timer& t) -> void { this->update_limit_rate(); }).unwrap();
 //
-//        this->m_watcher_accept = manapi::async::current()->eventloop()->create_watcher_tcp_accept(
+//        this->m_watcher_accept = manapi::rt::current()->eventloop()->create_watcher_tcp_accept(
 //                [this] (const std::shared_ptr<ev::tcp> & w, int status)
 //                        -> void { this->onaccept(w, status); }).unwrap();
 //
-//        manapi::async::current()->eventloop()
+//        manapi::rt::current()->eventloop()
 //                ->stop_callback(this->m_watcher_accept,
 //                                [this](const ev::shared_tcp &w) mutable -> void { this->m_token.unref(); });
 //
@@ -156,11 +156,11 @@
 //    co_return status_internal("tcp: init failed");
 //}
 //
-//void manapi::net::worker::TCP::waiting(const shared_conn &conn, bool state) MANAPICORE_NOEXCEPT {
+//void manapi::io::worker::TCP::waiting(const shared_conn &conn, bool state) MANAPICORE_NOEXCEPT {
 //    prepared::waiting(conn, state);
 //}
 //
-//void manapi::net::worker::TCP::onaccept(const std::shared_ptr<ev::tcp> &watcher, int status) MANAPICORE_NOEXCEPT {
+//void manapi::io::worker::TCP::onaccept(const std::shared_ptr<ev::tcp> &watcher, int status) MANAPICORE_NOEXCEPT {
 //    if (status) return;
 //
 //    shared_conn connection;
@@ -175,7 +175,7 @@
 //    }
 //}
 //
-//void manapi::net::worker::TCP::onrecv(const std::shared_ptr<ev::tcp> &watcher, const worker::shared_conn &conn) MANAPICORE_NOEXCEPT {
+//void manapi::io::worker::TCP::onrecv(const std::shared_ptr<ev::tcp> &watcher, const worker::shared_conn &conn) MANAPICORE_NOEXCEPT {
 //    auto const connection = conn->as<tcp_connection_t>();
 //
 //    manapi_log_trace_hard("tcp:recv conn=%p size=%zu", conn.get(), this->m_sc.base()->size());
@@ -193,12 +193,12 @@
 //    }
 //}
 //
-//std::shared_ptr<manapi::net::worker::TCP> manapi::net::worker::TCP::create() {
+//std::shared_ptr<manapi::io::worker::TCP> manapi::io::worker::TCP::create() {
 //    return std::make_shared<worker::TCP>();
 //}
 //
 //
-//manapi::net::worker::shared_conn manapi::net::worker::TCP::accept (const ev::shared_tcp &w, shared_conn (*init_cb) (void *user_data), void *user_data) MANAPICORE_NOEXCEPT {
+//manapi::io::worker::shared_conn manapi::io::worker::TCP::accept (const ev::shared_tcp &w, shared_conn (*init_cb) (void *user_data), void *user_data) MANAPICORE_NOEXCEPT {
 //
 //    auto const count = this->m_worker_data->count.load();
 //
@@ -207,7 +207,7 @@
 //        if (!client)
 //            return nullptr;
 //        auto const ptr = client.get();
-//        auto const loop = manapi::async::current()->eventloop()->loop();
+//        auto const loop = manapi::rt::current()->eventloop()->loop();
 //        if (!loop)
 //            return nullptr;
 //        if (auto rhs = ptr->bind(loop)) {
@@ -236,7 +236,7 @@
 //        if (!(connection = init_cb(user_data)))
 //            return connection;
 //
-//        auto wres = manapi::async::current()->eventloop()->create_watcher_tcp_connection(
+//        auto wres = manapi::rt::current()->eventloop()->create_watcher_tcp_connection(
 //                [this, conn_ptr = connection.get()] (const std::shared_ptr<ev::tcp> &w, ssize_t nread, const uv_buf_t *buf)
 //                        -> void {
 //                    auto connection = reference (conn_ptr);
@@ -261,11 +261,11 @@
 //                        this->onrecv(w, connection);
 //                    }
 //                    catch (std::exception const &e) {
-//                        manapi::async::current()->logger()->ferror(manapi::ERR_INTERNAL, "tcp: onrecv(...) unexpected error: %s", e.what());
+//                        manapi::rt::current()->logger()->ferror(manapi::ERR_INTERNAL, "tcp: onrecv(...) unexpected error: %s", e.what());
 //                        this->close_connection(connection, CLOSE_CONN_ERR);
 //                    }
 //                }, [] (const std::shared_ptr<ev::tcp> &, size_t suggested_size, ev::buff_t *buff) MANAPICORE_NOEXCEPT -> void {
-//                    auto res = manapi::async::memory_fabric()->buffer(suggested_size);
+//                    auto res = manapi::rt::allocator()->buffer(suggested_size);
 //                    if (res.ok()) {
 //                        auto buffer = res.unwrap();
 //                        buff->len = static_cast<decltype(buff->len)>(buffer.size());
@@ -281,15 +281,15 @@
 //
 //        if (auto rhs = client->accept(w.get())) {
 //            manapi_log_trace(manapi::debug::LOG_TRACE_LOW, "%s due to %s", "tcp:accept", ev::strerror(rhs));
-//            manapi::async::current()->eventloop()->stop_watcher(std::move(client));
+//            manapi::rt::current()->eventloop()->stop_watcher(std::move(client));
 //            return nullptr;
 //        }
 //
 //
 //        if (auto rhs = client->keepalive(!!this->m_config->keep_alive, this->m_config->keep_alive)) {
 //            manapi_log_error("%s due to %s", "tcp:couldn't set keep-alive", ev::strerror(rhs));
-//            manapi::async::log()->error(ERR_FAILED_PRECONDITION, "couldn't set keep-alive due to result - {}", rhs);
-//            manapi::async::eventloop()->stop_watcher(std::move(client));
+//            manapi::rt::log()->error(ERR_FAILED_PRECONDITION, "couldn't set keep-alive due to result - {}", rhs);
+//            manapi::rt::eventloop()->stop_watcher(std::move(client));
 //            return nullptr;
 //        }
 //
@@ -359,11 +359,11 @@
 //    return nullptr;
 //}
 //
-//manapi::net::worker::shared_conn manapi::net::worker::TCP::accept(const ev::shared_tcp &w) MANAPICORE_NOEXCEPT {
+//manapi::io::worker::shared_conn manapi::io::worker::TCP::accept(const ev::shared_tcp &w) MANAPICORE_NOEXCEPT {
 //    return this->accept(w, connection_init_cb, this);
 //}
 //
-//void manapi::net::worker::TCP::close_connection(shared_conn conn, int flags) MANAPICORE_NOEXCEPT {
+//void manapi::io::worker::TCP::close_connection(shared_conn conn, int flags) MANAPICORE_NOEXCEPT {
 //    if (!conn) return;
 //
 //    auto connection = conn->as<tcp_connection_t>();
@@ -374,7 +374,7 @@
 //
 //    } else if (connection->flags & CONN_WANT_CLOSE) {
 //
-//        if (!connection->ev_cb.empty() && !(manapi::net::worker::TCP::notify_cb(connection->ev_cb.back().first, conn, CONN_WANT_CLOSE, nullptr))) {
+//        if (!connection->ev_cb.empty() && !(manapi::io::worker::TCP::notify_cb(connection->ev_cb.back().first, conn, CONN_WANT_CLOSE, nullptr))) {
 //
 //            if (connection->flags & CONN_WANT_CLOSE)
 //                return;
@@ -478,7 +478,7 @@
 //
 //            prepared::timer_clear(std::move(connection->t));
 //
-//            connection->t = manapi::async::current()->timerpool()->append_interval_sync(
+//            connection->t = manapi::rt::current()->timerpool()->append_interval_sync(
 //                    this->m_config->keep_alive * 1000,
 //                    manapi::TIMER_IMPORTANT,
 //                    [conn] (manapi::timer t) mutable
@@ -513,7 +513,7 @@
 //                       assert(conn->wrk.data);
 //                       this->feed_event(conn, flags|CONN_TOP_READ, sc);
 //                   }
-//               }, manapi::net::worker::EVENT_ON_READ|manapi::net::worker::EVENT_ON_AUTO_REMOVE);
+//               }, manapi::io::worker::EVENT_ON_READ|manapi::io::worker::EVENT_ON_AUTO_REMOVE);
 //
 //            return;
 //        }
@@ -525,16 +525,16 @@
 //    }
 //}
 //
-//void manapi::net::worker::TCP::stop(manapi::stoken token) {
-//    manapi::async::current()->eventloop()->stop_watcher(std::move(this->m_watcher_accept));
-//    manapi::net::worker::interface_worker::stop(token);
+//void manapi::io::worker::TCP::stop(manapi::stop_token token) {
+//    manapi::rt::current()->eventloop()->stop_watcher(std::move(this->m_watcher_accept));
+//    manapi::io::worker::interface_worker::stop(token);
 //}
 //
-//void manapi::net::worker::TCP::feed_event(const shared_conn &conn, int flags, manapi::slice_complex *sc) MANAPICORE_NOEXCEPT {
+//void manapi::io::worker::TCP::feed_event(const shared_conn &conn, int flags, manapi::slice_complex *sc) MANAPICORE_NOEXCEPT {
 //    prepared::feed_event(this, conn, flags, sc);
 //}
 //
-//ssize_t manapi::net::worker::TCP::sync_write_ex(const manapi::net::worker::shared_conn &conn, manapi::ev::buff_t *buf, uint32_t buf_cnt, bool finish, std::size_t maxsize) MANAPICORE_NOEXCEPT {
+//ssize_t manapi::io::worker::TCP::sync_write_ex(const manapi::io::worker::shared_conn &conn, manapi::ev::buff_t *buf, uint32_t buf_cnt, bool finish, std::size_t maxsize) MANAPICORE_NOEXCEPT {
 //    auto connection = conn->as<tcp_connection_t>();
 //
 //    if (connection->flags & CONN_CLOSED) return CONN_IO_ERROR;
@@ -594,7 +594,7 @@
 //    return rhs;
 //}
 //
-//ssize_t manapi::net::worker::TCP::sync_write_ex(const worker::shared_conn &conn, manapi::slice &sv, bool finish, std::size_t maxsize) MANAPICORE_NOEXCEPT {
+//ssize_t manapi::io::worker::TCP::sync_write_ex(const worker::shared_conn &conn, manapi::slice &sv, bool finish, std::size_t maxsize) MANAPICORE_NOEXCEPT {
 //    auto connection = conn->as<tcp_connection_t>();
 //
 //    if (connection->flags & CONN_CLOSED) return CONN_IO_ERROR;
@@ -648,19 +648,19 @@
 //    return rhs;
 //}
 //
-//ssize_t manapi::net::worker::TCP::sync_write(const worker::shared_conn &conn, ev::buff_t *buff, uint32_t nbuff, bool finish) MANAPICORE_NOEXCEPT {
+//ssize_t manapi::io::worker::TCP::sync_write(const worker::shared_conn &conn, ev::buff_t *buff, uint32_t nbuff, bool finish) MANAPICORE_NOEXCEPT {
 //    return prepared::sync_write(this, conn, buff, nbuff, finish);
 //}
 //
-//void manapi::net::worker::TCP::event_on(const shared_conn & conn, worker_watcher_cb&& callback, int flags) MANAPICORE_NOEXCEPT {
+//void manapi::io::worker::TCP::event_on(const shared_conn & conn, worker_watcher_cb&& callback, int flags) MANAPICORE_NOEXCEPT {
 //    return prepared::event_on(this, conn, conn->as<connection_prepared_base_t>(), std::forward<decltype(callback)>(callback), flags);
 //}
 //
-//void manapi::net::worker::TCP::event_unsub(const manapi::net::worker::shared_conn &conn) MANAPICORE_NOEXCEPT {
+//void manapi::io::worker::TCP::event_unsub(const manapi::io::worker::shared_conn &conn) MANAPICORE_NOEXCEPT {
 //    prepared::event_unsub( this, conn, conn->as<connection_prepared_base_t>() );
 //}
 //
-//int manapi::net::worker::TCP::event_flags(const shared_conn & conn, int flags) MANAPICORE_NOEXCEPT {
+//int manapi::io::worker::TCP::event_flags(const shared_conn & conn, int flags) MANAPICORE_NOEXCEPT {
 //    auto const data = conn->as<tcp_connection_t>();
 //
 //    MANAPICORE_WORKER_EVENT_LOOP(data) {
@@ -679,11 +679,11 @@
 //    return prev;
 //}
 //
-//int manapi::net::worker::TCP::event_flags(const shared_conn & conn) MANAPICORE_NOEXCEPT {
+//int manapi::io::worker::TCP::event_flags(const shared_conn & conn) MANAPICORE_NOEXCEPT {
 //    return prepared::event_flags(conn);
 //}
 //
-//void manapi::net::worker::TCP::try_read_start(const shared_conn &conn, tcp_connection_t *data) MANAPICORE_NOEXCEPT {
+//void manapi::io::worker::TCP::try_read_start(const shared_conn &conn, tcp_connection_t *data) MANAPICORE_NOEXCEPT {
 //    if (!data->watcher || data->watcher->is_active() || data->transfered > this->m_config->speed_limit_rate || data->top->recv.size() > this->m_config->max_buffer_size) {
 //        return;
 //    }
@@ -692,7 +692,7 @@
 //    if (res) manapi_log_error("%s failed due to %s", "tcp:read_start", ev::strerror(res));
 //}
 //
-//void manapi::net::worker::TCP::read_stop(const shared_conn &conn, tcp_connection_t *data) MANAPICORE_NOEXCEPT {
+//void manapi::io::worker::TCP::read_stop(const shared_conn &conn, tcp_connection_t *data) MANAPICORE_NOEXCEPT {
 //    if (!data->watcher || !data->watcher->is_active()) {
 //        return;
 //    }
@@ -701,7 +701,7 @@
 //    if (res) manapi_log_error("%s failed due to %s", "tcp:read_stop", ev::strerror(res));
 //}
 //
-//int manapi::net::worker::TCP::flush_write(const worker::shared_conn &connection, bool flush) MANAPICORE_NOEXCEPT {
+//int manapi::io::worker::TCP::flush_write(const worker::shared_conn &connection, bool flush) MANAPICORE_NOEXCEPT {
 //    auto conn = connection->as<tcp_connection_t>();
 //
 //    if (!flush) flush = (conn->flags & CONN_SEND_END);
@@ -745,7 +745,7 @@
 //                    auto const buffs_ptr = buffs.get();
 //                    auto pending_send = conn->top->send.size();
 //
-//                    manapi::async::eventloop()->create_watcher_write(conn->watcher.get(),
+//                    manapi::rt::eventloop()->create_watcher_write(conn->watcher.get(),
 //                       [connection, send_sv = std::move(conn->top->send), buffs = std::move(buffs) ]
 //                               (const ev::shared_write &w, int status) mutable -> void {
 //
@@ -800,12 +800,12 @@
 //    return CONN_IO_ERROR;
 //}
 //
-//void manapi::net::worker::TCP::flush_read(const shared_conn &conn, tcp_connection_t *data) MANAPICORE_NOEXCEPT {
+//void manapi::io::worker::TCP::flush_read(const shared_conn &conn, tcp_connection_t *data) MANAPICORE_NOEXCEPT {
 //    prepared::flush_read(this, conn, data);
 //    this->try_read_start(conn, data);
 //}
 //
-//void manapi::net::worker::TCP::update_limit_rate() MANAPICORE_NOEXCEPT {
+//void manapi::io::worker::TCP::update_limit_rate() MANAPICORE_NOEXCEPT {
 //    /* in the event loop */
 //    for (auto it = this->m_ips.begin(); it != this->m_ips.end(); ) {
 //        if (it->second.empty()) {
@@ -828,7 +828,7 @@
 //    }
 //}
 //
-//void manapi::net::worker::TCP::on_timeout(shared_conn conn) MANAPICORE_NOEXCEPT {
+//void manapi::io::worker::TCP::on_timeout(shared_conn conn) MANAPICORE_NOEXCEPT {
 //    auto const data = conn->as<tcp_connection_t>();
 //
 //    prepared::timer_clear(std::move(data->t));
@@ -839,16 +839,16 @@
 //    this->close_connection(conn, CLOSE_CONN_SHUTDOWN);
 //}
 //
-//void manapi::net::worker::TCP::update_limit_rate_connection(const shared_conn &sconn) MANAPICORE_NOEXCEPT {
+//void manapi::io::worker::TCP::update_limit_rate_connection(const shared_conn &sconn) MANAPICORE_NOEXCEPT {
 //    prepared::update_limit_rate_connection(sconn, sconn->as<connection_prepared_base_t>(), this, &this->m_global);
 //}
 //
-//bool manapi::net::worker::TCP::is_writable(const shared_conn &conn) MANAPICORE_NOEXCEPT {
+//bool manapi::io::worker::TCP::is_writable(const shared_conn &conn) MANAPICORE_NOEXCEPT {
 //    auto const data = conn->as<tcp_connection_t>();
 //    return prepared::is_writable (this->m_config.get(), data);
 //}
 //
-//manapi::net::worker::shared_conn manapi::net::worker::TCP::connection_init_cb(void *user_data) MANAPICORE_NOEXCEPT {
+//manapi::io::worker::shared_conn manapi::io::worker::TCP::connection_init_cb(void *user_data) MANAPICORE_NOEXCEPT {
 //    try {
 //        auto p = std::make_unique<tcp_connection_t>();
 //
@@ -859,7 +859,7 @@
 //    }
 //}
 //
-//void manapi::net::worker::TCP::connection_interface_eraser(worker::connection *ptr) MANAPICORE_NOEXCEPT {
+//void manapi::io::worker::TCP::connection_interface_eraser(worker::connection *ptr) MANAPICORE_NOEXCEPT {
 //    if (!ptr)
 //        return;
 //
@@ -871,7 +871,7 @@
 //            connection->watcher->read_stop();
 //        }
 //
-//        manapi::async::current()->eventloop()->stop_watcher(std::move(connection->watcher));
+//        manapi::rt::current()->eventloop()->stop_watcher(std::move(connection->watcher));
 //    }
 //
 //    manapi_log_trace(debug::LOG_TRACE_MEDIUM, "TCP:Free TCP %p conn", connection.get());
@@ -885,14 +885,14 @@
 //    wrk->m_token.unref();
 //}
 //
-//int manapi::net::worker::TCP::init_conn(const worker::shared_conn &conn) MANAPICORE_NOEXCEPT {
+//int manapi::io::worker::TCP::init_conn(const worker::shared_conn &conn) MANAPICORE_NOEXCEPT {
 //    if (this->m_global.init_cb(conn, &this->m_global, this))
 //        return -1;
 //    return 0;
 //}
 //
 //
-//int manapi::net::worker::TCP::conn_after_write(const worker::shared_conn &conn) MANAPICORE_NOEXCEPT {
+//int manapi::io::worker::TCP::conn_after_write(const worker::shared_conn &conn) MANAPICORE_NOEXCEPT {
 //    auto cdata = conn->as<tcp_connection_t>();
 //
 //    if ((cdata->flags & CONN_SEND_END) && (cdata->flags & CONN_RECV_END)) {

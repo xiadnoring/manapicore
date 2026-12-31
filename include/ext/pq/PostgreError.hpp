@@ -53,13 +53,13 @@ namespace manapi::ext::pq {
 
         ~status () override;
 
-        status (manapi::err_num code, std::string_view msg);
+        status (manapi::errc code, std::string_view msg);
 
-        status (manapi::err_num code, std::string_view msg, std::size_t sqlcode, std::string sqlmsg);
+        status (manapi::errc code, std::string_view msg, std::size_t sqlcode, std::string sqlmsg);
 
-        status (manapi::err_num code, std::string msg, std::size_t sqlcode, std::string sqlmsg);
+        status (manapi::errc code, std::string msg, std::size_t sqlcode, std::string sqlmsg);
 
-        status (manapi::err_num code, const char * msg, std::size_t sqlcode, std::string sqlmsg);
+        status (manapi::errc code, const char * msg, std::size_t sqlcode, std::string sqlmsg);
 
         status (status &&n) MANAPICORE_NOEXCEPT;
 

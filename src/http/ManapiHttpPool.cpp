@@ -31,27 +31,27 @@
 //    return std::move(available);
 //}
 //
-//manapi::net::http_pool::http_pool(const manapi::json &config, size_t id)  {
+//manapi::io::http_pool::http_pool(const manapi::json &config, size_t id)  {
 //    this->m_id = id;
 //    this->m_config = std::make_shared <http::config> (config);
 //}
 //
-//manapi::net::http_pool::~http_pool() = default;
+//manapi::io::http_pool::~http_pool() = default;
 //
-//void manapi::net::http_pool::send_stop(manapi::stoken token) {
+//void manapi::io::http_pool::send_stop(manapi::stop_token token) {
 //    manapi_log_trace(debug::LOG_TRACE_MEDIUM, "shutdown net::http_pool");
 //    if (this->m_worker) {
 //        this->m_worker->stop(token);
 //    }
 //}
 //
-//manapi::future<manapi::status> manapi::net::http_pool::run(std::shared_ptr<worker::base_http> site, std::shared_ptr<manapi::net::worker::worker_data_t> wdata) {
+//manapi::future<manapi::status> manapi::io::http_pool::run(std::shared_ptr<worker::base_http> site, std::shared_ptr<manapi::io::worker::worker_data_t> wdata) {
 //    try {
 //        manapi_log_trace("http_pool:init №%zu", this->m_id);
 //
 //        auto implementation = this->m_config->implementation;
 //        auto transport = this->m_config->transport;
-//        auto implementations = manapi::net::http::server::cast(site.get())->transport_protocol_worker(transport);
+//        auto implementations = manapi::io::http::server::cast(site.get())->transport_protocol_worker(transport);
 //
 //        if (implementations.contains(implementation)) {
 //            this->m_worker = implementations[implementation] ();
@@ -91,7 +91,7 @@
 //                        if (version >= http::versions::HTTP_v0_9 && version < http::versions::HTTP_v1_1)
 //                            version = http::versions::HTTP_v1_1;
 //
-//                        auto &http_implementation = manapi::net::http::server::cast(site.get())
+//                        auto &http_implementation = manapi::io::http::server::cast(site.get())
 //                            ->http_protocol_worker(static_cast<http::versions::http>(version));
 //                        std::string *http_impl_name{nullptr};
 //                        switch (version) {
@@ -134,6 +134,6 @@
 //    co_return status_unknown("http_pool:failed");
 //}
 //
-//const std::shared_ptr <manapi::net::http::config> &manapi::net::http_pool::config() const {
+//const std::shared_ptr <manapi::io::http::config> &manapi::io::http_pool::config() const {
 //    return this->m_config;
 //}

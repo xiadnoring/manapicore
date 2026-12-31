@@ -80,15 +80,15 @@ namespace manapi {
     class logger;
 
     class event_loop : public std::enable_shared_from_this<event_loop> {
-        friend context;
+        friend runtime;
         friend timer_pool;
 
         event_loop();
     public:
 
         struct finish_cb_data_t {
-            std::move_only_function<void(manapi::stoken)> cb;
-            manapi::stoken token;
+            std::move_only_function<void(manapi::stop_token)> cb;
+            manapi::stop_token token;
             uint32_t refcnt;
         };
 
@@ -96,17 +96,17 @@ namespace manapi {
             FLAG_WORKER_THREAD = 1<<0
         };
 
-        static manapi::ev::status_or<std::shared_ptr<event_loop>> create (int flags, std::shared_ptr<mthread_pool> taskpool, std::shared_ptr<timer_pool> tmpool, std::shared_ptr<manapi::logger> logger);
+        static manapi::ev::status_or<std::shared_ptr<event_loop>> create (int flags, std::shared_ptr<worker_pool> taskpool, std::shared_ptr<timer_pool> tmpool, std::shared_ptr<manapi::logger> logger);
 
         ~event_loop();
 
         void setup_handle_interrupt () MANAPICORE_NOEXCEPT;
 
-        void send_stop ( manapi::stoken token ) MANAPICORE_NOEXCEPT;
+        void send_stop ( manapi::stop_token token ) MANAPICORE_NOEXCEPT;
 
         manapi::future<> stop ();
 
-        size_t subscribe_finish (int priority, std::move_only_function<void(manapi::stoken token)> cb);
+        size_t subscribe_finish (int priority, std::move_only_function<void(manapi::stop_token token)> cb);
 
         void unsubscribe_finish (std::size_t id);
 
@@ -194,7 +194,7 @@ namespace manapi {
          * @return
          * @throws manapi::exception with ERR_INTERNAL code
          */
-        manapi::ev::status_or<std::shared_ptr<ev::fs>> create_watcher_fs (ev::fs_cb callback, manapi::ctoken token = nullptr) MANAPICORE_NOEXCEPT;
+        manapi::ev::status_or<std::shared_ptr<ev::fs>> create_watcher_fs (ev::fs_cb callback, manapi::cancel_token token = nullptr) MANAPICORE_NOEXCEPT;
 
         /**
          *
@@ -202,7 +202,7 @@ namespace manapi {
          * @return
          * @throws manapi::exception with ERR_INTERNAL code
          */
-        manapi::ev::status_or<std::shared_ptr<ev::getaddrinfo>> create_watcher_getaddrinfo (const char *node, const char *service, const addrinfo *hints, ev::getaddrinfo_cb callback, manapi::ctoken token = nullptr) MANAPICORE_NOEXCEPT;
+        manapi::ev::status_or<std::shared_ptr<ev::getaddrinfo>> create_watcher_getaddrinfo (const char *node, const char *service, const addrinfo *hints, ev::getaddrinfo_cb callback, manapi::cancel_token token = nullptr) MANAPICORE_NOEXCEPT;
 
         /**
          *
@@ -210,7 +210,7 @@ namespace manapi {
          * @return
          * @throws manapi::exception with ERR_INTERNAL code
          */
-        manapi::ev::status_or<std::shared_ptr<ev::getnameinfo>> create_watcher_getnameinfo (const struct sockaddr *addr, int m_flags, ev::getnameinfo_cb callback, manapi::ctoken token = nullptr) MANAPICORE_NOEXCEPT;
+        manapi::ev::status_or<std::shared_ptr<ev::getnameinfo>> create_watcher_getnameinfo (const struct sockaddr *addr, int m_flags, ev::getnameinfo_cb callback, manapi::cancel_token token = nullptr) MANAPICORE_NOEXCEPT;
 
         /**
          *
@@ -218,7 +218,7 @@ namespace manapi {
          * @return
          * @throws manapi::exception with ERR_INTERNAL code
          */
-        manapi::ev::status_or<std::shared_ptr<ev::random>> create_watcher_random (char *buff, std::size_t size, ev::random_cb callback, manapi::ctoken token = nullptr) MANAPICORE_NOEXCEPT;
+        manapi::ev::status_or<std::shared_ptr<ev::random>> create_watcher_random (char *buff, std::size_t size, ev::random_cb callback, manapi::cancel_token token = nullptr) MANAPICORE_NOEXCEPT;
 
         /**
          *
@@ -245,9 +245,9 @@ namespace manapi {
 
         ev::status_or<ev::shared_work> append_task (std::move_only_function<void(const ev::shared_work &w)> work, std::move_only_function<void(const ev::shared_work &w, int status)> after_work) MANAPICORE_NOEXCEPT;
 
-        manapi::future<manapi::ev::status> wait_task ( std::move_only_function< void ( const std::atomic<bool> & ) > cb, manapi::ctoken token = nullptr);
+        manapi::future<manapi::ev::status> wait_task ( std::move_only_function< void ( const std::atomic<bool> & ) > cb, manapi::cancel_token token = nullptr);
 
-        manapi::future<manapi::ev::status> wait_async_task ( std::move_only_function< manapi::future<> ( const std::atomic<bool> & ) > cb, manapi::ctoken token = nullptr);
+        manapi::future<manapi::ev::status> wait_async_task ( std::move_only_function< manapi::future<> ( const std::atomic<bool> & ) > cb, manapi::cancel_token token = nullptr);
 
         void stop_watcher_ptr (ev::io *w) MANAPICORE_NOEXCEPT;
 
@@ -294,7 +294,7 @@ namespace manapi {
 
         void stop_watcher (std::shared_ptr<ev::tcp> s) MANAPICORE_NOEXCEPT;
 
-        MANAPICORE_NODISCARD const std::shared_ptr<ethread_pool> &taskpool () const MANAPICORE_NOEXCEPT;
+        MANAPICORE_NODISCARD const std::shared_ptr<task_pool> &taskpool () const MANAPICORE_NOEXCEPT;
 #if MANAPICORE_CURL_DEPENDENCY
         manapi::status watch_curl (void *shared_curl, std::move_only_function<void(int result)> cb) MANAPICORE_NOEXCEPT;
 
@@ -310,9 +310,9 @@ namespace manapi {
 
         static void interrupt (int sig) MANAPICORE_NOEXCEPT;
 
-//        static void lock_mutex (const async::shared_cthread &ctx, std::mutex &mx) MANAPICORE_NOEXCEPT;
+//        static void lock_mutex (const rt::shared_cthread &ctx, std::mutex &mx) MANAPICORE_NOEXCEPT;
 //
-//        static void unlock_mutex (const async::shared_cthread& ctx, std::mutex &mx) MANAPICORE_NOEXCEPT;
+//        static void unlock_mutex (const rt::shared_cthread& ctx, std::mutex &mx) MANAPICORE_NOEXCEPT;
 
         manapi::ev::status run () MANAPICORE_NOEXCEPT;
 
@@ -321,7 +321,7 @@ namespace manapi {
         /**
          * Run Event Loop
          * @param mode Run Mode
-         * @return AbortedError when event loop is m_interrupted or stopped (you must to finish the current context),
+         * @return AbortedError when event loop is m_interrupted or stopped (you must to finish the current runtime),
          * AlreadExists when event loop already exists,
          * returns Ok in other cases
          */
@@ -360,11 +360,11 @@ namespace manapi {
 
         int m_flags;
 
-        std::shared_ptr<ethread_pool> m_etaskpool;
+        std::shared_ptr<task_pool> m_etaskpool;
 
         std::unique_ptr<uv_loop_t> m_loop;
 
-        std::shared_ptr<mthread_pool> m_taskpool;
+        std::shared_ptr<worker_pool> m_taskpool;
 
         std::unordered_map <size_t, int> m_finish_ids_cbs;
 
@@ -392,8 +392,8 @@ namespace manapi {
 
         std::size_t m_deps;
 
-        manapi::stoken m_stopping;
+        manapi::stop_token m_stopping;
 
-        manapi::stoken *m_stopping_last;
+        manapi::stop_token *m_stopping_last;
     };
 }

@@ -17,12 +17,12 @@ struct manapi::ctoken_data_t {
     int status;
     manapi::timer timeout_struct;
     std::move_only_function<void()> cancel_sync_callback;
-    manapi::chain<ctoken> unites;
-    manapi::chain<ctoken>::iterator it = nullptr;
+    manapi::chain<cancel_token> unites;
+    manapi::chain<cancel_token>::iterator it = nullptr;
     ctoken_data_t *parent;
 
     ~ctoken_data_t () {
-        if (this->cancel_sync_callback) manapi::async::etaskpool()->release_tasks( manapi::TASK_TYPE_FUNC, 1 );
+        if (this->cancel_sync_callback) manapi::rt::etaskpool()->release_tasks( manapi::TASK_TYPE_FUNC, 1 );
     }
 };
 
@@ -39,9 +39,9 @@ static void manapi__ctoken_cancel( std::shared_ptr<manapi::ctoken_data_t> m_data
     if (m_data->cancel_sync_callback) {
         auto cb = std::move(m_data->cancel_sync_callback);
         m_data->cancel_sync_callback=nullptr;
-        manapi::async::etaskpool()->release_tasks( manapi::TASK_TYPE_FUNC, 1 );
+        manapi::rt::etaskpool()->release_tasks( manapi::TASK_TYPE_FUNC, 1 );
         if (!(m_data->status & MANAPI__CTOKEN_FLAG_DISABLED)) {
-            manapi::async::etaskpool()->append_task(std::move(cb));
+            manapi::rt::etaskpool()->append_task(std::move(cb));
         }
     }
 
@@ -67,17 +67,17 @@ static void manapi__ctoken_send_async(const std::shared_ptr<manapi::ctoken_data_
 }
 
 
-manapi::ctoken::ctoken(std::nullptr_t) {
+manapi::cancel_token::cancel_token(std::nullptr_t) {
     this->m_data = nullptr;
 }
 
-manapi::ctoken::ctoken() {
+manapi::cancel_token::cancel_token() {
     this->m_data = std::make_shared<ctoken_data_t>();
 }
 
-manapi::ctoken manapi::ctoken::unit(ctoken cancellation) {
+manapi::cancel_token manapi::cancel_token::unit(cancel_token cancellation) {
     if (cancellation) {
-        ctoken n;
+        cancel_token n;
         n.ask_cancel_callback();
         n.cancel_callback(std::move(cancellation));
         return std::move(n);
@@ -86,29 +86,29 @@ manapi::ctoken manapi::ctoken::unit(ctoken cancellation) {
     return {};
 }
 
-manapi::ctoken manapi::ctoken::sub() const {
-    return manapi::ctoken::unit(*this);
+manapi::cancel_token manapi::cancel_token::sub() const {
+    return manapi::cancel_token::unit(*this);
 }
 
-manapi::ctoken::ctoken(ctoken &&n) MANAPICORE_NOEXCEPT {
+manapi::cancel_token::cancel_token(cancel_token &&n) MANAPICORE_NOEXCEPT {
     this->m_data = std::move(n.m_data);
 }
 
-manapi::ctoken & manapi::ctoken::operator=(ctoken &&n) MANAPICORE_NOEXCEPT {
+manapi::cancel_token & manapi::cancel_token::operator=(cancel_token &&n) MANAPICORE_NOEXCEPT {
     this->m_data = std::move(n.m_data);
     return *this;
 }
 
-manapi::ctoken::ctoken(const ctoken &n) {
+manapi::cancel_token::cancel_token(const cancel_token &n) {
     this->m_data = n.m_data;
 }
 
-manapi::ctoken & manapi::ctoken::operator=(const ctoken &n) {
+manapi::cancel_token & manapi::cancel_token::operator=(const cancel_token &n) {
     this->m_data = n.m_data;
     return *this;
 }
 
-manapi::ctoken::~ctoken() {
+manapi::cancel_token::~cancel_token() {
     if (this->m_data) {
         std::size_t usage = 1;
         if (this->m_data->parent)
@@ -138,27 +138,27 @@ manapi::ctoken::~ctoken() {
     }
 }
 
-manapi::ctoken::operator bool() const {
+manapi::cancel_token::operator bool() const {
     return this->m_data != nullptr;
 }
 
-manapi::ctoken &manapi::ctoken::operator=(nullptr_t) {
+manapi::cancel_token &manapi::cancel_token::operator=(nullptr_t) {
     this->m_data = nullptr;
     return *this;
 }
 
-void manapi::ctoken::reset() {
+void manapi::cancel_token::reset() {
     this->m_data = std::make_shared<ctoken_data_t>();
 }
 
-void manapi::ctoken::cancel_callback (std::move_only_function<void()> callback) MANAPICORE_NOEXCEPT {
+void manapi::cancel_token::cancel_callback (std::move_only_function<void()> callback) MANAPICORE_NOEXCEPT {
     if (this->m_data) {
-        if (!this->m_data->cancel_sync_callback) manapi::async::etaskpool()->reserve_tasks( manapi::TASK_TYPE_FUNC, 1 );
+        if (!this->m_data->cancel_sync_callback) manapi::rt::etaskpool()->reserve_tasks( manapi::TASK_TYPE_FUNC, 1 );
         this->m_data->cancel_sync_callback = (std::move(callback));
     }
 }
 
-void manapi::ctoken::cancel_callback(ctoken cancellation) {
+void manapi::cancel_token::cancel_callback(cancel_token cancellation) {
     if (this->m_data && cancellation) {
         if (this->m_data->parent) {
             assert(this->m_data);
@@ -183,7 +183,7 @@ void manapi::ctoken::cancel_callback(ctoken cancellation) {
     }
 }
 
-void manapi::ctoken::cancel() MANAPICORE_NOEXCEPT {
+void manapi::cancel_token::cancel() MANAPICORE_NOEXCEPT {
     if (this->m_data) {
         if ((this->m_data->status & (MANAPI__CTOKEN_FLAG_CANCEL|MANAPI__CTOKEN_FLAG_DISABLED))) {
             return;
@@ -195,21 +195,21 @@ void manapi::ctoken::cancel() MANAPICORE_NOEXCEPT {
     }
 }
 
-void manapi::ctoken::ask_cancel_callback() MANAPICORE_NOEXCEPT {
+void manapi::cancel_token::ask_cancel_callback() MANAPICORE_NOEXCEPT {
     if (this->m_data) {
         this->m_data->status |= MANAPI__CTOKEN_FLAG_ASK_CANCEL;
     }
 }
 
-bool manapi::ctoken::is_cancelled() const MANAPICORE_NOEXCEPT {
+bool manapi::cancel_token::is_cancelled() const MANAPICORE_NOEXCEPT {
     return this->m_data && (this->m_data->status & MANAPI__CTOKEN_FLAG_CANCEL);
 }
 
-manapi::status manapi::ctoken::timeout(size_t timeout) MANAPICORE_NOEXCEPT {
+manapi::status manapi::cancel_token::timeout(size_t timeout) MANAPICORE_NOEXCEPT {
     if (this->m_data) {
         if (timeout > 0) {
             try {
-                auto handler = manapi::async::current()->timerpool()
+                auto handler = manapi::rt::current()->timerpool()
                     ->append_timer_sync(timeout, [wdata = std::weak_ptr (this->m_data)] (const manapi::timer& t) mutable
                     -> void {
                         auto data = wdata.lock();
@@ -243,16 +243,16 @@ manapi::status manapi::ctoken::timeout(size_t timeout) MANAPICORE_NOEXCEPT {
     return status_ok();
 }
 
-manapi::ctoken & manapi::ctoken::tm(size_t timeout) {
+manapi::cancel_token & manapi::cancel_token::tm(size_t timeout) {
     this->timeout(timeout).unwrap();
     return *this;
 }
 
-bool manapi::ctoken::contains_cancel_callback() const {
+bool manapi::cancel_token::contains_cancel_callback() const {
     return this->m_data && (this->m_data->status & MANAPI__CTOKEN_FLAG_ASK_CANCEL);
 }
 
-void manapi::ctoken::disable() {
+void manapi::cancel_token::disable() {
     if (this->m_data) {
         this->m_data->status |= (MANAPI__CTOKEN_FLAG_DISABLED);
 
@@ -263,6 +263,6 @@ void manapi::ctoken::disable() {
     }
 }
 
-const std::shared_ptr<manapi::ctoken_data_t> &manapi::ctoken::data() const MANAPICORE_NOEXCEPT {
+const std::shared_ptr<manapi::ctoken_data_t> &manapi::cancel_token::data() const MANAPICORE_NOEXCEPT {
     return this->m_data;
 }

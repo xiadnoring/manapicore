@@ -14,7 +14,7 @@ enum threadpool__flags {
     THREADPOOL__FLAG_NOTIFY = 1<<1
 };
 
-struct manapi::mthread_pool::data_t {
+struct manapi::worker_pool::data_t {
     std::size_t m_threadnum;
 
     std::vector <std::thread> m_threads;
@@ -36,7 +36,7 @@ struct manapi::mthread_pool::data_t {
     std::size_t m_reserved_handlers;
 };
 
-struct manapi::ethread_pool::data_t {
+struct manapi::task_pool::data_t {
     int m_flags;
 
     std::vector <std::move_only_function<void()>> m_tasks;
@@ -63,7 +63,7 @@ static void task_doit(std::move_only_function<void()>&task) MANAPICORE_NOEXCEPT 
         task();
     }
     catch (const manapi::exception &e) {
-        manapi_log_warn("unexpected exception in the task with error code %d: %s", static_cast<int>(e.err_num()), e.what());
+        manapi_log_warn("unexpected exception in the task with error code %d: %s", static_cast<int>(e.errc()), e.what());
     }
     catch (const std::exception &e) {
         manapi_log_warn( "unexpected exception in the task: %s", e.what());
@@ -74,10 +74,10 @@ static void task_doit(std::coroutine_handle<> &task) MANAPICORE_NOEXCEPT {
     assert((task));
 
     try {
-        manapi::async::coro_resume(task);
+        manapi::rt::coro_resume(task);
     }
     catch (const manapi::exception &e) {
-        manapi_log_warn("unexpected exception in the task with error code %d: %s", static_cast<int>(e.err_num()), e.what());
+        manapi_log_warn("unexpected exception in the task with error code %d: %s", static_cast<int>(e.errc()), e.what());
     }
     catch (const std::exception &e) {
         manapi_log_warn( "unexpected exception in the task: %s", e.what());
@@ -85,7 +85,7 @@ static void task_doit(std::coroutine_handle<> &task) MANAPICORE_NOEXCEPT {
 }
 
 
-static int mthreadpool_get_task(manapi::mthread_pool::data_t *data, std::size_t index, threadpool__source *source) MANAPICORE_NOEXCEPT {
+static int mthreadpool_get_task(manapi::worker_pool::data_t *data, std::size_t index, threadpool__source *source) MANAPICORE_NOEXCEPT {
     std::lock_guard<std::mutex> lk (data->m_queue_mutex);
 
     if ( index < data->m_tasks_by_thread.size() && !data->m_tasks_by_thread[index].empty()) {
@@ -103,7 +103,7 @@ static int mthreadpool_get_task(manapi::mthread_pool::data_t *data, std::size_t 
     return 0;
 }
 
-static void mthreadpool_run(manapi::mthread_pool::data_t *data, std::size_t index) {
+static void mthreadpool_run(manapi::worker_pool::data_t *data, std::size_t index) {
     threadpool__source source;
 
     while ((data->m_flags & THREADPOOL__FLAG_ACTIVE)) {
@@ -124,14 +124,14 @@ static void mthreadpool_run(manapi::mthread_pool::data_t *data, std::size_t inde
 
 
 static void *mthreadpool_worker(void *arg, std::size_t index) {
-    auto *pool = static_cast<manapi::mthread_pool::data_t *> (arg);
+    auto *pool = static_cast<manapi::worker_pool::data_t *> (arg);
     mthreadpool_run(pool, index);
     return pool;
 }
 
 
 namespace manapi {
-    mthread_pool::mthread_pool(std::size_t thread_num) {
+    worker_pool::worker_pool(std::size_t thread_num) {
         this->m_data = std::make_unique<data_t>();
         this->m_data->m_flags = 0;
         this->m_data->m_threadnum = thread_num;
@@ -141,10 +141,10 @@ namespace manapi {
     }
 
     
-    mthread_pool::~mthread_pool() = default;
+    worker_pool::~worker_pool() = default;
 
     
-    void mthread_pool::resize(std::size_t thread_num) {
+    void worker_pool::resize(std::size_t thread_num) {
         if (!(this->m_data->m_flags & THREADPOOL__FLAG_ACTIVE)) {
             this->m_data->m_threadnum = thread_num;
             this->m_data->m_tasks_by_thread.resize(thread_num);
@@ -157,7 +157,7 @@ namespace manapi {
     }
 
     
-    void mthread_pool::stop() MANAPICORE_NOEXCEPT {
+    void worker_pool::stop() MANAPICORE_NOEXCEPT {
         if (!(this->m_data->m_flags & THREADPOOL__FLAG_ACTIVE)) {
             return;
         }
@@ -166,23 +166,23 @@ namespace manapi {
     }
 
     
-    std::size_t mthread_pool::size() const MANAPICORE_NOEXCEPT {
+    std::size_t worker_pool::size() const MANAPICORE_NOEXCEPT {
         return this->m_data->m_threadnum;
     }
 
-    std::size_t mthread_pool::tasks_size() const MANAPICORE_NOEXCEPT {
+    std::size_t worker_pool::tasks_size() const MANAPICORE_NOEXCEPT {
         std::lock_guard<std::mutex> lk (this->m_data->m_queue_mutex);
         return this->m_data->m_tasks.size();
     }
 
-    void mthread_pool::clear() {
+    void worker_pool::clear() {
         if (!(this->m_data->m_flags & THREADPOOL__FLAG_ACTIVE)) {
             this->m_data->m_tasks.clear();
         }
     }
 
     
-    void mthread_pool::join() MANAPICORE_NOEXCEPT {
+    void worker_pool::join() MANAPICORE_NOEXCEPT {
         for (auto &thread: this->m_data->m_threads) {
             thread.join();
         }
@@ -191,7 +191,7 @@ namespace manapi {
     }
 
     
-    void mthread_pool::for_all_threads(std::move_only_function<void(tasks_by_thread_t *)> &&cb) {
+    void worker_pool::for_all_threads(std::move_only_function<void(tasks_by_thread_t *)> &&cb) {
         {
             std::lock_guard<std::mutex> lk (this->m_data->m_queue_mutex);
             cb (&this->m_data->m_tasks_by_thread);
@@ -202,7 +202,7 @@ namespace manapi {
     }
 
     
-    void mthread_pool::start() {
+    void worker_pool::start() {
         if (this->m_data->m_flags & THREADPOOL__FLAG_ACTIVE) {
             return;
         }
@@ -215,7 +215,7 @@ namespace manapi {
     }
 
     
-    void mthread_pool::append_task(std::move_only_function<void()> &&cb) {
+    void worker_pool::append_task(std::move_only_function<void()> &&cb) {
 
         {
             // obtain a mutex
@@ -233,7 +233,7 @@ namespace manapi {
         this->m_data->m_cv.notify_one();
     }
 
-    void mthread_pool::reserve_tasks(manapi::task_types type, std::size_t sz) {
+    void worker_pool::reserve_tasks(manapi::task_types type, std::size_t sz) {
         std::lock_guard<std::mutex> lk (this->m_data->m_queue_mutex);
         std::size_t rez;
         switch (type) {
@@ -245,7 +245,7 @@ namespace manapi {
         }
     }
 
-    void mthread_pool::release_task(std::move_only_function<void()> &&cb) MANAPICORE_NOEXCEPT {
+    void worker_pool::release_task(std::move_only_function<void()> &&cb) MANAPICORE_NOEXCEPT {
         {
             std::lock_guard<std::mutex> lk(this->m_data->m_queue_mutex);
             assert(this->m_data->m_reserved_tasks >= 1);
@@ -257,7 +257,7 @@ namespace manapi {
         this->m_data->m_cv.notify_one();
     }
 
-    void mthread_pool::task() {
+    void worker_pool::task() {
         threadpool__source source;
 
         if ((this->m_data->m_flags & THREADPOOL__FLAG_ACTIVE)) {
@@ -275,11 +275,11 @@ namespace manapi {
         }
     }
 
-    void mthread_pool::notify_all() MANAPICORE_NOEXCEPT {
+    void worker_pool::notify_all() MANAPICORE_NOEXCEPT {
         this->m_data->m_cv.notify_all ();
     }
 
-    ethread_pool::ethread_pool() {
+    task_pool::task_pool() {
         this->m_data = std::make_unique<data_t>();
         this->m_data->m_flags = 0;
         this->m_data->m_handlers.reserve(4096);
@@ -287,19 +287,19 @@ namespace manapi {
     }
 
     
-    ethread_pool::~ethread_pool() = default;
+    task_pool::~task_pool() = default;
 
-    std::size_t ethread_pool::tasks_size() const MANAPICORE_NOEXCEPT {
+    std::size_t task_pool::tasks_size() const MANAPICORE_NOEXCEPT {
         return this->m_data->m_tasks.size() + this->m_data->m_handlers.size();
     }
 
 
-    bool ethread_pool::try_task() {
+    bool task_pool::try_task() {
         if (!this->m_data->m_tasks.empty()) {
             auto task = std::move(this->m_data->m_tasks.back());
             this->m_data->m_tasks.pop_back();
 
-            manapi::async::internal::current_stack_cnt_set(0);
+            manapi::rt::internal::current_stack_cnt_set(0);
             task_doit(task);
 
             return true;
@@ -309,7 +309,7 @@ namespace manapi {
             auto task = this->m_data->m_handlers.back();
             this->m_data->m_handlers.pop_back();
 
-            manapi::async::internal::current_stack_cnt_set(0);
+            manapi::rt::internal::current_stack_cnt_set(0);
             task_doit(task);
 
             return true;
@@ -319,17 +319,17 @@ namespace manapi {
     }
 
     
-    void ethread_pool::set_notify() MANAPICORE_NOEXCEPT {
+    void task_pool::set_notify() MANAPICORE_NOEXCEPT {
         this->m_data->m_flags |= THREADPOOL__FLAG_NOTIFY;
     }
 
     
-    void ethread_pool::set_notify_cb(std::move_only_function<void()> ontask) MANAPICORE_NOEXCEPT {
+    void task_pool::set_notify_cb(std::move_only_function<void()> ontask) MANAPICORE_NOEXCEPT {
         this->m_data->m_ontask = std::move(ontask);
     }
 
     
-    void ethread_pool::stop() MANAPICORE_NOEXCEPT {
+    void task_pool::stop() MANAPICORE_NOEXCEPT {
         if (!(this->m_data->m_flags & THREADPOOL__FLAG_ACTIVE)) {
             return;
         }
@@ -338,7 +338,7 @@ namespace manapi {
     }
 
     
-    void ethread_pool::start() {
+    void task_pool::start() {
         if (this->m_data->m_flags & THREADPOOL__FLAG_ACTIVE) {
             return;
         }
@@ -347,7 +347,7 @@ namespace manapi {
     }
 
 
-    void ethread_pool::append_task(std::move_only_function<void()> &&cb) {
+    void task_pool::append_task(std::move_only_function<void()> &&cb) {
 
         assert(!!cb);
         assert(this->m_data->m_tasks.capacity() >= this->m_data->m_reserved_tasks);
@@ -368,7 +368,7 @@ namespace manapi {
         }
     }
 
-    void ethread_pool::append_task(const std::coroutine_handle<> &handle) {
+    void task_pool::append_task(const std::coroutine_handle<> &handle) {
 
         assert(this->m_data->m_handlers.capacity() >= this->m_data->m_reserved_handlers);
         if (this->m_data->m_handlers.capacity() - this->m_data->m_reserved_handlers == 0) {
@@ -389,11 +389,11 @@ namespace manapi {
     }
 
 
-    void ethread_pool::join() MANAPICORE_NOEXCEPT {
+    void task_pool::join() MANAPICORE_NOEXCEPT {
 
     }
 
-    void ethread_pool::reserve_tasks(manapi::task_types type, std::size_t sz) {
+    void task_pool::reserve_tasks(manapi::task_types type, std::size_t sz) {
         std::size_t rez;
         switch (type) {
             case TASK_TYPE_FUNC:
@@ -409,7 +409,7 @@ namespace manapi {
         }
     }
 
-    void ethread_pool::release_tasks(manapi::task_types type, std::size_t sz) MANAPICORE_NOEXCEPT {
+    void task_pool::release_tasks(manapi::task_types type, std::size_t sz) MANAPICORE_NOEXCEPT {
         switch (type) {
             case TASK_TYPE_FUNC:
                 assert(this->m_data->m_reserved_tasks >= sz);

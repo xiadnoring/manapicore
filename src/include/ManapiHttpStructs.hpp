@@ -1,6 +1,6 @@
 #pragma once
 
-namespace manapi::net::http::internal {
+namespace manapi::io::http::internal {
     enum response_type {
         RESPONSE_PROXY = 0,
         RESPONSE_TEXT,

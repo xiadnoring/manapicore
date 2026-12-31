@@ -8,7 +8,7 @@
 #include "../ManapiErrors.hpp"
 
 namespace manapi {
-    class bytebuffer {
+    class buffer {
         struct slices_data {
             uv_buf_t *slices;
             int slices_cnt;
@@ -19,19 +19,19 @@ namespace manapi {
         };
 
     public:
-        bytebuffer ();
+        buffer ();
 
         bool operator==(const std::nullptr_t &) const;
 
-        bytebuffer (void *src, std::size_t size);
+        buffer (void *src, std::size_t size);
 
-        bytebuffer (void *src, std::size_t size, std::size_t reserved);
+        buffer (void *src, std::size_t size, std::size_t reserved);
 
-        ~bytebuffer ();
+        ~buffer ();
 
-        bytebuffer (bytebuffer &&n) MANAPICORE_NOEXCEPT;
+        buffer (buffer &&n) MANAPICORE_NOEXCEPT;
 
-        bytebuffer &operator=(bytebuffer &&n) MANAPICORE_NOEXCEPT;
+        buffer &operator=(buffer &&n) MANAPICORE_NOEXCEPT;
 
         char *data ();
 

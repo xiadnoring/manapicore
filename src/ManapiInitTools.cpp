@@ -57,7 +57,7 @@ void manapi::init_tools::log_name_enable(const char *name, bool enable) {
 
 void manapi::init_tools::grpc_library_init() {
 #if MANAPICORE_GRPC_DEPENDENCY
-//    manapi::net::wgrpc::event_engine_wrapper::init_instance();
+//    manapi::io::wgrpc::event_engine_wrapper::init_instance();
 #endif
 }
 
@@ -77,7 +77,7 @@ void manapi::clear_tools::grpc_clear() MANAPICORE_NOEXCEPT {
     clear_tools::grpc_thread_clear();
 #if MANAPICORE_GRPC_DEPENDENCY
 //    google::protobuf::ShutdownProtobufLibrary();
-//    manapi::net::wgrpc::event_engine_wrapper::get_instance() = nullptr;
+//    manapi::io::wgrpc::event_engine_wrapper::get_instance() = nullptr;
 #endif
 }
 

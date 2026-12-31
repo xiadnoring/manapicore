@@ -25,10 +25,10 @@ UTEST(slice, slice_concat_small) {
     auto ctx = init_ctx(utest_result);
     {
         manapi::slice sv;
-        auto rz1 = manapi::string::random(10);
-        auto rz2 = manapi::string::random(20);
-        auto g1 = manapi::async::memory_fabric()->slice(manapi::object_pool::area_size()).unwrap();
-        auto g2 = manapi::async::memory_fabric()->slice(manapi::object_pool::area_size()).unwrap();
+        auto rz1 = manapi::text::random(10);
+        auto rz2 = manapi::text::random(20);
+        auto g1 = manapi::rt::allocator()->slice(manapi::allocator::area_size()).unwrap();
+        auto g2 = manapi::rt::allocator()->slice(manapi::allocator::area_size()).unwrap();
 
         g1.copy_from(rz1.data(), 0, rz1.size()).unwrap();
         g2.copy_from(rz2.data(), 0, rz2.size()).unwrap();
@@ -50,9 +50,9 @@ UTEST(slice, slice_concat_small) {
 UTEST(slice, slice_buf_1) {
     auto ctx = init_ctx(utest_result);
     {
-        auto b = manapi::async::memory_fabric()->buffer(4096).unwrap();
+        auto b = manapi::rt::allocator()->buffer(4096).unwrap();
         ASSERT_TRUE(b.size() == 4096);
-        auto rz = manapi::string::random(4096);
+        auto rz = manapi::text::random(4096);
 
         ::memcpy (b.data(), rz.data(), rz.size());
 
@@ -69,9 +69,9 @@ UTEST(slice, slice_buf_1) {
 UTEST(slice, slice_buf_2) {
     auto ctx = init_ctx(utest_result);
     {
-        auto b = manapi::async::memory_fabric()->buffer(0).unwrap();
+        auto b = manapi::rt::allocator()->buffer(0).unwrap();
         ASSERT_TRUE(b.size() == 0);
-        auto rz = manapi::string::random(2000);
+        auto rz = manapi::text::random(2000);
 
         b.resize(2000).unwrap();
 
@@ -88,9 +88,9 @@ UTEST(slice, slice_buf_2) {
 UTEST(slice, slice_buf_3) {
     auto ctx = init_ctx(utest_result);
     {
-        auto b = manapi::async::memory_fabric()->buffer(4000).unwrap();
+        auto b = manapi::rt::allocator()->buffer(4000).unwrap();
         ASSERT_TRUE(b.size() == 4000);
-        auto rz = manapi::string::random(200);
+        auto rz = manapi::text::random(200);
 
         ::memcpy (b.data(), rz.data(), rz.size());
 
@@ -222,10 +222,10 @@ UTEST(slice, slice_cmp8) {
         std::string s1 = s3 + manapi::crypto::random_string(65536 * 8).unwrap();
         std::string s2 = s3 + manapi::crypto::random_string(65536 * 8).unwrap();
         ASSERT_TRUE(s1.size() == s2.size());
-        auto ra1 = manapi::math::random(0, s2.size() - 1);
-        auto ra2 = manapi::math::random(0, ra1);
-        auto rd1 = manapi::math::random(0, s1.size() - 1);
-        auto rd2 = manapi::math::random(0, rd1);
+        auto ra1 = manapi::num::random(0, s2.size() - 1);
+        auto ra2 = manapi::num::random(0, ra1);
+        auto rd1 = manapi::num::random(0, s1.size() - 1);
+        auto rd2 = manapi::num::random(0, rd1);
         manapi::slice b1;
         manapi::slice b2;
         b1.push_back(s1.data(), s1.size());
@@ -248,7 +248,7 @@ UTEST(slice, slice_cmp9) {
         auto s3 = manapi::crypto::random_string(65536 * 2 + 100).unwrap();
         std::string s1 = s3 + manapi::crypto::random_string(65536 * 8).unwrap();
         std::string s2 = s3 + manapi::crypto::random_string(65536 * 8).unwrap();
-        auto rd = manapi::math::random(0, s2.size());
+        auto rd = manapi::num::random(0, s2.size());
         manapi::slice b1;
         manapi::slice b2;
         b1.push_back(s1.data(), s1.size());
@@ -337,8 +337,8 @@ UTEST(slice, slice_subslice) {
         auto s1 = manapi::crypto::random_string(10000).unwrap();
         manapi::slice b;
         b.push_back(s1.data(), s1.size());
-        std::size_t z1 = manapi::math::random(1000, 8000);
-        std::size_t z2 = manapi::math::random(z1, 9900) - z1;
+        std::size_t z1 = manapi::num::random(1000, 8000);
+        std::size_t z2 = manapi::num::random(z1, 9900) - z1;
         auto res = b.subslice(z1, z2).unwrap();
         ASSERT_TRUE(res.size() == z2);
         ASSERT_TRUE(!res.cmp(s1.data() + z1, z2));
@@ -427,8 +427,8 @@ UTEST(slice, slice_split) {
         auto s1 = manapi::crypto::random_string(10000).unwrap();
         manapi::slice b;
         b.push_back(s1.data(), s1.size());
-        std::size_t z1 = manapi::math::random(0, 8000);
-        std::size_t z2 = manapi::math::random(z1, 10000) - z1;
+        std::size_t z1 = manapi::num::random(0, 8000);
+        std::size_t z2 = manapi::num::random(z1, 10000) - z1;
         auto res = b.split(z1, z2).unwrap();
         ASSERT_TRUE(res.size() == z2);
         ASSERT_TRUE(!res.cmp(s1.data() + z1, z2));
@@ -448,7 +448,7 @@ UTEST(slice, slice_split) {
 UTEST(slice, slice_subslice_range_err1) {
     auto ctx = init_ctx(utest_result);
     {
-        manapi::slice b = manapi::async::memory_fabric()->slice(500).unwrap();
+        manapi::slice b = manapi::rt::allocator()->slice(500).unwrap();
         ASSERT_TRUE(!b.subslice(0, 501).ok());
         ASSERT_TRUE(!b.subslice(1, 500).ok());
         ASSERT_TRUE(!b.subslice(2, 499).ok());
@@ -461,7 +461,7 @@ UTEST(slice, slice_subslice_range_err1) {
 UTEST(slice, slice_subslice_range_err2) {
     auto ctx = init_ctx(utest_result);
     {
-        manapi::slice b = manapi::async::memory_fabric()->slice(5000).unwrap();
+        manapi::slice b = manapi::rt::allocator()->slice(5000).unwrap();
         ASSERT_TRUE(!b.subslice(0, 5001).ok());
         ASSERT_TRUE(!b.subslice(1, 5000).ok());
         ASSERT_TRUE(!b.subslice(2, 4999).ok());
@@ -473,7 +473,7 @@ UTEST(slice, slice_subslice_range_err2) {
 UTEST(slice, slice_split_range_err1) {
     auto ctx = init_ctx(utest_result);
     {
-        manapi::slice b = manapi::async::memory_fabric()->slice(500).unwrap();
+        manapi::slice b = manapi::rt::allocator()->slice(500).unwrap();
         ASSERT_TRUE(!b.split(0, 501).ok());
         ASSERT_TRUE(!b.split(1, 500).ok());
         ASSERT_TRUE(!b.split(2, 499).ok());
@@ -486,7 +486,7 @@ UTEST(slice, slice_split_range_err1) {
 UTEST(slice, slice_split_range_err2) {
     auto ctx = init_ctx(utest_result);
     {
-        manapi::slice b = manapi::async::memory_fabric()->slice(5000).unwrap();
+        manapi::slice b = manapi::rt::allocator()->slice(5000).unwrap();
         ASSERT_TRUE(!b.split(0, 5001).ok());
         ASSERT_TRUE(!b.split(1, 5000).ok());
         ASSERT_TRUE(!b.split(2, 4999).ok());
@@ -499,7 +499,7 @@ UTEST(slice, slice_split_range_err2) {
 UTEST(slice, slice_subslice_range1_err1) {
     auto ctx = init_ctx(utest_result);
     {
-        manapi::slice b = manapi::async::memory_fabric()->slice(500).unwrap();
+        manapi::slice b = manapi::rt::allocator()->slice(500).unwrap();
         auto z4= (b.subslice(1, 499).unwrap());
 
         SLICE_CHECK(z4);
@@ -511,7 +511,7 @@ UTEST(slice, slice_subslice_range1_err1) {
 UTEST(slice, slice_subslice_range1_err2) {
     auto ctx = init_ctx(utest_result);
     {
-        manapi::slice b = manapi::async::memory_fabric()->slice(5000).unwrap();
+        manapi::slice b = manapi::rt::allocator()->slice(5000).unwrap();
         auto z4=(b.subslice(1, 4999).unwrap());
 
         SLICE_CHECK(z4);
@@ -522,7 +522,7 @@ UTEST(slice, slice_subslice_range1_err2) {
 UTEST(slice, slice_split_range1_err1) {
     auto ctx = init_ctx(utest_result);
     {
-        manapi::slice b = manapi::async::memory_fabric()->slice(500).unwrap();
+        manapi::slice b = manapi::rt::allocator()->slice(500).unwrap();
         auto z4=(b.split(1, 499).unwrap());
 
         SLICE_CHECK(z4);
@@ -535,7 +535,7 @@ UTEST(slice, slice_split_range1_err1) {
 UTEST(slice, slice_split_range1_err2) {
     auto ctx = init_ctx(utest_result);
     {
-        manapi::slice b = manapi::async::memory_fabric()->slice(5000).unwrap();
+        manapi::slice b = manapi::rt::allocator()->slice(5000).unwrap();
         auto z4=(b.split(1, 4999).unwrap());
 
         SLICE_CHECK(z4);

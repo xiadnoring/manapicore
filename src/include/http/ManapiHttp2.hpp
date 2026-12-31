@@ -7,7 +7,7 @@
 #include "compress/ManapiHPack.hpp"
 #include "worker/ManapiHttp2Worker.hpp"
 
-namespace manapi::net::http {
+namespace manapi::io::http {
     struct http_v2_settings_t {
         int header_table_size;
         int enable_push;
@@ -87,20 +87,20 @@ namespace manapi::net::http {
         HTTP2_STREAM_WANT_READ = manapi::ev::READ,
         HTTP2_STREAM_WANT_WRITE = manapi::ev::WRITE,
         HTTP2_STREAM_CLOSED = manapi::ev::DISCONNECT,
-        HTTP2_STREAM_REMOVED = manapi::net::worker::base::CONN_REMOVED,
+        HTTP2_STREAM_REMOVED = manapi::io::worker::base::CONN_REMOVED,
         HTTP2_STREAM_RECV_END = worker::base::CONN_RECV_END,
-        HTTP2_STREAM_SEND_END  = manapi::net::worker::base::CONN_SEND_END,
+        HTTP2_STREAM_SEND_END  = manapi::io::worker::base::CONN_SEND_END,
         HTTP2_STREAM_IO_WAITING = worker::base::CONN_IO_WAITING,
         HTTP2_STREAM_TOP_READ = worker::base::CONN_TOP_READ,
-        HTTP2_STREAM_PRIORITY_INCR = manapi::net::worker::base::CONN_MAX_CODE << 1,
-        HTTP2_STREAM_PRIORITY_LOCKED = manapi::net::worker::base::CONN_MAX_CODE <<2,
-        HTTP2_STREAM_BLOCK_WRITE = manapi::net::worker::base::CONN_MAX_CODE <<3,
-        HTTP2_STREAM_BAD_STATUS = manapi::net::worker::base::CONN_MAX_CODE <<4,
-        HTTP2_STREAM_WINDOW_EMPTY = manapi::net::worker::base::CONN_MAX_CODE <<5,
-        HTTP2_STREAM_RECV_DATA_END = manapi::net::worker::base::CONN_MAX_CODE <<6,
-        HTTP2_STREAM_RECV_END_FLAG = manapi::net::worker::base::CONN_MAX_CODE <<8,
-        HTTP2_STREAM_STARTED = manapi::net::worker::base::CONN_MAX_CODE<<9,
-        HTTP2_STREAM_RST_BY_PEER = manapi::net::worker::base::CONN_MAX_CODE<<10
+        HTTP2_STREAM_PRIORITY_INCR = manapi::io::worker::base::CONN_MAX_CODE << 1,
+        HTTP2_STREAM_PRIORITY_LOCKED = manapi::io::worker::base::CONN_MAX_CODE <<2,
+        HTTP2_STREAM_BLOCK_WRITE = manapi::io::worker::base::CONN_MAX_CODE <<3,
+        HTTP2_STREAM_BAD_STATUS = manapi::io::worker::base::CONN_MAX_CODE <<4,
+        HTTP2_STREAM_WINDOW_EMPTY = manapi::io::worker::base::CONN_MAX_CODE <<5,
+        HTTP2_STREAM_RECV_DATA_END = manapi::io::worker::base::CONN_MAX_CODE <<6,
+        HTTP2_STREAM_RECV_END_FLAG = manapi::io::worker::base::CONN_MAX_CODE <<8,
+        HTTP2_STREAM_STARTED = manapi::io::worker::base::CONN_MAX_CODE<<9,
+        HTTP2_STREAM_RST_BY_PEER = manapi::io::worker::base::CONN_MAX_CODE<<10
     };
 
 

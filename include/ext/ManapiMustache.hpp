@@ -438,13 +438,13 @@ public:
 };
 
 template <typename string_type>
-class context : public basic_context<string_type> {
+class runtime : public basic_context<string_type> {
 public:
-    context(const basic_data<string_type>* data) {
+    runtime(const basic_data<string_type>* data) {
         push(data);
     }
 
-    context() {
+    runtime() {
     }
 
     virtual void push(const basic_data<string_type>* data) override {
@@ -497,8 +497,8 @@ public:
         return nullptr;
     }
 
-    context(const context&) = delete;
-    context& operator= (const context&) = delete;
+    runtime(const runtime&) = delete;
+    runtime& operator= (const runtime&) = delete;
 
 private:
     std::vector<const basic_data<string_type>*> items_;
@@ -885,9 +885,9 @@ public:
 
     basic_mustache(const string_type& input)
         : basic_mustache() {
-        context<string_type> ctx;
-        context_internal<string_type> context{ctx};
-        parser<string_type> parser{input, context, root_component_, error_message_};
+        runtime<string_type> ctx;
+        context_internal<string_type> runtime{ctx};
+        parser<string_type> parser{input, runtime, root_component_, error_message_};
     }
 
     bool is_valid() const {
@@ -918,10 +918,10 @@ public:
 
     template <typename stream_type>
     stream_type& render(basic_context<string_type>& ctx, stream_type& stream) {
-        context_internal<string_type> context{ctx};
+        context_internal<string_type> runtime{ctx};
         render([&stream](const string_type& str) {
             stream << str;
-        }, context);
+        }, runtime);
         return stream;
     }
 
@@ -935,9 +935,9 @@ public:
         if (!is_valid()) {
             return;
         }
-        context<string_type> ctx{&data};
-        context_internal<string_type> context{ctx};
-        render(handler, context);
+        runtime<string_type> ctx{&data};
+        context_internal<string_type> runtime{ctx};
+        render(handler, runtime);
     }
 
     basic_mustache()

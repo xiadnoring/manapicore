@@ -16,7 +16,7 @@ UTEST(timer, important_dep) {
 
     bool finished = false;
 
-    manapi::async::current()->timerpool()->append_timer_sync(20,
+    manapi::rt::current()->timerpool()->append_timer_sync(20,
         manapi::TIMER_IMPORTANT, [&finished] (const manapi::timer &t) -> void {
         finished = true;
     });
@@ -33,7 +33,7 @@ UTEST(timer, default_dep) {
 
     bool finished = false;
 
-    manapi::async::current()->timerpool()->append_timer_sync(5000,
+    manapi::rt::current()->timerpool()->append_timer_sync(5000,
         manapi::TIMER_DEFAULT, [&finished] (const manapi::timer &t) -> void {
         finished = true;
     });
@@ -50,7 +50,7 @@ UTEST(timer, interval) {
 
     int a = 0;
 
-    manapi::async::current()->timerpool()->append_interval_sync(20,
+    manapi::rt::current()->timerpool()->append_interval_sync(20,
         manapi::TIMER_IMPORTANT, [&a] (manapi::timer t) -> void {
         a++;
         if (a >= 5) {
@@ -70,10 +70,10 @@ UTEST(timer, interval_async) {
 
     int a = 0;
 
-    manapi::async::current()->timerpool()->append_interval_async(20,
+    manapi::rt::current()->timerpool()->append_interval_async(20,
         manapi::TIMER_IMPORTANT, [&a] (manapi::timer t) -> manapi::future<> {
         a++;
-        co_await manapi::async::delay{30};
+        co_await manapi::rt::delay{30};
         if (a >= 5) {
             t.stop();
         }
@@ -90,9 +90,9 @@ UTEST(timer, async) {
 
     int a = 0;
 
-    manapi::async::current()->timerpool()->append_timer_async(20,
+    manapi::rt::current()->timerpool()->append_timer_async(20,
         manapi::TIMER_IMPORTANT, [&a] (manapi::timer t) -> manapi::future<> {
-        co_await manapi::async::delay{20};
+        co_await manapi::rt::delay{20};
         a = 5;
     });
 
@@ -107,9 +107,9 @@ UTEST(timer, again) {
 
     int a = 0;
 
-    manapi::async::current()->timerpool()->append_timer_async(20,
+    manapi::rt::current()->timerpool()->append_timer_async(20,
         manapi::TIMER_IMPORTANT, [&a] (manapi::timer t) -> manapi::future<> {
-        co_await manapi::async::delay{20};
+        co_await manapi::rt::delay{20};
         a ++;
         if (a < 5) {
             t.again(20);
@@ -127,7 +127,7 @@ UTEST(timer, interval_again) {
 
     int a = 0;
 
-    manapi::async::current()->timerpool()->append_interval_sync(20,
+    manapi::rt::current()->timerpool()->append_interval_sync(20,
         manapi::TIMER_IMPORTANT, [&a] (manapi::timer t) -> void {
         a ++;
         if (a < 5) {

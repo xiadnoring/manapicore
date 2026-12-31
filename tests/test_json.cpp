@@ -1134,7 +1134,7 @@ UTEST(json, block_parse_empty_string) {
 UTEST(json, json_dump_check) {
     auto ctx = init_ctx(utest_result);
 
-    manapi::async::run ([&] () -> manapi::future<> {
+    manapi::rt::run ([&] () -> manapi::future<> {
         send_stop();
         
         manapi::json test = {

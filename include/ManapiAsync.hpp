@@ -13,9 +13,9 @@
 #include "./ManapiUtils.hpp"
 
 namespace manapi {
-    class ethread_pool;
+    class task_pool;
 
-    class mthread_pool;
+    class worker_pool;
 
     class event_loop;
 
@@ -23,29 +23,29 @@ namespace manapi {
 
     class logger;
 
-    class object_pool;
+    class allocator;
 
-    class cthread;
+    class loop_thread;
 
     template<typename T>
     class future;
 }
 
-namespace manapi::async {
+namespace manapi::rt {
 
-    const std::shared_ptr<cthread> &current () MANAPICORE_NOEXCEPT;
+    const std::shared_ptr<loop_thread> &current () MANAPICORE_NOEXCEPT;
 
-    const std::shared_ptr<cthread> &try_current () MANAPICORE_NOEXCEPT;
+    const std::shared_ptr<loop_thread> &try_current () MANAPICORE_NOEXCEPT;
 
     const std::shared_ptr<event_loop> &eventloop () MANAPICORE_NOEXCEPT;
 
     const std::shared_ptr<timer_pool> &timerpool () MANAPICORE_NOEXCEPT;
 
-    const std::shared_ptr<ethread_pool> &etaskpool () MANAPICORE_NOEXCEPT;
+    const std::shared_ptr<task_pool> &etaskpool () MANAPICORE_NOEXCEPT;
 
-    const std::shared_ptr<mthread_pool> &mtaskpool () MANAPICORE_NOEXCEPT;
+    const std::shared_ptr<worker_pool> &mtaskpool () MANAPICORE_NOEXCEPT;
 
-    const std::shared_ptr<object_pool> &memory_fabric () MANAPICORE_NOEXCEPT;
+    const std::shared_ptr<allocator> &allocator () MANAPICORE_NOEXCEPT;
 
     const std::shared_ptr<logger> &log () MANAPICORE_NOEXCEPT;
 }
@@ -54,7 +54,7 @@ namespace manapi {
     bool context_exists () MANAPICORE_NOEXCEPT;
 }
 
-namespace manapi::async::internal {
+namespace manapi::rt::internal {
     class promise_base_future;
 
     template<typename T>
@@ -92,7 +92,7 @@ namespace manapi::async::internal {
     template<typename T>
     struct final_awaiter {
         bool await_ready () MANAPICORE_NOEXCEPT {
-            return async::internal::future_final_awaiter_ready();
+            return rt::internal::future_final_awaiter_ready();
         }
 
         std::coroutine_handle<> await_suspend (std::coroutine_handle<promise<T>> handle) MANAPICORE_NOEXCEPT {
@@ -146,7 +146,7 @@ namespace manapi::async::internal {
     };
 }
 
-namespace manapi::async {
+namespace manapi::rt {
     void coro_resume (std::coroutine_handle<> handle);
 
     void coro_finish (std::coroutine_handle<> handle) MANAPICORE_NOEXCEPT;
@@ -171,7 +171,7 @@ namespace manapi {
     {
     public:
         using value_type = T;
-        using promise_type = async::internal::promise<T>;
+        using promise_type = rt::internal::promise<T>;
 
         future(std::coroutine_handle<promise_type> handle) : m_handle (handle) {}
 
@@ -198,7 +198,7 @@ namespace manapi {
         }
 
         void operator()() MANAPICORE_NOEXCEPT {
-            async::coro_resume(this->m_handle);
+            rt::coro_resume(this->m_handle);
         }
 
         MANAPICORE_NODISCARD bool operator==(const std::nullptr_t &n) const {
@@ -213,7 +213,7 @@ namespace manapi {
             std::coroutine_handle<promise_type> m_handle;
 
             void await_suspend (std::coroutine_handle<> handle) {
-                async::internal::future_awaiter_suspend(static_cast<async::internal::promise_base_future *> (&this->m_handle.promise()),
+                rt::internal::future_awaiter_suspend(static_cast<rt::internal::promise_base_future *> (&this->m_handle.promise()),
                     this->m_handle, handle);
             }
 
@@ -257,7 +257,7 @@ namespace manapi {
     };
 }
 
-namespace manapi::async::internal {
+namespace manapi::rt::internal {
     template<>
     class promise<void> : public promise_base_future {
     public:

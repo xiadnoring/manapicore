@@ -7,24 +7,24 @@
 //#include "worker/ManapiBaseUtils.hpp"
 //#include "../include/ManapiUtils.hpp"
 //
-//manapi::net::worker::connection::connection(void *ptr, void (*deleter)(connection *data)): refcnt(0), ptr (ptr), wrk(), version(), deleter(deleter), ipdata(), cancellation() {}
+//manapi::io::worker::connection::connection(void *ptr, void (*deleter)(connection *data)): refcnt(0), ptr (ptr), wrk(), version(), deleter(deleter), ipdata(), cancellation() {}
 //
-//manapi::net::worker::connection::~connection() {
+//manapi::io::worker::connection::~connection() {
 //    if (this->deleter) this->deleter(this);
 //}
 //
-//manapi::net::worker::base::base() = default;
+//manapi::io::worker::base::base() = default;
 //
-//manapi::net::worker::base::~base() = default;
+//manapi::io::worker::base::~base() = default;
 //
-//ssize_t manapi::net::worker::base::sync_write_ex(const shared_conn &conn, const void *buff, std::size_t size, bool finish, std::size_t maxsize) MANAPICORE_NOEXCEPT {
+//ssize_t manapi::io::worker::base::sync_write_ex(const shared_conn &conn, const void *buff, std::size_t size, bool finish, std::size_t maxsize) MANAPICORE_NOEXCEPT {
 //    ev::buff_t buffs;
 //    buffs.base = (char*)(buff);
 //    buffs.len = static_cast<decltype(buffs.len)>(size);
 //    return this->sync_write_ex(conn, &buffs, 1, finish, maxsize);
 //}
 //
-//ssize_t manapi::net::worker::base::sync_write(const shared_conn &conn, slice_view buffs, bool finish) MANAPICORE_NOEXCEPT {
+//ssize_t manapi::io::worker::base::sync_write(const shared_conn &conn, slice_view buffs, bool finish) MANAPICORE_NOEXCEPT {
 //    uint32_t const count = std::min<uint32_t>(buffs.slices_size(), 128);
 //#ifdef _MSC_VER
 //    ev::buff_t *slices = static_cast<ev::buff_t*>(alloca(sizeof (ev::buff_t) * count));
@@ -35,26 +35,26 @@
 //    return this->sync_write(conn, slices, count, finish && buffs.slices_size() == count);
 //}
 //
-//ssize_t manapi::net::worker::base::sync_write(const shared_conn &conn, const void *buff, std::size_t size, bool finish) MANAPICORE_NOEXCEPT {
+//ssize_t manapi::io::worker::base::sync_write(const shared_conn &conn, const void *buff, std::size_t size, bool finish) MANAPICORE_NOEXCEPT {
 //    ev::buff_t buffs;
 //    buffs.base = (char*)(buff);
 //    buffs.len = static_cast<decltype(buffs.len)>(size);
 //    return this->sync_write(conn, &buffs, 1, finish);
 //}
 //
-//manapi::future<ssize_t> manapi::net::worker::base::write(const shared_conn &conn, const void *buff, std::size_t size, bool finish) {
+//manapi::future<ssize_t> manapi::io::worker::base::write(const shared_conn &conn, const void *buff, std::size_t size, bool finish) {
 //    ev::buff_t d;
 //    d.base = (char*)buff;
 //    d.len = static_cast<decltype(d.len)>(size);
 //    co_return co_await this->write(conn, &d, 1, finish);
 //}
 //
-//static manapi::future<ssize_t> write_internal (manapi::net::worker::base *w, ssize_t rhs, const manapi::net::worker::shared_conn &conn, manapi::slice_view buffs, bool finish) {
+//static manapi::future<ssize_t> write_internal (manapi::io::worker::base *w, ssize_t rhs, const manapi::io::worker::shared_conn &conn, manapi::slice_view buffs, bool finish) {
 //    using namespace manapi;
-//    using namespace manapi::net;
-//    using namespace manapi::net::worker;
+//    using namespace manapi::io;
+//    using namespace manapi::io::worker;
 //
-//    typedef manapi::async::promise_sync<ssize_t> promise;
+//    typedef manapi::rt::promise_sync<ssize_t> promise;
 //
 //    if (rhs) co_return rhs;
 //
@@ -116,7 +116,7 @@
 //        w->event_flags(conn, write_data.prev_flags);
 //    }
 //    catch (std::exception const &e) {
-//        manapi_log_trace("%s failed due to %s", "fetch:write", e.what());
+//        manapi_log_trace("%s failed due to %s", "http_client:write", e.what());
 //        w->waiting(conn, false);
 //        rhs = -1;
 //    }
@@ -124,8 +124,8 @@
 //    co_return rhs;
 //}
 //
-//manapi::future<ssize_t> manapi::net::worker::base::write(const shared_conn &conn, ev::buff_t *buff, uint32_t nbuff, bool finish) {
-//    using promise = manapi::async::promise_sync<ssize_t>;
+//manapi::future<ssize_t> manapi::io::worker::base::write(const shared_conn &conn, ev::buff_t *buff, uint32_t nbuff, bool finish) {
+//    using promise = manapi::rt::promise_sync<ssize_t>;
 //    assert(nbuff > 0);
 //    auto rhs = this->sync_write(conn, buff, nbuff, finish);
 //
@@ -174,22 +174,22 @@
 //        this->waiting(conn, false);
 //    }
 //    catch (std::exception const &e) {
-//        manapi_log_trace("%s failed due to %s", "fetch:write", e.what());
+//        manapi_log_trace("%s failed due to %s", "http_client:write", e.what());
 //        rhs = -1;
 //    }
 //
 //    co_return rhs;
 //}
 //
-//manapi::future<ssize_t> manapi::net::worker::base::write(const shared_conn &conn, manapi::slice_view buffs, bool finish) {
-//    using promise = manapi::async::promise_sync<ssize_t>;
+//manapi::future<ssize_t> manapi::io::worker::base::write(const shared_conn &conn, manapi::slice_view buffs, bool finish) {
+//    using promise = manapi::rt::promise_sync<ssize_t>;
 //
 //    auto rhs = this->sync_write(conn, buffs, finish);
 //
 //    return write_internal(this, rhs, conn, buffs, finish);
 //}
 //
-//manapi::future<ssize_t> manapi::net::worker::base::fwrite(const shared_conn &conn,const void *buff, std::size_t size, bool finish) {
+//manapi::future<ssize_t> manapi::io::worker::base::fwrite(const shared_conn &conn,const void *buff, std::size_t size, bool finish) {
 //    std::size_t total = 0;
 //    ssize_t rhs = 0;
 //    while (total < size) {
@@ -202,7 +202,7 @@
 //    co_return static_cast<ssize_t>(total);
 //}
 //
-//manapi::future<ssize_t> manapi::net::worker::base::fwrite(const shared_conn &conn, manapi::slice_view slice, bool finish) {
+//manapi::future<ssize_t> manapi::io::worker::base::fwrite(const shared_conn &conn, manapi::slice_view slice, bool finish) {
 //    size_t total = 0;
 //    ssize_t rhs = 0;
 //    auto const size = slice.size();
@@ -222,7 +222,7 @@
 //    co_return static_cast<ssize_t>(total);
 //}
 //
-//manapi::future<ssize_t> manapi::net::worker::base::fwrite(const shared_conn &conn, manapi::slice &slice, std::size_t size, bool finish) {
+//manapi::future<ssize_t> manapi::io::worker::base::fwrite(const shared_conn &conn, manapi::slice &slice, std::size_t size, bool finish) {
 //    std::size_t total = 0;
 //    ssize_t rhs = 0;
 //    std::size_t shifted = 0;
@@ -276,7 +276,7 @@
 //    co_return static_cast<ssize_t>(total);
 //}
 //
-//void manapi::net::worker::base::event_toggle(const shared_conn & conn, bool state, int flag) MANAPICORE_NOEXCEPT {
+//void manapi::io::worker::base::event_toggle(const shared_conn & conn, bool state, int flag) MANAPICORE_NOEXCEPT {
 //    auto flags = this->event_flags(conn);
 //    if (state) {
 //        if (!(flags & flag)) {
@@ -288,27 +288,27 @@
 //    }
 //}
 //
-//manapi::net::worker::connection::ipdata_t * manapi::net::worker::base::ipdata(worker::connection *conn) MANAPICORE_NOEXCEPT {
+//manapi::io::worker::connection::ipdata_t * manapi::io::worker::base::ipdata(worker::connection *conn) MANAPICORE_NOEXCEPT {
 //    return conn->ipdata.get();
 //}
 //
-//int64_t manapi::net::worker::base::stream_id(const shared_conn & s) MANAPICORE_NOEXCEPT {
+//int64_t manapi::io::worker::base::stream_id(const shared_conn & s) MANAPICORE_NOEXCEPT {
 //    return 0;
 //}
 //
-//manapi::net::worker::shared_conn manapi::net::worker::base::stream_id(const shared_conn &conn, int64_t id) MANAPICORE_NOEXCEPT {
+//manapi::io::worker::shared_conn manapi::io::worker::base::stream_id(const shared_conn &conn, int64_t id) MANAPICORE_NOEXCEPT {
 //    return nullptr;
 //}
 //
-//std::size_t manapi::net::worker::base::streams_size(const shared_conn &conn) const MANAPICORE_NOEXCEPT {
+//std::size_t manapi::io::worker::base::streams_size(const shared_conn &conn) const MANAPICORE_NOEXCEPT {
 //    return 0;
 //}
 //
-//manapi::status_or<manapi::reference<manapi::net::worker::connection>> manapi::net::worker::base::new_stream(const shared_conn & conn, int flags) MANAPICORE_NOEXCEPT {
+//manapi::status_or<manapi::reference<manapi::io::worker::connection>> manapi::io::worker::base::new_stream(const shared_conn & conn, int flags) MANAPICORE_NOEXCEPT {
 //    return status_unimplemented("worker:Streams are not supported");
 //}
 //
-//int manapi::net::worker::base::notify_cb(manapi::net::worker::worker_watcher_cb &cb, const manapi::net::worker::shared_conn &conn, int flags, manapi::slice_complex *sc) MANAPICORE_NOEXCEPT {
+//int manapi::io::worker::base::notify_cb(manapi::io::worker::worker_watcher_cb &cb, const manapi::io::worker::shared_conn &conn, int flags, manapi::slice_complex *sc) MANAPICORE_NOEXCEPT {
 //    this->m_removed_cbs_deps++;
 //    int rhs;
 //

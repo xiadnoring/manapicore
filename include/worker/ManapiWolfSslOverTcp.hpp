@@ -5,18 +5,18 @@
 //
 //#if MANAPICORE_WOLFSSL_DEPENDENCY
 //
-//namespace manapi::net::worker {
+//namespace manapi::io::worker {
 //    class WolfSSL_TLS : public worker::TLS {
 //    public:
-//        WolfSSL_TLS (std::shared_ptr<net::worker::base_http> site, manapi::net::worker::worker_data_t* wdata, manapi::net::http::config *config);
+//        WolfSSL_TLS (std::shared_ptr<net::worker::base_http> site, manapi::io::worker::worker_data_t* wdata, manapi::io::http::config *config);
 //
 //        ~WolfSSL_TLS () override;
 //
 //        manapi::future<manapi::status> init(std::size_t deep) override;
 //
-//        static std::shared_ptr<worker::WolfSSL_TLS> create (std::shared_ptr<net::worker::base_http> site, manapi::net::worker::worker_data_t* wdata, manapi::net::http::config* config);
+//        static std::shared_ptr<worker::WolfSSL_TLS> create (std::shared_ptr<net::worker::base_http> site, manapi::io::worker::worker_data_t* wdata, manapi::io::http::config* config);
 //
-//        void stop(manapi::stoken token) override;
+//        void stop(manapi::stop_token token) override;
 //    protected:
 //
 //        bool ssl_is_init_fininshed (void *ssl) MANAPICORE_NOEXCEPT override;

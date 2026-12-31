@@ -229,10 +229,10 @@ namespace manapi {
 
         /**
          * Adds |buffer| to the slices chain
-         * @param buffer bytebuffer
+         * @param buffer buffer
          * @return Ok if success; otherwise, ResourceExhausted
          */
-        manapi::status push_back (bytebuffer buffer) MANAPICORE_NOEXCEPT;
+        manapi::status push_back (buffer buffer) MANAPICORE_NOEXCEPT;
 
         /**
          * Adds |s| to the slices chain

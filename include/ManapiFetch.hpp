@@ -16,8 +16,8 @@
 # include "./http/ManapiFileTransferInfo.hpp"
 # include "./std/ManapiCancelToken.hpp"
 
-namespace manapi::net {
-   class fetch;
+namespace manapi::io {
+   class http_client;
 
    std::size_t curl_header_handler (char *buffer, size_t size, size_t n_items, void *userdata);
 
@@ -29,7 +29,7 @@ namespace manapi::net {
      * A Fetch FormData interface to work with the Fetch and Fetch2 API.
      * Based on the curl formdata
      */
-    class fetch_formdata {
+    class form_data {
     public:
         struct multipart_param_value_file {
             std::move_only_function<size_t (void *buff, size_t size)> callback;
@@ -51,18 +51,18 @@ namespace manapi::net {
         typedef std::map <std::string, multipart_param_value> tdata;
 
         /**
-         * initialize fetch formdata
+         * initialize http_client formdata
          */
-        fetch_formdata();
+        form_data();
 
         /**
-         * deconstructor fetch formdata
+         * deconstructor http_client formdata
          */
-        ~fetch_formdata();
+        ~form_data();
 
-        fetch_formdata(fetch_formdata &&fd) MANAPICORE_NOEXCEPT;
+        form_data(form_data &&fd) MANAPICORE_NOEXCEPT;
 
-        fetch_formdata &operator=(fetch_formdata &&fd) MANAPICORE_NOEXCEPT;
+        form_data &operator=(form_data &&fd) MANAPICORE_NOEXCEPT;
 
         /**
          * send the plain field
@@ -118,12 +118,12 @@ namespace manapi::net {
     /**
      * Fetch API for C++. Based on cURL
      */
-    class fetch : public std::enable_shared_from_this <fetch> {
+    class http_client : public std::enable_shared_from_this <http_client> {
         friend std::size_t curl_header_handler (char *buffer, size_t size, size_t n_items, void *userdata);
         friend std::size_t curl_write_handler (char *buffer, size_t size, size_t nitems, void *user_p);
         friend std::size_t curl_read_handler (char *buffer, std::size_t size, std::size_t nitems, void *user_p);
 
-        fetch(std::string url);
+        http_client(std::string url);
     public:
         struct data_t;
 
@@ -139,7 +139,7 @@ namespace manapi::net {
             OPTION_TIMEOUT
         };
 
-        ~fetch();
+        ~http_client();
 
         manapi::status init (std::string url);
 
@@ -149,7 +149,7 @@ namespace manapi::net {
          * @param url the site URL
          * @param cancellation the cancellation token
          */
-        static manapi::status_or<std::shared_ptr<fetch>> create (std::string url) MANAPICORE_NOEXCEPT;
+        static manapi::status_or<std::shared_ptr<http_client>> create (std::string url) MANAPICORE_NOEXCEPT;
 
         /**
          * Set the sync callback to recv body from the request
@@ -170,21 +170,21 @@ namespace manapi::net {
          *
          * @param handler the callback
          */
-        manapi::status recv_headers (std::move_only_function<bool(const std::shared_ptr<manapi::net::fetch> &)> handler) MANAPICORE_NOEXCEPT;
+        manapi::status recv_headers (std::move_only_function<bool(const std::shared_ptr<manapi::io::http_client> &)> handler) MANAPICORE_NOEXCEPT;
 
         /**
          * Set the async callback to recv headers from the request
          *
          * @param handler the callback
          */
-        manapi::status recv_async_headers (std::move_only_function<manapi::future<bool>(const std::shared_ptr<manapi::net::fetch> &)> handler) MANAPICORE_NOEXCEPT;
+        manapi::status recv_async_headers (std::move_only_function<manapi::future<bool>(const std::shared_ptr<manapi::io::http_client> &)> handler) MANAPICORE_NOEXCEPT;
 
         /**
          * Set the formdata to send it with the response
          *
          * @param params the form data
          */
-        manapi::status send_body (fetch_formdata params) MANAPICORE_NOEXCEPT;
+        manapi::status send_body (form_data params) MANAPICORE_NOEXCEPT;
 
         /**
          * Set the method for the response
@@ -263,7 +263,7 @@ namespace manapi::net {
          * Send the request to the server
          * @return OK if there's no error, otherwise it returns InvalidArgument, AlreadyExists
          */
-        future<manapi::status> perform( manapi::ctoken token = nullptr );
+        future<manapi::status> perform( manapi::cancel_token token = nullptr );
 
         /**
          * Calls async_doit() and returns the string result

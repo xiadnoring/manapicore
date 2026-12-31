@@ -18,15 +18,15 @@ namespace manapi {
         TASK_TYPE_HANDLE
     };
 
-    class mthread_pool {
+    class worker_pool {
     public:
         struct data_t;
 
         typedef std::vector<chain<std::move_only_function<void()>>> tasks_by_thread_t;
 
-        mthread_pool(std::size_t thread_num);
+        worker_pool(std::size_t thread_num);
 
-        ~mthread_pool();
+        ~worker_pool();
 
         void resize (std::size_t thread_num);
 
@@ -57,13 +57,13 @@ namespace manapi {
         std::unique_ptr<data_t> m_data;
     };
 
-    class ethread_pool {
+    class task_pool {
     public:
         struct data_t;
 
-        ethread_pool ();
+        task_pool ();
 
-        ~ethread_pool ();
+        ~task_pool ();
 
         MANAPICORE_NODISCARD std::size_t tasks_size() const MANAPICORE_NOEXCEPT;
 

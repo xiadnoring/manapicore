@@ -27,19 +27,19 @@ enum json_mask_flags {
     JSON_MASK_FLAG_VIEW = 1<<1
 };
 
-manapi::json_error::status::status(err_num code, std::string_view msg, std::string data, std::size_t pos, std::string path) : manapi::status(code, msg) {
+manapi::json_error::status::status(errc code, std::string_view msg, std::string data, std::size_t pos, std::string path) : manapi::status(code, msg) {
     this->m_pos = pos;
     this->m_path = std::move(path);
     this->m_data = std::move(data);
 }
 
-manapi::json_error::status::status(err_num code, std::string msg, std::string data, std::size_t pos, std::string path) : manapi::status(code, std::move(msg)) {
+manapi::json_error::status::status(errc code, std::string msg, std::string data, std::size_t pos, std::string path) : manapi::status(code, std::move(msg)) {
     this->m_pos = pos;
     this->m_path = std::move(path);
     this->m_data = std::move(data);
 }
 
-manapi::json_error::status::status(err_num code, const char *msg, std::string data, std::size_t pos, std::string path) : manapi::status(code, msg) {
+manapi::json_error::status::status(errc code, const char *msg, std::string data, std::size_t pos, std::string path) : manapi::status(code, msg) {
     this->m_pos = pos;
     this->m_path = std::move(path);
     this->m_data = std::move(data);
@@ -51,7 +51,7 @@ manapi::json_error::status::status() : manapi::status() {
 }
 
 
-manapi::json_error::status::status(err_num code, std::string_view msg, std::size_t pos, std::string path) : json_error::status(code, msg, std::string{}, pos, std::move(path)) {
+manapi::json_error::status::status(errc code, std::string_view msg, std::size_t pos, std::string path) : json_error::status(code, msg, std::string{}, pos, std::move(path)) {
 }
 
 manapi::json_error::status::~status() = default;

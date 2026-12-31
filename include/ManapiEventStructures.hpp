@@ -1078,13 +1078,13 @@ namespace manapi::ev {
 
         ~status () override;
 
-        status (manapi::err_num code, std::string_view msg, int syserr);
+        status (manapi::errc code, std::string_view msg, int syserr);
 
-        status (manapi::err_num code, std::string_view msg, int syserr, va_list args);
+        status (manapi::errc code, std::string_view msg, int syserr, va_list args);
 
-        status (manapi::err_num code, std::string msg, int syserr);
+        status (manapi::errc code, std::string msg, int syserr);
 
-        status (manapi::err_num code, const char * msg, int syserr);
+        status (manapi::errc code, const char * msg, int syserr);
 
         status (status &&n) MANAPICORE_NOEXCEPT;
 

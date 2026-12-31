@@ -5,7 +5,7 @@
 //
 //#if MANAPICORE_OPENSSL_DEPENDENCY
 //
-//namespace manapi::net::worker {
+//namespace manapi::io::worker {
 //    class OpenSSL_TLS final : public worker::TLS {
 //    public:
 //        OpenSSL_TLS ();
@@ -14,7 +14,7 @@
 //
 //        static std::shared_ptr<worker::OpenSSL_TLS> create ();
 //
-//        void stop(manapi::stoken token) override;
+//        void stop(manapi::stop_token token) override;
 //
 //        manapi::future<manapi::status> init(std::size_t deep) override;
 //    protected:

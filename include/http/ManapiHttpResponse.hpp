@@ -11,7 +11,7 @@
 //#include "../ManapiFetch.hpp"
 //#include "../json/ManapiJson.hpp"
 //
-//namespace manapi::net::http {
+//namespace manapi::io::http {
 //    namespace internal {
 //        struct handle_data_t;
 //
@@ -29,14 +29,14 @@
 //
 //    class response_stream {
 //    public:
-//        response_stream ( manapi::future<ssize_t> (*cb)( manapi::net::http::response *, manapi::slice_view, bool ), manapi::net::http::response *resp);
+//        response_stream ( manapi::future<ssize_t> (*cb)( manapi::io::http::response *, manapi::slice_view, bool ), manapi::io::http::response *resp);
 //
 //        manapi::future<ssize_t> fwrite ( manapi::slice_view buffs, bool fin);
 //
-//        manapi::net::http::request &req ();
+//        manapi::io::http::request &req ();
 //    private:
-//        manapi::net::http::response *m_resp;
-//        manapi::future<ssize_t> (*m_cb)( manapi::net::http::response *, manapi::slice_view, bool );
+//        manapi::io::http::response *m_resp;
+//        manapi::future<ssize_t> (*m_cb)( manapi::io::http::response *, manapi::slice_view, bool );
 //    };
 //
 //    class response {
@@ -46,7 +46,7 @@
 //        using resp_callback_async = std::move_only_function<manapi::future<ssize_t>(slice_view buffs, bool&)>;
 //        using resp_stream = std::move_only_function<manapi::future<>(response_stream stream)>;
 //#ifdef MANAPICORE_FETCH_SUPPORT
-//        using resp_proxy_setup_cb = std::move_only_function<void(const std::shared_ptr<manapi::net::fetch> &)>;
+//        using resp_proxy_setup_cb = std::move_only_function<void(const std::shared_ptr<manapi::io::http_client> &)>;
 //#endif
 //
 //        response (internal::handle_data_t* cdata, uint16_t status, std::unique_ptr<http::request> req);
@@ -203,7 +203,7 @@
 //        std::unique_ptr<std::move_only_function<void(std::exception_ptr err)>> m_finish_cb;
 //
 //#ifdef MANAPICORE_FETCH_SUPPORT
-//        std::unique_ptr<std::move_only_function<void(const std::shared_ptr<manapi::net::fetch> &)>> m_proxy_setup;
+//        std::unique_ptr<std::move_only_function<void(const std::shared_ptr<manapi::io::http_client> &)>> m_proxy_setup;
 //#endif
 //
 //        void *m_data;

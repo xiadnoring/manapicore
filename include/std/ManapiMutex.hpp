@@ -8,7 +8,7 @@
 #include "../ManapiAsync.hpp"
 #include "./ManapiCancelToken.hpp"
 
-namespace manapi::async {
+namespace manapi::rt {
     class mutex;
 
     class mutex_locker {
@@ -45,7 +45,7 @@ namespace manapi::async {
          * lock with cancellation token
          * @return true if it was locked, otherwise, it returns false
          */
-        manapi::future<bool> lock (manapi::ctoken cancellation);
+        manapi::future<bool> lock (manapi::cancel_token cancellation);
 
         bool try_to_lock () MANAPICORE_NOEXCEPT;
 
@@ -57,7 +57,7 @@ namespace manapi::async {
          * lock with cancellation token
          * @return mutex_locker if it was locked, otherwise, it returns CANCELLED error
          */
-        future<manapi::status_or<mutex_locker>> lock_guard (manapi::ctoken cancellation);
+        future<manapi::status_or<mutex_locker>> lock_guard (manapi::cancel_token cancellation);
 
         MANAPICORE_NODISCARD std::size_t waiting () const MANAPICORE_NOEXCEPT;
 

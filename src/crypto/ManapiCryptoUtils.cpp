@@ -71,17 +71,17 @@ void manapi::crypto::wolfssl_evp_cipher_deleter::operator()(void *ptr) {
 }
 #endif
 
-manapi::future<manapi::status> manapi::crypto::async_random_string(char *buff, std::size_t len, ctoken cancellation) {
+manapi::future<manapi::status> manapi::crypto::async_random_string(char *buff, std::size_t len, cancel_token cancellation) {
     if (!len)
         co_return status_ok();
 
-    typedef manapi::async::promise_sync<manapi::status> promise;
+    typedef manapi::rt::promise_sync<manapi::status> promise;
     manapi::status res;
     try {
         res = co_await promise ([&] (promise::resolve_t resolve, promise::reject_t reject) mutable
             -> void {
             try {
-                auto w = manapi::async::current()->eventloop()->create_watcher_random(buff, len, [resolve, reject] (const std::shared_ptr<ev::random> &w, int status, void *buff, std::size_t size) mutable
+                auto w = manapi::rt::current()->eventloop()->create_watcher_random(buff, len, [resolve, reject] (const std::shared_ptr<ev::random> &w, int status, void *buff, std::size_t size) mutable
                     -> void {
                         if (status) {
                             resolve(manapi::status_internal("random() failed"));
@@ -92,7 +92,7 @@ manapi::future<manapi::status> manapi::crypto::async_random_string(char *buff, s
                 if (cancellation.contains_cancel_callback()) {
                     cancellation.cancel_callback([w, resolve = std::move(resolve)] () mutable
                         -> void {
-                        manapi::async::current()->eventloop()->stop_watcher(std::move(w));
+                        manapi::rt::current()->eventloop()->stop_watcher(std::move(w));
                         resolve(manapi::status_cancelled());
                     });
                 }

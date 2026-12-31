@@ -6,7 +6,7 @@
 //#include "./ManapiAsync.hpp"
 //#include "./ManapiTimerObject.hpp"
 //
-//namespace manapi::net::worker {
+//namespace manapi::io::worker {
 //    struct tcp_connection_t;
 //
 //    class TCP : public worker::interface_worker {
@@ -31,7 +31,7 @@
 //
 //        void close_connection(shared_conn conn, int flags) MANAPICORE_NOEXCEPT override;
 //
-//        void stop(manapi::stoken token) override;
+//        void stop(manapi::stop_token token) override;
 //
 //        void feed_event (const shared_conn &conn, int flags, manapi::slice_complex *sc) MANAPICORE_NOEXCEPT override;
 //
@@ -43,7 +43,7 @@
 //
 //        void event_on (const shared_conn & conn, worker_watcher_cb&& callback, int flags) MANAPICORE_NOEXCEPT override;
 //
-//        void event_unsub(const manapi::net::worker::shared_conn &conn) MANAPICORE_NOEXCEPT override;
+//        void event_unsub(const manapi::io::worker::shared_conn &conn) MANAPICORE_NOEXCEPT override;
 //
 //        int event_flags(const shared_conn & conn, int flags) MANAPICORE_NOEXCEPT override;
 //

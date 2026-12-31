@@ -563,7 +563,7 @@ manapi::json::json(manapi::slice &&sv) : json() {
 }
 
 manapi::json::json(const manapi::slice_base &sv) : json() {
-    auto nsv = manapi::async::memory_fabric()->slice(sv.size()).unwrap();
+    auto nsv = manapi::rt::allocator()->slice(sv.size()).unwrap();
     nsv.copy_from(sv, 0, 0, sv.size()).unwrap();
     ::json_set_slice_(this->m_type, this->m_data, std::move(nsv));
 }
@@ -1222,7 +1222,7 @@ manapi::json & manapi::json::operator=(manapi::slice &&sv) {
 }
 
 manapi::json & manapi::json::operator=(const manapi::slice_base &sv) {
-    auto nsv = manapi::async::memory_fabric()->slice(sv.size()).unwrap();
+    auto nsv = manapi::rt::allocator()->slice(sv.size()).unwrap();
     nsv.copy_from(sv, 0, 0, sv.size()).unwrap();
     ::json_set_slice_(this->m_type, this->m_data, std::move(nsv));
     return *this;
@@ -2141,12 +2141,12 @@ manapi::json manapi::json::operator-(const BIGINT &num) const {
 
 // Exceptions
 
-manapi::json_parse_exception::json_parse_exception(const json_err_num &errnum, const std::string &msg) {
+manapi::json_parse_exception::json_parse_exception(const json_errc &errnum, const std::string &msg) {
     this->message = std::format ("{}. json errnum = {}", msg, static_cast<int>(errnum));
     this->errnum = errnum;
 }
 
-const manapi::json_err_num &manapi::json_parse_exception::err_num () const {
+const manapi::json_errc &manapi::json_parse_exception::errc () const {
     return this->errnum;
 }
 

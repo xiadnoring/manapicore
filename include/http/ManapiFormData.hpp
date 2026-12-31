@@ -9,7 +9,7 @@
 #include "../std/ManapiCancelToken.hpp"
 #include "../std/ManapiContext.hpp"
 
-namespace manapi::net {
+namespace manapi::io {
     struct file_data_t {
         std::string file_name;
         std::string mime_type;
@@ -50,7 +50,7 @@ namespace manapi::net {
 
         manapi::future<manapi::status> get (std::string_view content_type, onparam_cb_t cb);
 
-        static ondata_cb_t save_file (std::string file, int mode = ev::IRUSR|ev::IWUSR|ev::IRGRP|ev::IROTH, ssize_t maxlen = -1, manapi::ctoken cancellation = nullptr);
+        static ondata_cb_t save_file (std::string file, int mode = ev::IRUSR|ev::IWUSR|ev::IRGRP|ev::IROTH, ssize_t maxlen = -1, manapi::cancel_token cancellation = nullptr);
 
         static ondata_cb_t save_string (std::string *str, ssize_t maxlen = -1);
 

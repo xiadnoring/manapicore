@@ -638,7 +638,7 @@ err_zero:
 	}
 
 	void decoder_t::decode_integer(dec_vec_itr_t&beg, const dec_vec_itr_t &end, uint32_t &dst, uint8_t N) {
-		const uint16_t two_N = static_cast< uint16_t >( math::binpow(2, N) - 1 );
+		const uint16_t two_N = static_cast< uint16_t >( num::binpow(2, N) - 1 );
 		dec_vec_itr_t&  current(beg);
 
 		if ( current == end )
@@ -782,7 +782,7 @@ err_zero:
 						 * n2 - result
 						 */
 
-						const auto two_N = static_cast< uint16_t >( math::binpow(2, this->n1) - 1 );
+						const auto two_N = static_cast< uint16_t >( num::binpow(2, this->n1) - 1 );
 
 						if ( itr == data.end() )
 							return manapi::status_out_of_range("hpack:Attempted to decode integer when at end of input");
@@ -940,7 +940,7 @@ err_zero:
 						else {
 							if (val->first[0] == ':')
 								return manapi::status_aborted("duplicate pesudo-header");
-							if (net::http::header_has_more_fields(val->first))
+							if (io::http::header_has_more_fields(val->first))
 								it->second += "," + val->second;
 						}
 						this->state = HPACK_DECODE_HBYTE;

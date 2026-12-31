@@ -8,25 +8,25 @@ namespace manapi {
     enum stoken_flags {
         STOKEN_FLAG_IMMEDIATELY_CALL = 1<<0
     };
-    class stoken {
+    class stop_token {
     public:
         struct data_t;
 
-        stoken ( std::move_only_function<void()> fin_cb, int flags = 0 );
+        stop_token ( std::move_only_function<void()> fin_cb, int flags = 0 );
 
-        stoken ();
+        stop_token ();
 
-        ~stoken ();
+        ~stop_token ();
 
-        stoken (stoken &&n) MANAPICORE_NOEXCEPT;
+        stop_token (stop_token &&n) MANAPICORE_NOEXCEPT;
 
-        stoken &operator= (stoken &&n) MANAPICORE_NOEXCEPT;
+        stop_token &operator= (stop_token &&n) MANAPICORE_NOEXCEPT;
 
-        stoken (const stoken &n) MANAPICORE_NOEXCEPT;
+        stop_token (const stop_token &n) MANAPICORE_NOEXCEPT;
 
-        stoken &operator= (const stoken &n) MANAPICORE_NOEXCEPT;
+        stop_token &operator= (const stop_token &n) MANAPICORE_NOEXCEPT;
 
-        stoken* next ( const manapi::stoken &token ) MANAPICORE_NOEXCEPT;
+        stop_token* next ( const manapi::stop_token &token ) MANAPICORE_NOEXCEPT;
 
         int ref () MANAPICORE_NOEXCEPT;
 

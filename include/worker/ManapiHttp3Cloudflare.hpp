@@ -13,7 +13,7 @@ struct quiche_h3_conn;
 struct quiche_config;
 struct quiche_h3_config;
 
-namespace manapi::net::worker {
+namespace manapi::io::worker {
     class http_v3_cloudflare_quiche : public udp {
     public:
         struct queue_udp_send_t {
@@ -33,7 +33,7 @@ namespace manapi::net::worker {
 
         manapi::future<manapi::status> init(std::size_t deep) override;
 
-        void stop(manapi::stoken token) override;
+        void stop(manapi::stop_token token) override;
 
         void onrecv(const std::shared_ptr<ev::udp> &watcher, char *buff, ssize_t size, const sockaddr *addr, unsigned flags) MANAPICORE_NOEXCEPT override;
 
@@ -55,13 +55,13 @@ namespace manapi::net::worker {
 
         MANAPICORE_NODISCARD std::size_t recv_count(const shared_conn &conn) const MANAPICORE_NOEXCEPT override;
 
-        bytebuffer recv_first_buffer(const shared_conn &conn) MANAPICORE_NOEXCEPT override;
+        buffer recv_first_buffer(const shared_conn &conn) MANAPICORE_NOEXCEPT override;
 
         static void flush_connection_closed (const shared_conn &conn, connection_t *conn_data) MANAPICORE_NOEXCEPT;
 
         static void force_close (shared_conn conn, connection_t *conn_data) MANAPICORE_NOEXCEPT;
     private:
-        static manapi::future<int> cloudflare_wrk_http3_send_response (const manapi::net::worker::shared_conn &conn, manapi::net::worker::wrk_interface_global_t *global, manapi::net::worker::base *w, manapi::net::http::response* res, bool finish);
+        static manapi::future<int> cloudflare_wrk_http3_send_response (const manapi::io::worker::shared_conn &conn, manapi::io::worker::wrk_interface_global_t *global, manapi::io::worker::base *w, manapi::io::http::response* res, bool finish);
 
         void update_limit_rate () MANAPICORE_NOEXCEPT;
 

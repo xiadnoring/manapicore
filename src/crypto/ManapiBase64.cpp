@@ -12,7 +12,7 @@
 #   include <bit>  // For std::bit_cast.
 #endif
 
-namespace manapi::crypto::base64 {
+namespace manapi::text::base64 {
 
     namespace detail {
 
@@ -676,7 +676,7 @@ inline constexpr size_t decidx2{3};
     }
 }
 
-manapi::status_or<std::string> manapi::crypto::base64_encode(std::string_view data) {
+manapi::status_or<std::string> manapi::text::base64_encode(std::string_view data) {
     try {
         return base64::encode_into<std::string>(std::begin(data), std::end(data));
     }
@@ -689,7 +689,7 @@ manapi::status_or<std::string> manapi::crypto::base64_encode(std::string_view da
     return manapi::status_internal("base64:Failed");
 }
 
-manapi::status_or<std::string> manapi::crypto::base64_decode(std::string_view data) {
+manapi::status_or<std::string> manapi::text::base64_decode(std::string_view data) {
     try {
         return base64::encode_into<std::string>(data);
     }

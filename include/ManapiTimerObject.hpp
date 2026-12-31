@@ -14,7 +14,7 @@ namespace manapi {
         TIMER_POOR
     };
 
-    class cthread;
+    class loop_thread;
 
     class event_loop;
 

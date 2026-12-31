@@ -7,7 +7,7 @@
 #include "./ManapiContext.hpp"
 #include "../ManapiThreadPool.hpp"
 
-namespace manapi::async::internal {
+namespace manapi::rt::internal {
     enum promise_flags {
         PROMISE_FLAG_EXECUTED = 1,
         PROMISE_FLAG_ASYNC = 2,
@@ -43,10 +43,10 @@ namespace manapi::async::internal {
 
         if (data->flags & PROMISE_FLAG_PREALLOCATED_TASK) {
             data->flags ^= PROMISE_FLAG_PREALLOCATED_TASK;
-            manapi::async::etaskpool()->release_tasks(manapi::TASK_TYPE_HANDLE, 1);
+            manapi::rt::etaskpool()->release_tasks(manapi::TASK_TYPE_HANDLE, 1);
         }
 
-        manapi::async::etaskpool()->append_task( handle );
+        manapi::rt::etaskpool()->append_task( handle );
     }
 
     template<typename T>
@@ -78,7 +78,7 @@ namespace manapi::async::internal {
     }
 }
 
-namespace manapi::async {
+namespace manapi::rt {
     template<typename T = void>
     class promise_resolve {
     public:
@@ -168,12 +168,12 @@ namespace manapi::async {
     };
 }
 
-namespace manapi::async::internal {
+namespace manapi::rt::internal {
     template<typename T, typename Async = std::true_type>
     class promise_base {
     public:
-        typedef manapi::async::promise_resolve<T> resolve_t;
-        typedef manapi::async::promise_reject<T> reject_t;
+        typedef manapi::rt::promise_resolve<T> resolve_t;
+        typedef manapi::rt::promise_reject<T> reject_t;
         typedef std::move_only_function<future<>(resolve_t, reject_t)> async_cb;
         typedef std::move_only_function<void(resolve_t, reject_t)> sync_cb;
         typedef std::move_only_function<future<>(resolve_t)> async_resolve_cb;
@@ -214,7 +214,7 @@ namespace manapi::async::internal {
         ~promise_base() {
             if (this->m_data && this->m_data->flags & PROMISE_FLAG_PREALLOCATED_TASK) {
                 this->m_data->flags ^= PROMISE_FLAG_PREALLOCATED_TASK;
-                manapi::async::etaskpool()->release_tasks(manapi::TASK_TYPE_HANDLE, 1);
+                manapi::rt::etaskpool()->release_tasks(manapi::TASK_TYPE_HANDLE, 1);
             }
         }
 
@@ -237,11 +237,11 @@ namespace manapi::async::internal {
                 this->m_data->handle = handle;
                 this->m_data->flags |= PROMISE_FLAG_PREALLOCATED_TASK;
 
-                manapi::async::etaskpool()->reserve_tasks(manapi::TASK_TYPE_HANDLE, 1);
+                manapi::rt::etaskpool()->reserve_tasks(manapi::TASK_TYPE_HANDLE, 1);
 
                 if (this->m_data->flags & PROMISE_FLAG_ASYNC /* async */) {
                     if (this->m_data->flags & PROMISE_FLAG_RESOLVE_ONLY) {
-                        async::run<void>(static_cast<async_resolve_cb *>(this->m_data->cb)->operator()(promise_resolve<T>(this->m_data)),
+                        rt::run<void>(static_cast<async_resolve_cb *>(this->m_data->cb)->operator()(promise_resolve<T>(this->m_data)),
                             [data = this->m_data] (std::exception_ptr e) -> void {
                                 if (e) {
                                     call_promise_reject(data, std::move(e));
@@ -249,7 +249,7 @@ namespace manapi::async::internal {
                             });
                     }
                     else {
-                        async::run<void>(static_cast<async_cb *>(this->m_data->cb)->operator()(
+                        rt::run<void>(static_cast<async_cb *>(this->m_data->cb)->operator()(
                             promise_resolve<T>(this->m_data),
                             promise_reject<T>(this->m_data)),
                             [data = this->m_data] (std::exception_ptr e) -> void {
@@ -282,8 +282,8 @@ namespace manapi::async::internal {
     template<typename Async>
     class promise_base<void, Async> {
     public:
-        typedef manapi::async::promise_resolve<void> resolve_t;
-        typedef manapi::async::promise_reject<void> reject_t;
+        typedef manapi::rt::promise_resolve<void> resolve_t;
+        typedef manapi::rt::promise_reject<void> reject_t;
 
         typedef std::move_only_function<future<>(resolve_t, reject_t)> async_cb;
         typedef std::move_only_function<void(resolve_t, reject_t)> sync_cb;
@@ -328,7 +328,7 @@ namespace manapi::async::internal {
         ~promise_base() {
             if (this->m_data && this->m_data->flags & PROMISE_FLAG_PREALLOCATED_TASK) {
                 this->m_data->flags ^= PROMISE_FLAG_PREALLOCATED_TASK;
-                manapi::async::etaskpool()->release_tasks(manapi::TASK_TYPE_HANDLE, 1);
+                manapi::rt::etaskpool()->release_tasks(manapi::TASK_TYPE_HANDLE, 1);
             }
         }
 
@@ -349,11 +349,11 @@ namespace manapi::async::internal {
                 this->m_data->handle = handle;
                 this->m_data->flags |= PROMISE_FLAG_PREALLOCATED_TASK;
 
-                manapi::async::etaskpool()->reserve_tasks(manapi::TASK_TYPE_HANDLE, 1);
+                manapi::rt::etaskpool()->reserve_tasks(manapi::TASK_TYPE_HANDLE, 1);
 
                 if (this->m_data->flags & PROMISE_FLAG_ASYNC /* async */) {
                     if (this->m_data->flags & PROMISE_FLAG_RESOLVE_ONLY) {
-                        async::run<void>(static_cast<async_resolve_cb *>(this->m_data->cb)->operator()(
+                        rt::run<void>(static_cast<async_resolve_cb *>(this->m_data->cb)->operator()(
                             promise_resolve<void>(this->m_data)),
                         [data = this->m_data] (std::exception_ptr e) -> void {
                             if (e) {
@@ -362,7 +362,7 @@ namespace manapi::async::internal {
                         });
                     }
                     else {
-                        async::run<void>(static_cast<async_cb *>(this->m_data->cb)->operator()(
+                        rt::run<void>(static_cast<async_cb *>(this->m_data->cb)->operator()(
                             promise_resolve<void>(this->m_data),
                             promise_reject<void>(this->m_data)),
                             [data = this->m_data] (std::exception_ptr e) -> void {
@@ -405,7 +405,7 @@ namespace manapi::async::internal {
     }
 }
 
-namespace manapi::async {
+namespace manapi::rt {
     template<typename T>
     using promise_sync = internal::promise_base<T, std::false_type>;
 

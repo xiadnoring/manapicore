@@ -36,16 +36,16 @@
 //static int m_ssl_session_ctx_id = 1;
 //
 //enum conn_tls_flags  {
-//    CONN_QUIC_SHUTDOWN = manapi::net::worker::base::CONN_MAX_CODE << 1,
-//    CONN_QUIC_EARLY_DATA = manapi::net::worker::base::CONN_MAX_CODE << 2,
-//    CONN_QUIC_EARLY_FINISHED = manapi::net::worker::base::CONN_MAX_CODE << 3,
-//    CONN_QUIC_SHUTDOWN_FINISHED = manapi::net::worker::base::CONN_MAX_CODE << 4,
-//    CONN_QUIC_IS_CLOSING = manapi::net::worker::base::CONN_MAX_CODE << 5,
-//    CONN_QUIC_CUSTOM_SHUTDOWN_FIN = manapi::net::worker::base::CONN_MAX_CODE << 6,
+//    CONN_QUIC_SHUTDOWN = manapi::io::worker::base::CONN_MAX_CODE << 1,
+//    CONN_QUIC_EARLY_DATA = manapi::io::worker::base::CONN_MAX_CODE << 2,
+//    CONN_QUIC_EARLY_FINISHED = manapi::io::worker::base::CONN_MAX_CODE << 3,
+//    CONN_QUIC_SHUTDOWN_FINISHED = manapi::io::worker::base::CONN_MAX_CODE << 4,
+//    CONN_QUIC_IS_CLOSING = manapi::io::worker::base::CONN_MAX_CODE << 5,
+//    CONN_QUIC_CUSTOM_SHUTDOWN_FIN = manapi::io::worker::base::CONN_MAX_CODE << 6,
 //};
 //
 //enum quic_openssl_worker_flags {
-//    CONN_QUIC_WORKER_POLL_LOOP = manapi::net::worker::WORKER_BASE_FLAG_MAX<<1
+//    CONN_QUIC_WORKER_POLL_LOOP = manapi::io::worker::WORKER_BASE_FLAG_MAX<<1
 //};
 //
 //struct openssl_quic_worker_ctx_t {
@@ -78,7 +78,7 @@
 //    }
 //};
 //
-//struct manapi::net::worker::openssl_quic::quic_conn_t : connection_base2_t {
+//struct manapi::io::worker::openssl_quic::quic_conn_t : connection_base2_t {
 //    SSL *conn;
 //    openssl_quic *worker;
 //    std::unordered_map<int64_t, shared_conn> streams;
@@ -86,14 +86,14 @@
 //    std::size_t poll_id;
 //};
 //
-//struct manapi::net::worker::openssl_quic::quic_stream_t : connection_prepared_t {
+//struct manapi::io::worker::openssl_quic::quic_stream_t : connection_prepared_t {
 //    SSL *stream;
 //    worker::connection *parent;
 //    std::size_t poll_id;
 //    std::size_t cur_speed_lim;
 //};
 //
-//manapi::net::worker::openssl_quic::openssl_quic()
+//manapi::io::worker::openssl_quic::openssl_quic()
 //    : udp() {
 //    this->m_listener = nullptr;
 //    this->m_ctx = nullptr;
@@ -106,7 +106,7 @@
 //    this->m_current_poll = nullptr;
 //}
 //
-//manapi::net::worker::openssl_quic::~openssl_quic() {
+//manapi::io::worker::openssl_quic::~openssl_quic() {
 //    SSL_free(MANAPI_AS_SSL(this->m_listener));
 //
 //    if (this->m_t) {
@@ -141,7 +141,7 @@
 //    }
 //}
 //
-//std::shared_ptr<manapi::net::worker::openssl_quic> manapi::net::worker::openssl_quic::create() {
+//std::shared_ptr<manapi::io::worker::openssl_quic> manapi::io::worker::openssl_quic::create() {
 //    return std::make_shared<worker::openssl_quic>();
 //}
 //
@@ -177,8 +177,8 @@
 //    return manapi::status_ok();
 //}
 //
-//int manapi::net::worker::openssl_quic::select_alpn(SSL *ssl, const unsigned char **out, unsigned char *out_len, const unsigned char *in, unsigned int in_len, void *arg) {
-//    auto const w = static_cast<manapi::net::worker::openssl_quic *>(arg);
+//int manapi::io::worker::openssl_quic::select_alpn(SSL *ssl, const unsigned char **out, unsigned char *out_len, const unsigned char *in, unsigned int in_len, void *arg) {
+//    auto const w = static_cast<manapi::io::worker::openssl_quic *>(arg);
 //    auto const alpn_ossltest = w->alpn_ossltest();
 //    if (SSL_select_next_proto((unsigned char **)out, out_len, reinterpret_cast<const uint8_t*>(alpn_ossltest.data()),
 //        static_cast<uint32_t>(alpn_ossltest.size()), in, in_len) == OPENSSL_NPN_NEGOTIATED) {
@@ -223,7 +223,7 @@
 //    return std::move(b);
 //}
 //
-//manapi::status manapi::net::worker::openssl_quic::load_params (manapi::net::worker::openssl_quic *w, SSL_CTX *ctx, manapi::json sslconfig) {
+//manapi::status manapi::io::worker::openssl_quic::load_params (manapi::io::worker::openssl_quic *w, SSL_CTX *ctx, manapi::json sslconfig) {
 //    using ci = manapi::config_interface;
 //
 //    auto verify_peer = ci::get_config_param<bool>(sslconfig, "verify_peer", true);
@@ -246,7 +246,7 @@
 //
 //    {
 //        /* alpns */
-//        auto list = manapi::string::split(alpns, ',');
+//        auto list = manapi::text::split(alpns, ',');
 //        auto config_list = w->m_config->alpns();
 //
 //        list.insert(list.end(), config_list.begin(), config_list.end());
@@ -255,7 +255,7 @@
 //
 //
 //        SSL_CTX_set_verify(ctx, verify_peer, nullptr);
-//        SSL_CTX_set_alpn_select_cb(ctx, manapi::net::worker::openssl_quic::select_alpn, w);
+//        SSL_CTX_set_alpn_select_cb(ctx, manapi::io::worker::openssl_quic::select_alpn, w);
 //#ifdef SSL_OP_NO_COMPRESSION
 //        SSL_CTX_set_options(ctx, SSL_OP_NO_COMPRESSION);
 //#endif
@@ -326,11 +326,11 @@
 //    char *buf;
 //    ssize_t len = BIO_get_mem_data(bio.get(), &buf);
 //    assert(len >= 0);
-//    manapi_log_error("%s due to %.*s", "openssl_tls:create context failed", len, buf);
-//    return status_internal("openssl_tls:create context failed");
+//    manapi_log_error("%s due to %.*s", "openssl_tls:create runtime failed", len, buf);
+//    return status_internal("openssl_tls:create runtime failed");
 //}
 //
-//manapi::future<manapi::status> manapi::net::worker::openssl_quic::init(std::size_t deep) {
+//manapi::future<manapi::status> manapi::io::worker::openssl_quic::init(std::size_t deep) {
 //    auto udp_res = co_await udp::init(deep + 1);
 //    if (!udp_res)
 //        co_return std::move(udp_res);
@@ -476,7 +476,7 @@
 //
 //        this->m_listener = m_listener;
 //
-//        auto loop = manapi::async::current()->eventloop()->loop();
+//        auto loop = manapi::rt::current()->eventloop()->loop();
 //        if (!loop)
 //            co_return status_not_found("ev:loop");
 //
@@ -501,7 +501,7 @@
 //
 //        this->m_polls.push_back(poll_item);
 //
-//        this->m_update_limit_timer = manapi::async::current()->timerpool()->append_interval_sync(
+//        this->m_update_limit_timer = manapi::rt::current()->timerpool()->append_interval_sync(
 //            1000, manapi::TIMER_IMPORTANT, [this] (const manapi::timer &t) -> void {
 //                this->update_limit_rate();
 //            }).unwrap();
@@ -519,7 +519,7 @@
 //    co_return status_internal("openssl_quic:init failed");
 //}
 //
-//void manapi::net::worker::openssl_quic::stop(manapi::stoken token) {
+//void manapi::io::worker::openssl_quic::stop(manapi::stop_token token) {
 //    if (this->m_t) {
 //        if (auto rhs = this->m_t->stop()) {
 //            manapi_log_error (ev::strerror(rhs));
@@ -531,7 +531,7 @@
 //    udp::stop( token );
 //}
 //
-//void manapi::net::worker::openssl_quic::close_connection(shared_conn conn, int flags) MANAPICORE_NOEXCEPT {
+//void manapi::io::worker::openssl_quic::close_connection(shared_conn conn, int flags) MANAPICORE_NOEXCEPT {
 //    if (!conn)
 //        return;
 //
@@ -600,7 +600,7 @@
 //    s->flags |= CONN_REMOVED|CONN_CLOSED;
 //
 //    // MANAPICORE_MUST_ALLOC_START
-//    // manapi::async::current()->etaskpool()->append_static_task([conn] () -> void {
+//    // manapi::rt::current()->etaskpool()->append_static_task([conn] () -> void {
 //        std::array<char, 17> arr;
 //        memset(arr.data(), '\0', arr.size());
 //        auto const addr = reinterpret_cast<sockaddr *> (conn->ipdata->client.data);
@@ -635,16 +635,16 @@
 //    // MANAPICORE_MUST_ALLOC_END
 //}
 //
-//int manapi::net::worker::openssl_quic::event_flags(const shared_conn &conn) MANAPICORE_NOEXCEPT {
+//int manapi::io::worker::openssl_quic::event_flags(const shared_conn &conn) MANAPICORE_NOEXCEPT {
 //    return prepared::event_flags(conn);
 //}
 //
-//int manapi::net::worker::openssl_quic::event_flags(const shared_conn &conn, int flags) MANAPICORE_NOEXCEPT {
+//int manapi::io::worker::openssl_quic::event_flags(const shared_conn &conn, int flags) MANAPICORE_NOEXCEPT {
 //    auto const data = conn->as<quic_stream_t>();
 //
 //    MANAPICORE_WORKER_EVENT_LOOP_STREAM(data) {
 //        if (data->flags & ev::DISCONNECT) {
-//            manapi::net::worker::openssl_quic::notify_cb(data->ev_cb, conn, CONN_CLOSED, nullptr, 0, nullptr);
+//            manapi::io::worker::openssl_quic::notify_cb(data->ev_cb, conn, CONN_CLOSED, nullptr, 0, nullptr);
 //        } else {
 //
 //            if ((status & ev::READ)) {
@@ -654,7 +654,7 @@
 //                this->flush_read(conn, data);
 //
 //                if (data->flags & CONN_RECV_END) {
-//                    if (manapi::net::worker::openssl_quic::notify_cb(data->ev_cb, conn, CONN_RECV_END,
+//                    if (manapi::io::worker::openssl_quic::notify_cb(data->ev_cb, conn, CONN_RECV_END,
 //                              nullptr, 0, nullptr))
 //                        this->close_connection(conn, CLOSE_CONN_ERR);
 //                }
@@ -671,35 +671,35 @@
 //    return prev;
 //}
 //
-//manapi::net::worker::worker_watcher_cb manapi::net::worker::openssl_quic::event_on(
+//manapi::io::worker::worker_watcher_cb manapi::io::worker::openssl_quic::event_on(
 //    const shared_conn &conn, worker_watcher_cb callback) MANAPICORE_NOEXCEPT {
 //    assert(conn->wrk.flags & WRK_INTERFACE_IS_STREAM);
 //    return prepared::event_on(conn, std::move(callback));
 //}
 //
-//void manapi::net::worker::openssl_quic::feed_event(const shared_conn &conn, int flags, const char *buff, std::size_t size, ibuffpool_t *p) MANAPICORE_NOEXCEPT {
+//void manapi::io::worker::openssl_quic::feed_event(const shared_conn &conn, int flags, const char *buff, std::size_t size, ibuffpool_t *p) MANAPICORE_NOEXCEPT {
 //    prepared::feed_event(this, conn, flags, buff, size, p);
 //}
 //
-//bool manapi::net::worker::openssl_quic::is_writable(const shared_conn &conn) MANAPICORE_NOEXCEPT {
+//bool manapi::io::worker::openssl_quic::is_writable(const shared_conn &conn) MANAPICORE_NOEXCEPT {
 //    auto const data = conn->as<quic_stream_t>();
 //    return prepared::is_writable(this->m_config.get(), conn, data);
 //}
 //
-//std::size_t manapi::net::worker::openssl_quic::recv_count(const shared_conn &conn) const MANAPICORE_NOEXCEPT {
+//std::size_t manapi::io::worker::openssl_quic::recv_count(const shared_conn &conn) const MANAPICORE_NOEXCEPT {
 //    return prepared::recv_count(conn);
 //}
 //
-//manapi::bytebuffer manapi::net::worker::openssl_quic::recv_first_buffer(const shared_conn &conn) MANAPICORE_NOEXCEPT {
+//manapi::buffer manapi::io::worker::openssl_quic::recv_first_buffer(const shared_conn &conn) MANAPICORE_NOEXCEPT {
 //    return prepared::recv_first_buffer(conn);
 //}
 //
-//ssize_t manapi::net::worker::openssl_quic::sync_write(const shared_conn &conn, ev::buff_t *buff, uint32_t nbuff, bool finish) MANAPICORE_NOEXCEPT {
+//ssize_t manapi::io::worker::openssl_quic::sync_write(const shared_conn &conn, ev::buff_t *buff, uint32_t nbuff, bool finish) MANAPICORE_NOEXCEPT {
 //    auto p = conn->as<quic_stream_t>();
 //    return prepared::sync_write(this, conn, p, buff, nbuff, p->cur_speed_lim, finish);
 //}
 //
-//ssize_t manapi::net::worker::openssl_quic::sync_write_ex(const shared_conn &conn, ev::buff_t *buff, uint32_t nbuff, std::size_t size, bool finish, std::size_t maxcnt) MANAPICORE_NOEXCEPT {
+//ssize_t manapi::io::worker::openssl_quic::sync_write_ex(const shared_conn &conn, ev::buff_t *buff, uint32_t nbuff, std::size_t size, bool finish, std::size_t maxcnt) MANAPICORE_NOEXCEPT {
 //    auto const s = conn->as<quic_stream_t>();
 //    ssize_t res = 0;
 //
@@ -800,19 +800,19 @@
 //    return res;
 //}
 //
-//void manapi::net::worker::openssl_quic::waiting(const shared_conn &conn, bool state) MANAPICORE_NOEXCEPT {
+//void manapi::io::worker::openssl_quic::waiting(const shared_conn &conn, bool state) MANAPICORE_NOEXCEPT {
 //    return prepared::waiting(conn, state);
 //}
 //
-//std::string_view manapi::net::worker::openssl_quic::alpn_ossltest() MANAPICORE_NOEXCEPT {
+//std::string_view manapi::io::worker::openssl_quic::alpn_ossltest() MANAPICORE_NOEXCEPT {
 //    return this->m_alpn_ossltest;
 //}
 //
-//void manapi::net::worker::openssl_quic::alpn_ossltest(std::string test) MANAPICORE_NOEXCEPT {
+//void manapi::io::worker::openssl_quic::alpn_ossltest(std::string test) MANAPICORE_NOEXCEPT {
 //    this->m_alpn_ossltest = std::move(test);
 //}
 //
-//void manapi::net::worker::openssl_quic::close_stream(shared_conn s, int flags) MANAPICORE_NOEXCEPT {
+//void manapi::io::worker::openssl_quic::close_stream(shared_conn s, int flags) MANAPICORE_NOEXCEPT {
 //    auto const data = s->as<quic_stream_t>();
 //
 //    if (!data)
@@ -828,7 +828,7 @@
 //    }
 //    else if (data->flags & CONN_WANT_CLOSE) {
 //        if (data->ev_cb &&
-//            !(manapi::net::worker::openssl_quic::notify_cb(data->ev_cb, s, CONN_WANT_CLOSE, nullptr, 0, nullptr))) {
+//            !(manapi::io::worker::openssl_quic::notify_cb(data->ev_cb, s, CONN_WANT_CLOSE, nullptr, 0, nullptr))) {
 //        if (data->flags & CONN_WANT_CLOSE)
 //            return;
 //        }
@@ -873,7 +873,7 @@
 //
 //
 //    // MANAPICORE_MUST_ALLOC_START
-//    // manapi::async::current()->etaskpool()->append_static_task([s, flags] () mutable -> void {
+//    // manapi::rt::current()->etaskpool()->append_static_task([s, flags] () mutable -> void {
 //    //     if (s) {
 //            // auto const data = s->as<quic_stream_t>();
 //            // if (!data)
@@ -913,7 +913,7 @@
 //    // MANAPICORE_MUST_ALLOC_END
 //}
 //
-//void manapi::net::worker::openssl_quic::rst_stream(shared_conn s) MANAPICORE_NOEXCEPT {
+//void manapi::io::worker::openssl_quic::rst_stream(shared_conn s) MANAPICORE_NOEXCEPT {
 //    auto data = s->as<quic_stream_t>();
 //    assert(data);
 //
@@ -922,12 +922,12 @@
 //    this->close_stream(s, CLOSE_CONN_ERR);
 //}
 //
-//manapi::net::worker::connection::ipdata_t * manapi::net::worker::openssl_quic::ipdata(worker::connection *conn) MANAPICORE_NOEXCEPT {
+//manapi::io::worker::connection::ipdata_t * manapi::io::worker::openssl_quic::ipdata(worker::connection *conn) MANAPICORE_NOEXCEPT {
 //    auto const s = conn->as<quic_stream_t>();
 //    return base::ipdata(s->parent);
 //}
 //
-//manapi::status_or<manapi::net::worker::shared_conn> manapi::net::worker::openssl_quic::new_stream(const shared_conn &conn, int flags) MANAPICORE_NOEXCEPT {
+//manapi::status_or<manapi::io::worker::shared_conn> manapi::io::worker::openssl_quic::new_stream(const shared_conn &conn, int flags) MANAPICORE_NOEXCEPT {
 //    try {
 //        if (!conn)
 //            goto args;
@@ -971,11 +971,11 @@
 //    args: return status_invalid_argument("new_stream");
 //}
 //
-//int64_t manapi::net::worker::openssl_quic::stream_id(const shared_conn &s) MANAPICORE_NOEXCEPT {
+//int64_t manapi::io::worker::openssl_quic::stream_id(const shared_conn &s) MANAPICORE_NOEXCEPT {
 //    return static_cast<int64_t>(SSL_get_stream_id(s->as<quic_stream_t>()->stream));
 //}
 //
-//manapi::net::worker::shared_conn manapi::net::worker::openssl_quic::stream_id(const shared_conn &conn, int64_t id) MANAPICORE_NOEXCEPT {
+//manapi::io::worker::shared_conn manapi::io::worker::openssl_quic::stream_id(const shared_conn &conn, int64_t id) MANAPICORE_NOEXCEPT {
 //    assert(!(conn->wrk.flags & WRK_INTERFACE_IS_STREAM));
 //    auto const data = conn->as<quic_conn_t>();
 //    auto it = data->streams.find(id);
@@ -984,12 +984,12 @@
 //    return it->second;
 //}
 //
-//std::size_t manapi::net::worker::openssl_quic::streams_size(const shared_conn &conn) const MANAPICORE_NOEXCEPT {
+//std::size_t manapi::io::worker::openssl_quic::streams_size(const shared_conn &conn) const MANAPICORE_NOEXCEPT {
 //    assert(conn && !(conn->wrk.flags & WRK_INTERFACE_IS_STREAM));
 //    return conn->as<quic_conn_t>()->streams_size;
 //}
 //
-//void manapi::net::worker::openssl_quic::bio_flush_write() MANAPICORE_NOEXCEPT {
+//void manapi::io::worker::openssl_quic::bio_flush_write() MANAPICORE_NOEXCEPT {
 //    ERR_clear_error();
 //    try {
 //        char buffer[4096];
@@ -1031,7 +1031,7 @@
 //                        std::unique_ptr<char, ev::chars_deleter> dest_addr_storage;
 //
 //                        auto dst_addr = reinterpret_cast<sockaddr *>(&storage_local);
-//                        auto const socklen = async::socklen (dst_addr);
+//                        auto const socklen = rt::socklen (dst_addr);
 //                        dest_addr_storage.reset(new char[socklen]);
 //
 //                        memcpy (dest_addr_storage.get(), dst_addr, socklen);
@@ -1059,7 +1059,7 @@
 //                            }
 //                        };
 //
-//                        auto res = manapi::async::current()->eventloop()->create_watcher_udp_send(
+//                        auto res = manapi::rt::current()->eventloop()->create_watcher_udp_send(
 //                            this->m_udp_accept.get(), std::move(cb), buffptr, 1, send_to);
 //
 //                        res.unwrap();
@@ -1083,7 +1083,7 @@
 //    }
 //}
 //
-//void manapi::net::worker::openssl_quic::remove_poll_id(std::size_t poll_id) MANAPICORE_NOEXCEPT {
+//void manapi::io::worker::openssl_quic::remove_poll_id(std::size_t poll_id) MANAPICORE_NOEXCEPT {
 //    if (this->m_flags & CONN_QUIC_WORKER_POLL_LOOP) {
 //        assert(this->m_polls.size() > poll_id);
 //
@@ -1133,11 +1133,11 @@
 //    }
 //}
 //
-//void manapi::net::worker::openssl_quic::flush_read(const shared_conn &conn, quic_stream_t *data) MANAPICORE_NOEXCEPT {
+//void manapi::io::worker::openssl_quic::flush_read(const shared_conn &conn, quic_stream_t *data) MANAPICORE_NOEXCEPT {
 //    return prepared::flush_read(this, conn, data);
 //}
 //
-//void manapi::net::worker::openssl_quic::flush_write(const shared_conn &conn, quic_stream_t *data) MANAPICORE_NOEXCEPT {
+//void manapi::io::worker::openssl_quic::flush_write(const shared_conn &conn, quic_stream_t *data) MANAPICORE_NOEXCEPT {
 //    while (data->top->send.last_deque) {
 //        std::size_t flags = 0;
 //        bool const last = data->top->send.deque.get() == data->top->send.last_deque;
@@ -1228,7 +1228,7 @@
 //        this->feed_event(conn, ev::WRITE, nullptr, 0, nullptr);
 //}
 //
-//void manapi::net::worker::openssl_quic::update_limit_rate() MANAPICORE_NOEXCEPT {
+//void manapi::io::worker::openssl_quic::update_limit_rate() MANAPICORE_NOEXCEPT {
 //    this->bio_flush_write ();
 //
 //    /* in event loop */
@@ -1254,7 +1254,7 @@
 //    }
 //}
 //
-//void manapi::net::worker::openssl_quic::update_limit_rate_connection(const shared_conn &sconn) MANAPICORE_NOEXCEPT {
+//void manapi::io::worker::openssl_quic::update_limit_rate_connection(const shared_conn &sconn) MANAPICORE_NOEXCEPT {
 //    auto conn_data = sconn->as<quic_conn_t>();
 //    auto &config = this->m_config;
 //
@@ -1285,7 +1285,7 @@
 //                data->transfered = 0;
 //
 //                if (!(data->flags & ev::DISCONNECT) && data->flags & ev::WRITE && data->ev_cb) {
-//                    if (manapi::net::worker::base::notify_cb(data->ev_cb, conn, ev::WRITE, nullptr, 0, nullptr)) {
+//                    if (manapi::io::worker::base::notify_cb(data->ev_cb, conn, ev::WRITE, nullptr, 0, nullptr)) {
 //                        this->close_connection(conn, CLOSE_CONN_EOS);
 //                    }
 //                }
@@ -1344,7 +1344,7 @@
 //    conn_data->transfered = 0;
 //}
 //
-//void manapi::net::worker::openssl_quic::stream_interface_eraser(worker::connection *n) MANAPICORE_NOEXCEPT {
+//void manapi::io::worker::openssl_quic::stream_interface_eraser(worker::connection *n) MANAPICORE_NOEXCEPT {
 //    if (!n)
 //        return;
 //
@@ -1385,7 +1385,7 @@
 //    }
 //}
 //
-//void manapi::net::worker::openssl_quic::connection_interface_eraser(worker::connection *n) MANAPICORE_NOEXCEPT {
+//void manapi::io::worker::openssl_quic::connection_interface_eraser(worker::connection *n) MANAPICORE_NOEXCEPT {
 //    if (!n)
 //        return;
 //
@@ -1409,7 +1409,7 @@
 //    }
 //}
 //
-//void manapi::net::worker::openssl_quic::timeout_event_cb(uv_timer_t *s) MANAPICORE_NOEXCEPT {
+//void manapi::io::worker::openssl_quic::timeout_event_cb(uv_timer_t *s) MANAPICORE_NOEXCEPT {
 //    try {
 //        auto w = static_cast<openssl_quic *>(s->data);
 //        if (w->m_udp_accept)
@@ -1420,7 +1420,7 @@
 //    }
 //}
 //
-//void manapi::net::worker::openssl_quic::onrecv(const std::shared_ptr<ev::udp> &watcher, char *buff, ssize_t size, const sockaddr *addr, unsigned rflags) {
+//void manapi::io::worker::openssl_quic::onrecv(const std::shared_ptr<ev::udp> &watcher, char *buff, ssize_t size, const sockaddr *addr, unsigned rflags) {
 //    ERR_clear_error();
 //
 //    int rhs;
@@ -1748,7 +1748,7 @@
 //    this->bio_flush_write ();
 //}
 //
-//void manapi::net::worker::openssl_quic::io_unbind_cb(ev::handle *s) MANAPICORE_NOEXCEPT {
+//void manapi::io::worker::openssl_quic::io_unbind_cb(ev::handle *s) MANAPICORE_NOEXCEPT {
 //
 //    auto w = static_cast<openssl_quic *>(s->data);
 //    assert (!!w);
@@ -1757,7 +1757,7 @@
 //    w->m_token.unref();
 //}
 //
-//manapi::status_or<manapi::net::worker::shared_conn> manapi::net::worker::openssl_quic::stream_accept(const shared_conn &conn, SSL *stream, int flags) MANAPICORE_NOEXCEPT {
+//manapi::status_or<manapi::io::worker::shared_conn> manapi::io::worker::openssl_quic::stream_accept(const shared_conn &conn, SSL *stream, int flags) MANAPICORE_NOEXCEPT {
 //    shared_conn stream_conn;
 //    try {
 //        if (!conn->wrk.data) {
@@ -1855,7 +1855,7 @@
 //    return status_internal("openssl_quic:stream_accept");
 //}
 //
-//void manapi::net::worker::openssl_quic::stream_processing(const shared_conn &s) MANAPICORE_NOEXCEPT {
+//void manapi::io::worker::openssl_quic::stream_processing(const shared_conn &s) MANAPICORE_NOEXCEPT {
 //    auto sn = s->as<quic_stream_t>();
 //
 //    if (sn->flags & ev::DISCONNECT)
@@ -1911,7 +1911,7 @@
 //        this->feed_event(s, ev::WRITE, nullptr, 0, nullptr);
 //}
 //
-//manapi::status_or<manapi::net::worker::shared_conn> manapi::net::worker::openssl_quic::conn_accept(SSL *client, const sockaddr *addr) MANAPICORE_NOEXCEPT {
+//manapi::status_or<manapi::io::worker::shared_conn> manapi::io::worker::openssl_quic::conn_accept(SSL *client, const sockaddr *addr) MANAPICORE_NOEXCEPT {
 //    shared_conn conn;
 //    quic_conn_t *sn;
 //    try {
@@ -1919,7 +1919,7 @@
 //        arr.fill('\0');
 //        auto p = std::make_unique<quic_conn_t>();
 //        auto ipstorage = std::make_unique<worker::connection::ipdata_t>();
-//        ipstorage->len = async::socklen(addr);
+//        ipstorage->len = rt::socklen(addr);
 //        memcpy (&ipstorage->client, addr, ipstorage->len);
 //
 //        p->conn = client;
@@ -2014,7 +2014,7 @@
 //    return std::move(conn);
 //}
 //
-//void manapi::net::worker::openssl_quic::conn_processing(SSL *client) MANAPICORE_NOEXCEPT {
+//void manapi::io::worker::openssl_quic::conn_processing(SSL *client) MANAPICORE_NOEXCEPT {
 //    auto app_data = SSL_get_app_data(client);
 //    shared_conn conn;
 //    quic_conn_t *sn;
@@ -2091,7 +2091,7 @@
 //    }
 //}
 //
-//int manapi::net::worker::openssl_quic::try_init_conn(const shared_conn &conn) MANAPICORE_NOEXCEPT {
+//int manapi::io::worker::openssl_quic::try_init_conn(const shared_conn &conn) MANAPICORE_NOEXCEPT {
 //    if (!conn->wrk.data) {
 //        if (this->event_flags(conn) & (CONN_CLOSED))
 //            return ERR_INTERNAL;

@@ -7,9 +7,9 @@
 #include "std/ManapiParallelRun.hpp"
 #include "../include/ManapiUtils.hpp"
 
-static manapi::future<manapi::status> manapi__compress_file_init (std::shared_ptr<manapi::fs::fstream> &input, std::shared_ptr<manapi::fs::fstream> &output, manapi::ev::file src, manapi::ev::file dest, manapi::ctoken token = nullptr) {
-    auto ires = manapi::fs::fstream::create (src, false, token.sub());
-    auto ores = manapi::fs::fstream::create (dest, false, token.sub());
+static manapi::future<manapi::status> manapi__compress_file_init (std::shared_ptr<manapi::io::fs::fstream> &input, std::shared_ptr<manapi::io::fs::fstream> &output, manapi::ev::file src, manapi::ev::file dest, manapi::cancel_token token = nullptr) {
+    auto ires = manapi::io::fs::fstream::create (src, false, token.sub());
+    auto ores = manapi::io::fs::fstream::create (dest, false, token.sub());
 
     if (!ires) co_return ires.err();
 
@@ -44,7 +44,7 @@ struct brotli_dec_state_deleter {
 
 struct manapi::compress::brotli_compress::data_t {
     std::unique_ptr<BrotliEncoderState, brotli_enc_state_deleter> ctx;
-    manapi::bytebuffer buffer;
+    manapi::buffer buffer;
     std::size_t cursor;
 };
 
@@ -89,8 +89,8 @@ skip:
 
         for (;;) {
             if (this->m_data->buffer.empty()) {
-                this->m_data->buffer = manapi::async::current()->memory_fabric()->buffer(
-                        manapi::object_pool::area_size()).unwrap();
+                this->m_data->buffer = manapi::rt::current()->allocator()->buffer(
+                        manapi::allocator::area_size()).unwrap();
                 this->m_data->cursor = 0;
             }
 
@@ -136,7 +136,7 @@ manapi::compress::brotli_compress::~brotli_compress() = default;
 
 struct manapi::compress::brotli_decompress::data_t {
     std::unique_ptr<BrotliDecoderState, brotli_dec_state_deleter> ctx;
-    manapi::bytebuffer buffer;
+    manapi::buffer buffer;
     std::size_t cursor;
     uint64_t max_size;
 };
@@ -174,8 +174,8 @@ skip:
 
         for (;;) {
             if (this->m_data->buffer.empty()) {
-                this->m_data->buffer = manapi::async::current()->memory_fabric()->buffer(
-                        manapi::object_pool::area_size()).unwrap();
+                this->m_data->buffer = manapi::rt::current()->allocator()->buffer(
+                        manapi::allocator::area_size()).unwrap();
                 this->m_data->cursor = 0;
             }
 
@@ -247,7 +247,7 @@ struct zstd_dec_state_deleter {
 
 struct manapi::compress::zstd_compress::data_t {
     std::unique_ptr <ZSTD_CCtx, zstd_enc_state_deleter> ctx;
-    manapi::bytebuffer buffer;
+    manapi::buffer buffer;
     std::size_t cursor;
 };
 
@@ -290,8 +290,8 @@ skip:
 
         for (;;) {
             if (this->m_data->buffer.empty()) {
-                this->m_data->buffer = manapi::async::current()->memory_fabric()->buffer(
-                        manapi::object_pool::area_size()).unwrap();
+                this->m_data->buffer = manapi::rt::current()->allocator()->buffer(
+                        manapi::allocator::area_size()).unwrap();
                 this->m_data->cursor = 0;
             }
 
@@ -335,7 +335,7 @@ manapi::compress::zstd_compress::~zstd_compress() = default;
 
 struct manapi::compress::zstd_decompress::data_t {
     std::unique_ptr <ZSTD_DCtx, zstd_dec_state_deleter> ctx;
-    manapi::bytebuffer buffer;
+    manapi::buffer buffer;
     std::size_t cursor;
     uint64_t max_size;
 };
@@ -372,8 +372,8 @@ skip:
 
         for (;;) {
             if (this->m_data->buffer.empty()) {
-                this->m_data->buffer = manapi::async::current()->memory_fabric()->buffer(
-                        manapi::object_pool::area_size()).unwrap();
+                this->m_data->buffer = manapi::rt::current()->allocator()->buffer(
+                        manapi::allocator::area_size()).unwrap();
                 this->m_data->cursor = 0;
             }
 
@@ -429,7 +429,7 @@ manapi::compress::zstd_decompress::~zstd_decompress() = default;
 
 struct manapi::compress::deflate_compress::data_t {
     z_stream stream = { nullptr };
-    manapi::bytebuffer buffer;
+    manapi::buffer buffer;
     std::size_t cursor;
 };
 
@@ -483,8 +483,8 @@ skip:
 
         do {
             if (this->m_data->buffer.empty()) {
-                this->m_data->buffer = manapi::async::current()->memory_fabric()->buffer(
-                        manapi::object_pool::area_size()).unwrap();
+                this->m_data->buffer = manapi::rt::current()->allocator()->buffer(
+                        manapi::allocator::area_size()).unwrap();
                 this->m_data->cursor = 0;
             }
 
@@ -528,7 +528,7 @@ skip:
 
 struct manapi::compress::deflate_decompress::data_t {
     z_stream stream = { nullptr };
-    manapi::bytebuffer buffer;
+    manapi::buffer buffer;
     std::size_t cursor;
     uint64_t max_size;
 };
@@ -575,8 +575,8 @@ skip:
 
         do {
             if (this->m_data->buffer.empty()) {
-                this->m_data->buffer = manapi::async::current()->memory_fabric()->buffer(
-                        manapi::object_pool::area_size()).unwrap();
+                this->m_data->buffer = manapi::rt::current()->allocator()->buffer(
+                        manapi::allocator::area_size()).unwrap();
                 this->m_data->cursor = 0;
             }
 
@@ -646,26 +646,26 @@ manapi::compress::gzip_decompress::gzip_decompress() : deflate_decompress (15 | 
 #endif
 
 manapi::future<manapi::status>
-manapi::compress::compress_file(manapi::compress::compress_base *inst, manapi::ev::file src, manapi::ev::file dest, int64_t src_offset, int64_t dest_offset, manapi::ctoken token) {
+manapi::compress::compress_file(manapi::compress::compress_base *inst, manapi::ev::file src, manapi::ev::file dest, int64_t src_offset, int64_t dest_offset, manapi::cancel_token token) {
     manapi::status st;
-    manapi::unwrap(co_await manapi::async::eventloop()->wait_async_task ([&] ( const std::atomic<bool> &is_cancelled ) -> manapi::future<> {
-        std::shared_ptr< manapi::fs::fstream  > fin, fout;
+    manapi::unwrap(co_await manapi::rt::eventloop()->wait_async_task ([&] ( const std::atomic<bool> &is_cancelled ) -> manapi::future<> {
+        std::shared_ptr< manapi::io::fs::fstream  > fin, fout;
 
         if (! ( st = co_await manapi__compress_file_init (fin, fout, (src), (dest)) )) {
             co_return;
         }
 
-        fin->seekg( src_offset, manapi::fs::fstream::FILE_SEEK_START );
-        fout->seekg( dest_offset, manapi::fs::fstream::FILE_SEEK_START );
+        fin->seekg( src_offset, manapi::io::fs::fstream::FILE_SEEK_START );
+        fout->seekg( dest_offset, manapi::io::fs::fstream::FILE_SEEK_START );
 
-        auto read_sv = manapi::async::memory_fabric()->slice(manapi::object_pool::area_size() * 16).unwrap();
+        auto read_sv = manapi::rt::allocator()->slice(manapi::allocator::area_size() * 16).unwrap();
 
-        st = co_await manapi::async::parallel_wait_get<manapi::status> ([&] (manapi::reference<manapi::async::parallel_t> parallel_st)
+        st = co_await manapi::rt::parallel_wait_get<manapi::status> ([&] (manapi::reference<manapi::rt::parallel_t> parallel_st)
                 -> manapi::future<manapi::status> {
 
             bool finish = false;
 
-            auto prun = manapi::async::parallel_run <ssize_t>::create(parallel_st).unwrap();
+            auto prun = manapi::rt::parallel_run <ssize_t>::create(parallel_st).unwrap();
 
             ssize_t rhs = co_await fin->read(read_sv);
 
@@ -708,25 +708,25 @@ manapi::compress::compress_file(manapi::compress::compress_base *inst, manapi::e
 }
 
 manapi::future<manapi::status>
-manapi::compress::decompress_file(manapi::compress::decompress_base *inst, manapi::ev::file src, manapi::ev::file dest, int64_t src_offset, int64_t dest_offset, manapi::ctoken token) {
+manapi::compress::decompress_file(manapi::compress::decompress_base *inst, manapi::ev::file src, manapi::ev::file dest, int64_t src_offset, int64_t dest_offset, manapi::cancel_token token) {
     manapi::status st;
-    manapi::unwrap (co_await manapi::async::eventloop()->wait_async_task([&] (const std::atomic<bool> &is_cancelled) -> manapi::future<> {
-        std::shared_ptr< manapi::fs::fstream  > fin, fout;
+    manapi::unwrap (co_await manapi::rt::eventloop()->wait_async_task([&] (const std::atomic<bool> &is_cancelled) -> manapi::future<> {
+        std::shared_ptr< manapi::io::fs::fstream  > fin, fout;
 
         if (! ( st = co_await manapi__compress_file_init (fin, fout, (src), (dest)) ))
             co_return;
 
-        fin->seekg( src_offset, manapi::fs::fstream::FILE_SEEK_START );
-        fout->seekg( dest_offset, manapi::fs::fstream::FILE_SEEK_START );
+        fin->seekg( src_offset, manapi::io::fs::fstream::FILE_SEEK_START );
+        fout->seekg( dest_offset, manapi::io::fs::fstream::FILE_SEEK_START );
 
-        auto read_sv = manapi::async::memory_fabric()->slice(manapi::object_pool::area_size() * 16).unwrap();
+        auto read_sv = manapi::rt::allocator()->slice(manapi::allocator::area_size() * 16).unwrap();
 
-        st = co_await manapi::async::parallel_wait_get<manapi::status> ([&] (manapi::reference<manapi::async::parallel_t> parallel_st)
+        st = co_await manapi::rt::parallel_wait_get<manapi::status> ([&] (manapi::reference<manapi::rt::parallel_t> parallel_st)
                 -> manapi::future<manapi::status> {
 
             bool finish = false;
 
-            auto prun = manapi::async::parallel_run<ssize_t>::create(parallel_st).unwrap();
+            auto prun = manapi::rt::parallel_run<ssize_t>::create(parallel_st).unwrap();
 
             ssize_t rhs = co_await fin->read(read_sv);
 

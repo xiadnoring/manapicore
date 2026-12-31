@@ -4,7 +4,7 @@
 //#include "../std/ManapiBuffer.hpp"
 //#include "./ManapiBaseUtils.hpp"
 //
-//namespace manapi::net::worker {
+//namespace manapi::io::worker {
 //    enum http2_error_type {
 //        HTTP2_ERROR_NO_ERROR = 0x00,              // Graceful shutdown
 //        HTTP2_ERROR_PROTOCOL_ERROR = 0x01,        // Protocol error detected
@@ -32,10 +32,10 @@
 //        int (*http_v2_want_write)(const worker::shared_conn &conn) MANAPICORE_NOEXCEPT;
 //        int (*http_v2_rst_stream) (const worker::shared_conn &conn, int code) MANAPICORE_NOEXCEPT;
 //        bool (*http_v2_is_writable) (const worker::shared_conn &conn) MANAPICORE_NOEXCEPT;
-//        manapi::net::worker::connection::ipdata_t *(*http_v2_ip_data) (manapi::net::worker::connection *conn) MANAPICORE_NOEXCEPT;
+//        manapi::io::worker::connection::ipdata_t *(*http_v2_ip_data) (manapi::io::worker::connection *conn) MANAPICORE_NOEXCEPT;
 //    };
 //
-//    int http_v2_flush_recv (http::config *config, const manapi::net::worker::shared_conn &conn, manapi::net::worker::http_v2_stream_base_t *s, bool force) MANAPICORE_NOEXCEPT;
+//    int http_v2_flush_recv (http::config *config, const manapi::io::worker::shared_conn &conn, manapi::io::worker::http_v2_stream_base_t *s, bool force) MANAPICORE_NOEXCEPT;
 //
 //    class http_v2 final : public worker::base {
 //    public:
@@ -65,7 +65,7 @@
 //
 //        bool is_writable(const shared_conn &conn) MANAPICORE_NOEXCEPT override;
 //
-//        void stop(manapi::stoken token) override;
+//        void stop(manapi::stop_token token) override;
 //
 //        ssize_t sync_write(const shared_conn &conn, ev::buff_t *buff, uint32_t nbuff, bool finish) MANAPICORE_NOEXCEPT override;
 //

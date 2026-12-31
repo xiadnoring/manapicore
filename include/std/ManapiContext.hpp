@@ -10,22 +10,22 @@
 namespace manapi {
     class logger;
 
-    class context;
+    class runtime;
 
-    class cthread;
+    class loop_thread;
 }
 
-namespace manapi::async {
-    /* provides an async context */
-    typedef std::shared_ptr<context> shared_ctx;
+namespace manapi::rt {
+    /* provides an async runtime */
+    typedef std::shared_ptr<runtime> shared_ctx;
     /* provides a task pool */
-    typedef std::shared_ptr<ethread_pool> shared_etaskpool;
+    typedef std::shared_ptr<task_pool> shared_etaskpool;
     /* provides a task pool */
-    typedef std::shared_ptr<mthread_pool> shared_mtaskpool;
+    typedef std::shared_ptr<worker_pool> shared_mtaskpool;
     /* provides a logger */
     typedef std::shared_ptr<logger> shared_logger;
-    /* provides a context by thread */
-    typedef std::shared_ptr<cthread> shared_cthread;
+    /* provides a runtime by thread */
+    typedef std::shared_ptr<loop_thread> shared_cthread;
     /* default after work callback */
     typedef std::move_only_function<void(std::exception_ptr err)> run_cb;
     /* after work callback with params */
@@ -101,26 +101,26 @@ namespace manapi {
     };
 #   undef MANAPICORE_SIGSET_NWORDS
 #endif
-    class object_pool;
+    class allocator;
 
     class event_loop;
 
     class timer_pool;
 
-    class mthread_pool;
+    class worker_pool;
 
-    class ethread_pool;
+    class task_pool;
 }
 
-namespace manapi::async {
+namespace manapi::rt {
     /* provides a timer pool */
     typedef std::shared_ptr<timer_pool> shared_timerpool;
     /* provides a timer pool */
-    typedef std::shared_ptr<mthread_pool> shared_mthreadpool;
+    typedef std::shared_ptr<worker_pool> shared_mthreadpool;
     /* provides an event loop */
     typedef std::shared_ptr<event_loop> shared_eventloop;
     /* provides an event loop */
-    typedef std::shared_ptr<object_pool> shared_memory_fabric;
+    typedef std::shared_ptr<manapi::allocator> shared_allocator;
 }
 
 #if defined (__unix__) || defined(__APPLE__)
@@ -129,61 +129,61 @@ namespace manapi::async {
 
 namespace manapi {
     /**
-     * provides a context
+     * provides a runtime
      */
-    class cthread {
+    class loop_thread {
     public:
         /**
-         * initialize the context
+         * initialize the runtime
          * @param eventloop the event loop
          * @param taskpool the task pool
          * @param timerpool the timer pool
          * @param logger the logger
          */
-        cthread (async::shared_eventloop eventloop, async::shared_mthreadpool taskpool, async::shared_timerpool timerpool, async::shared_logger logger);
+        loop_thread (rt::shared_eventloop eventloop, rt::shared_mthreadpool taskpool, rt::shared_timerpool timerpool, rt::shared_logger logger);
 
         /**
-         * set as the default context in the thread
-         * @param thr the context
+         * set as the default runtime in the thread
+         * @param thr the runtime
          */
-        static void current (std::shared_ptr<cthread> thr) MANAPICORE_NOEXCEPT;
+        static void current (std::shared_ptr<loop_thread> thr) MANAPICORE_NOEXCEPT;
 
         /**
          * deconstructor
          */
-        virtual ~cthread();
+        virtual ~loop_thread();
 
         /**
          * get the event loop
          * @return the event loop
          */
-        MANAPICORE_NODISCARD const async::shared_eventloop& eventloop() MANAPICORE_NOEXCEPT;
+        MANAPICORE_NODISCARD const rt::shared_eventloop& eventloop() MANAPICORE_NOEXCEPT;
 
-        MANAPICORE_NODISCARD const async::shared_mthreadpool &threadpool();
+        MANAPICORE_NODISCARD const rt::shared_mthreadpool &threadpool();
 
         /**
          * get the timer pool
          * @return the timer pool
          */
-        MANAPICORE_NODISCARD const async::shared_timerpool &timerpool() MANAPICORE_NOEXCEPT;
+        MANAPICORE_NODISCARD const rt::shared_timerpool &timerpool() MANAPICORE_NOEXCEPT;
 
         /**
          * get the event task pool
          * @return the event task pool
          */
-        MANAPICORE_NODISCARD const async::shared_etaskpool &etaskpool () MANAPICORE_NOEXCEPT;
+        MANAPICORE_NODISCARD const rt::shared_etaskpool &etaskpool () MANAPICORE_NOEXCEPT;
 
         /**
          * get the logger
          * @return the logger
          */
-        MANAPICORE_NODISCARD const async::shared_logger &logger() MANAPICORE_NOEXCEPT;
+        MANAPICORE_NODISCARD const rt::shared_logger &logger() MANAPICORE_NOEXCEPT;
 
         /**
          * get the memory fabric
          * @return the memory fabric
          */
-        MANAPICORE_NODISCARD const async::shared_memory_fabric &memory_fabric () MANAPICORE_NOEXCEPT;
+        MANAPICORE_NODISCARD const rt::shared_allocator &allocator () MANAPICORE_NOEXCEPT;
 
         /**
          * start working synchronously
@@ -194,63 +194,63 @@ namespace manapi {
          * stop working
          * @return
          */
-        virtual void send_stop ( manapi::stoken token ) MANAPICORE_NOEXCEPT;
+        virtual void send_stop ( manapi::stop_token token ) MANAPICORE_NOEXCEPT;
 
         manapi::future<> stop ();
     protected:
         int m_flags;
 
-        async::shared_eventloop m_eventloop;
+        rt::shared_eventloop m_eventloop;
 
-        async::shared_timerpool m_timerpool;
+        rt::shared_timerpool m_timerpool;
 
-        async::shared_mthreadpool m_taskpool;
+        rt::shared_mthreadpool m_taskpool;
 
-        async::shared_logger m_logger;
+        rt::shared_logger m_logger;
 
-        async::shared_memory_fabric m_memory_fabric;
+        rt::shared_allocator m_memory_fabric;
     };
 
-    typedef std::shared_ptr<cthread> shared_async_thread;
+    typedef std::shared_ptr<loop_thread> shared_async_thread;
 
-    class context : public cthread, public std::enable_shared_from_this<context> {
+    class runtime : public loop_thread, public std::enable_shared_from_this<runtime> {
         /**
-         * initialize the context
+         * initialize the runtime
          * @param eventloop the event loop
          * @param taskpool the task pool
          * @param timerpool the timer pool
          * @param logger the logger
          */
-        context (async::shared_eventloop eventloop, async::shared_mthreadpool taskpool, async::shared_timerpool timerpool, async::shared_logger logger);
+        runtime (rt::shared_eventloop eventloop, rt::shared_mthreadpool taskpool, rt::shared_timerpool timerpool, rt::shared_logger logger);
     public:
 
         /**
          * deconstructor
          */
-        ~context() override;
+        ~runtime() override;
 
         /**
-         * create a context and return it
+         * create a runtime and return it
          * @return
          */
-        static manapi::status_or<std::shared_ptr<context>> create () MANAPICORE_NOEXCEPT;
+        static manapi::status_or<std::shared_ptr<runtime>> create () MANAPICORE_NOEXCEPT;
 
         /**
-         * create a context and return it
+         * create a runtime and return it
          * @param threadnum the additional threads
          * @return
          */
-        static manapi::status_or<std::shared_ptr<context>> create (std::size_t threadnum) MANAPICORE_NOEXCEPT;
+        static manapi::status_or<std::shared_ptr<runtime>> create (std::size_t threadnum) MANAPICORE_NOEXCEPT;
 
         /**
          * run the callback in all contexts
-         * @param loops the count of copies of the context
+         * @param loops the count of copies of the runtime
          * @param callback the callback
          */
         manapi::status run (std::size_t loops, std::function<void(std::function<void()> bind)> callback, int pflags = 0) MANAPICORE_NOEXCEPT;
 
         /**
-         * run the callback in the context
+         * run the callback in the runtime
          * @param callback the callback
          */
         void run (std::function<void(std::function<void()> bind)> callback);
@@ -259,24 +259,24 @@ namespace manapi {
          * set the thread pool size for filesystem operations
          * @param cnt
          */
-        static void threadpoolfs (std::size_t cnt = 4) MANAPICORE_NOEXCEPT;
+        static void set_fs_threadpool_size (std::size_t cnt = 4) MANAPICORE_NOEXCEPT;
 
         /**
-         * create a blocked signals context
-         * @return the blocked signals context
+         * create a blocked signals runtime
+         * @return the blocked signals runtime
          */
         static std::unique_ptr<manapi::sigset_t> blockedsignals () MANAPICORE_NOEXCEPT;
 
-        static manapi::sigset_t *gbs () MANAPICORE_NOEXCEPT;
+        static manapi::sigset_t *block_signals () MANAPICORE_NOEXCEPT;
 
-        static void gbs (std::unique_ptr<manapi::sigset_t> n) MANAPICORE_NOEXCEPT;
+        static void block_signals (std::unique_ptr<manapi::sigset_t> n) MANAPICORE_NOEXCEPT;
     private:
         /**
          * global blocked signals storage
          */
         static std::unique_ptr<manapi::sigset_t> m_gbs;
         /* copies */
-        std::vector<async::shared_cthread> m_loops;
+        std::vector<rt::shared_cthread> m_loops;
     };
 
     template<typename T = void>
@@ -299,7 +299,7 @@ namespace manapi {
 }
 
 
-namespace manapi::async::internal {
+namespace manapi::rt::internal {
     enum async_task_flags {
         ASYNC_TASK_FLAG_EXECUTED = 1
     };
@@ -322,7 +322,7 @@ namespace manapi::async::internal {
             catch (manapi::exception &e) { run_prepare_manapi_exception_(e); }
             catch (std::exception const &e) { run_prepare_std_exception_(e); }
 
-            if (task->flags & ASYNC_TASK_FLAG_EXECUTED) { async::coro_finish(task->task.release()); delete task; }
+            if (task->flags & ASYNC_TASK_FLAG_EXECUTED) { rt::coro_finish(task->task.release()); delete task; }
             else { task->flags |= ASYNC_TASK_FLAG_EXECUTED; }
         });
 
@@ -345,7 +345,7 @@ namespace manapi::async::internal {
             try { onfinish(std::move(err), value); }
             catch (manapi::exception &e) { internal::run_prepare_manapi_exception_(e); }
             catch (std::exception const &e) { internal::run_prepare_std_exception_(e); }
-            if (task->flags & ASYNC_TASK_FLAG_EXECUTED) { async::coro_finish(task->task.release()); delete task; }
+            if (task->flags & ASYNC_TASK_FLAG_EXECUTED) { rt::coro_finish(task->task.release()); delete task; }
             else { task->flags |= ASYNC_TASK_FLAG_EXECUTED; }
         });
 
@@ -366,7 +366,7 @@ namespace manapi::async::internal {
             if (err)
                 run_prepare_error_(std::move(err));
 
-            if (task->flags & ASYNC_TASK_FLAG_EXECUTED) { async::coro_finish(task->task.release()); delete task; }
+            if (task->flags & ASYNC_TASK_FLAG_EXECUTED) { rt::coro_finish(task->task.release()); delete task; }
             else { task->flags |= ASYNC_TASK_FLAG_EXECUTED; }
         });
 
@@ -386,7 +386,7 @@ namespace manapi::async::internal {
 
         task_data->task.onfinish([task = task_data.get()] (std::exception_ptr err, T *) mutable -> void {
             if (err) internal::run_prepare_error_(std::move(err));
-            if (task->flags & ASYNC_TASK_FLAG_EXECUTED) { async::coro_finish(task->task.release()); delete task; }
+            if (task->flags & ASYNC_TASK_FLAG_EXECUTED) { rt::coro_finish(task->task.release()); delete task; }
             else { task->flags |= ASYNC_TASK_FLAG_EXECUTED; }
         });
 
@@ -398,7 +398,7 @@ namespace manapi::async::internal {
     }
 }
 
-namespace manapi::async {
+namespace manapi::rt {
     /**
      * Safe lambda call
      * @tparam T the type of the returned value
@@ -412,7 +412,7 @@ namespace manapi::async {
 
     /**
      * Safe lambda call
-     * in the asynchronously context without memory leak
+     * in the asynchronously runtime without memory leak
      * @tparam T the type of the returned value
      * @tparam Args types of args
      * @param executer the callback
@@ -427,13 +427,13 @@ namespace manapi::async {
     template<typename T>
     requires(std::is_same_v<T, void>)
     void run (auto && executor,  run_cb &&onfinish ) {
-        async::run<T> (manapi::async::invoke(std::forward<decltype(executor)>(executor)), std::forward<decltype(onfinish)>(onfinish));
+        rt::run<T> (manapi::rt::invoke(std::forward<decltype(executor)>(executor)), std::forward<decltype(onfinish)>(onfinish));
     }
 
     template<typename T>
     requires(!std::is_same_v<T, void>)
     void run (auto &&executor, run_cb_with_value<T> &&onfinish) {
-        async::run<T> (manapi::async::invoke(std::forward<decltype(executor)>(executor)), std::forward<decltype(onfinish)>(onfinish));
+        rt::run<T> (manapi::rt::invoke(std::forward<decltype(executor)>(executor)), std::forward<decltype(onfinish)>(onfinish));
     }
 
     template<typename T>
@@ -455,7 +455,7 @@ namespace manapi::async {
     }
 
     void run (auto && executor ) {
-        async::run (manapi::async::invoke(std::forward<decltype(executor)>(executor)));
+        rt::run (manapi::rt::invoke(std::forward<decltype(executor)>(executor)));
     }
 
     template<typename T>

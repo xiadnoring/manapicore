@@ -24,23 +24,23 @@
 //struct ssl_bio_deleter_t;
 //
 //enum conn_tls_flags  {
-//    CONN_TLS_SHUTDOWN = manapi::net::worker::base::CONN_MAX_CODE << 1,
+//    CONN_TLS_SHUTDOWN = manapi::io::worker::base::CONN_MAX_CODE << 1,
 //    CONN_TLS_EARLY_DATA = CONN_TLS_SHUTDOWN << 1,
 //    CONN_TLS_EARLY_FINISHED = CONN_TLS_EARLY_DATA<<1
 //};
 //
-//manapi::net::worker::TLS::TLS() : TCP() {
+//manapi::io::worker::TLS::TLS() : TCP() {
 //    this->m_ssl_session_ctx_id = 1;
 //    this->m_ctx = nullptr;
 //}
 //
-//manapi::net::worker::TLS::~TLS() = default;
+//manapi::io::worker::TLS::~TLS() = default;
 //
-//manapi::future<manapi::status> manapi::net::worker::TLS::init(std::size_t deep) {
+//manapi::future<manapi::status> manapi::io::worker::TLS::init(std::size_t deep) {
 //    return TCP::init(deep + 1);
 //}
 //
-//manapi::net::worker::shared_conn manapi::net::worker::TLS::accept(const ev::shared_tcp &w) MANAPICORE_NOEXCEPT {
+//manapi::io::worker::shared_conn manapi::io::worker::TLS::accept(const ev::shared_tcp &w) MANAPICORE_NOEXCEPT {
 //    auto connection = TCP::accept(w, connection_init_cb, this);
 //
 //    if (!connection) return nullptr;
@@ -51,7 +51,7 @@
 //    return std::move(connection);
 //}
 //
-//void manapi::net::worker::TLS::close_connection(shared_conn conn, int flags) MANAPICORE_NOEXCEPT {
+//void manapi::io::worker::TLS::close_connection(shared_conn conn, int flags) MANAPICORE_NOEXCEPT {
 //    if (!conn)
 //        return;
 //
@@ -75,7 +75,7 @@
 //        conn->wrk.flags |= WRK_INTERFACE_IS_DRAINING;
 //    }
 //    else if (connection->flags & CONN_WANT_CLOSE) {
-//        if (!connection->ev_cb.empty() && !(manapi::net::worker::TLS::notify_cb(connection->ev_cb.back().first, conn, CONN_WANT_CLOSE, nullptr))) {
+//        if (!connection->ev_cb.empty() && !(manapi::io::worker::TLS::notify_cb(connection->ev_cb.back().first, conn, CONN_WANT_CLOSE, nullptr))) {
 //            if (connection->flags & CONN_WANT_CLOSE)
 //                return;
 //        }
@@ -134,7 +134,7 @@
 //    }
 //}
 //
-//ssize_t manapi::net::worker::TLS::sync_write_ex(const shared_conn &conn, ev::buff_t *buff, uint32_t nbuff, bool flush, std::size_t maxsize) MANAPICORE_NOEXCEPT {
+//ssize_t manapi::io::worker::TLS::sync_write_ex(const shared_conn &conn, ev::buff_t *buff, uint32_t nbuff, bool flush, std::size_t maxsize) MANAPICORE_NOEXCEPT {
 //    auto connection = conn->as<tls_connection_t>();
 //
 //    if (connection->flags & (ev::DISCONNECT)) return -1;
@@ -211,16 +211,16 @@
 //    return static_cast<ssize_t>(total);
 //}
 //
-//ssize_t manapi::net::worker::TLS::sync_write(const shared_conn &conn, ev::buff_t *buff, uint32_t nbuff, bool finish) MANAPICORE_NOEXCEPT {
+//ssize_t manapi::io::worker::TLS::sync_write(const shared_conn &conn, ev::buff_t *buff, uint32_t nbuff, bool finish) MANAPICORE_NOEXCEPT {
 //    return prepared::sync_write(this, conn, buff, nbuff, finish);
 //}
 //
-//int manapi::net::worker::TLS::event_flags(const shared_conn & conn, int flags) MANAPICORE_NOEXCEPT {
+//int manapi::io::worker::TLS::event_flags(const shared_conn & conn, int flags) MANAPICORE_NOEXCEPT {
 //    auto const data = conn->as<tls_connection_t>();
 //    MANAPICORE_WORKER_EVENT_LOOP(data) {
 //        if (data->flags & ev::DISCONNECT) {
 //            if (!data->ev_cb.empty()) {
-//                manapi::net::worker::TLS::notify_cb(data->ev_cb.back().first, conn, CONN_CLOSED, nullptr);
+//                manapi::io::worker::TLS::notify_cb(data->ev_cb.back().first, conn, CONN_CLOSED, nullptr);
 //            }
 //        } else {
 //            if (status & ev::READ) {
@@ -236,7 +236,7 @@
 //    return prev;
 //}
 //
-////void manapi::net::worker::TLS::update_limit_rate_connection(const shared_conn &sconn) MANAPICORE_NOEXCEPT {
+////void manapi::io::worker::TLS::update_limit_rate_connection(const shared_conn &sconn) MANAPICORE_NOEXCEPT {
 ////    auto const data = sconn->as<tcp_connection_t>();
 ////
 ////    if (data->transfered >= this->m_config->speed_limit_rate) {
@@ -281,7 +281,7 @@
 ////    }
 ////}
 //
-//void manapi::net::worker::TLS::connection_interface_eraser(worker::connection *ptr) MANAPICORE_NOEXCEPT {
+//void manapi::io::worker::TLS::connection_interface_eraser(worker::connection *ptr) MANAPICORE_NOEXCEPT {
 //    auto connection = std::unique_ptr<tls_connection_t> (ptr->as<tls_connection_t>());
 //    auto w = (dynamic_cast<TLS*>(connection->worker));
 //
@@ -292,7 +292,7 @@
 //            manapi_log_trace(debug::LOG_TRACE_LOW, "TCP:%p read_stop()", connection.get());
 //            connection->watcher->read_stop();
 //        }
-//        manapi::async::current()->eventloop()->stop_watcher(std::move(connection->watcher));
+//        manapi::rt::current()->eventloop()->stop_watcher(std::move(connection->watcher));
 //    }
 //
 //    if (connection->ssl) {
@@ -311,7 +311,7 @@
 //    wrk->m_token.unref();
 //}
 //
-//void manapi::net::worker::TLS::shutdown_async(shared_conn conn) {
+//void manapi::io::worker::TLS::shutdown_async(shared_conn conn) {
 //    auto s = conn->as<tls_connection_t>();
 //
 //    this->try_read_start(conn, s);
@@ -322,7 +322,7 @@
 //    }
 //
 //    prepared::timer_clear(std::move(s->accept_timer));
-//    auto accept_timer_res = manapi::async::current()->timerpool()->append_timer_sync(this->m_config->tls_shutdown_timeout, [conn = conn.get()] (manapi::timer t)
+//    auto accept_timer_res = manapi::rt::current()->timerpool()->append_timer_sync(this->m_config->tls_shutdown_timeout, [conn = conn.get()] (manapi::timer t)
 //        -> void { auto w = conn->as<tcp_connection_t>(); w->worker->close_connection(conn, CLOSE_CONN_ERR); });
 //    if (accept_timer_res)
 //        s->accept_timer = accept_timer_res.unwrap();
@@ -390,7 +390,7 @@
 //                    }
 //
 //                    TCP::close_connection(conn, CLOSE_CONN_ERR);
-//            }, manapi::net::worker::EVENT_ON_WRITE|manapi::net::worker::EVENT_ON_AUTO_REMOVE);
+//            }, manapi::io::worker::EVENT_ON_WRITE|manapi::io::worker::EVENT_ON_AUTO_REMOVE);
 //
 //            return;
 //        }
@@ -408,7 +408,7 @@
 //    TCP::close_connection(conn, CLOSE_CONN_ERR);
 //}
 //
-//void manapi::net::worker::TLS::onrecv(const std::shared_ptr<ev::tcp> &watcher, const shared_conn &conn, ibuffpool_t &&buffer) MANAPICORE_NOEXCEPT {
+//void manapi::io::worker::TLS::onrecv(const std::shared_ptr<ev::tcp> &watcher, const shared_conn &conn, ibuffpool_t &&buffer) MANAPICORE_NOEXCEPT {
 //    auto buff = buffer.data();
 //    auto size = buffer.size();
 //    auto const data = conn->as<tls_connection_t>();
@@ -480,7 +480,7 @@
 //    }
 //}
 //
-//int manapi::net::worker::TLS::conn_after_write(const worker::shared_conn &conn) MANAPICORE_NOEXCEPT {
+//int manapi::io::worker::TLS::conn_after_write(const worker::shared_conn &conn) MANAPICORE_NOEXCEPT {
 //    if (auto rhs = TCP::conn_after_write(conn)) {
 //        return rhs;
 //    }
@@ -500,7 +500,7 @@
 //    return ERR_OK;
 //}
 //
-//manapi::net::worker::shared_conn manapi::net::worker::TLS::connection_init_cb(void *user_data) MANAPICORE_NOEXCEPT {
+//manapi::io::worker::shared_conn manapi::io::worker::TLS::connection_init_cb(void *user_data) MANAPICORE_NOEXCEPT {
 //    auto const w = static_cast<TLS *> (user_data);
 //    try {
 //        auto p = std::make_unique<tls_connection_t>();
@@ -516,7 +516,7 @@
 //        if (w->recv_setup_connection (ms, connection))
 //            return nullptr;
 //
-//        auto rhs = manapi::async::current()->timerpool()->append_timer_sync(w->m_config->tls_accept_timeout,
+//        auto rhs = manapi::rt::current()->timerpool()->append_timer_sync(w->m_config->tls_accept_timeout,
 //            [ms = ms.get()] (const manapi::timer &t) mutable
 //            -> void {
 //                auto w = ms->as<tcp_connection_t>();
@@ -540,7 +540,7 @@
 //    return nullptr;
 //}
 //
-//int manapi::net::worker::TLS::manapi_do_process(const shared_conn &conn, tls_connection_t *data) {
+//int manapi::io::worker::TLS::manapi_do_process(const shared_conn &conn, tls_connection_t *data) {
 //    if (data->flags & CONN_TLS_SHUTDOWN) {
 //        this->shutdown_async(conn);
 //    } else {
@@ -554,7 +554,7 @@
 //    return CONN_IO_OK;
 //}
 //
-//int manapi::net::worker::TLS::manapi_do_handshake(const shared_conn &conn, tls_connection_t *data) {
+//int manapi::io::worker::TLS::manapi_do_handshake(const shared_conn &conn, tls_connection_t *data) {
 //
 //    if (!(data->flags & (CONN_TLS_EARLY_DATA|CONN_TLS_EARLY_FINISHED)) && this->ssl_early_data_is_enabled(this->m_ctx)) {
 //        data->flags |= CONN_TLS_EARLY_DATA;
@@ -596,7 +596,7 @@
 //    return CONN_IO_AGAIN;
 //}
 //
-//int manapi::net::worker::TLS::ssl_bio_flush_write(const shared_conn &conn, tls_connection_t *m, std::size_t maxsize, bool fin) MANAPICORE_NOEXCEPT {
+//int manapi::io::worker::TLS::ssl_bio_flush_write(const shared_conn &conn, tls_connection_t *m, std::size_t maxsize, bool fin) MANAPICORE_NOEXCEPT {
 //
 //
 //    try {
@@ -652,13 +652,13 @@
 //        return CONN_IO_OK;
 //    }
 //    catch (std::exception const &e) {
-//        manapi::async::log()->error(manapi::ERR_INTERNAL, "TLS::ssl_bio_flush_write(...): {}", e.what());
+//        manapi::rt::log()->error(manapi::ERR_INTERNAL, "TLS::ssl_bio_flush_write(...): {}", e.what());
 //    }
 //
 //    return CONN_IO_ERROR;
 //}
 //
-//int manapi::net::worker::TLS::ssl_bio_flush_read(const shared_conn &conn, tls_connection_t *m, std::size_t maxsize) {
+//int manapi::io::worker::TLS::ssl_bio_flush_read(const shared_conn &conn, tls_connection_t *m, std::size_t maxsize) {
 //    int rhs;
 //
 //    try {
@@ -760,7 +760,7 @@
 //        return CONN_IO_OK;
 //    }
 //    catch (std::exception const &e) {
-//        manapi::async::current()->logger()->error(manapi::ERR_INTERNAL, "TLS::ssl_bio_flush_read(...): {}", e.what());
+//        manapi::rt::current()->logger()->error(manapi::ERR_INTERNAL, "TLS::ssl_bio_flush_read(...): {}", e.what());
 //    }
 //
 //    return CONN_IO_ERROR;

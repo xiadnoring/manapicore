@@ -19,14 +19,14 @@
 #endif
 
 
-static manapi::ev::io_cb manapi__pio_ready_mk(int flags, manapi::socket_t fd,manapi::async::promise_sync<manapi::ev::status_or<int>>::resolve_t resolve, manapi::ctoken cancellation) {
+static manapi::ev::io_cb manapi__pio_ready_mk(int flags, manapi::socket_t fd,manapi::rt::promise_sync<manapi::ev::status_or<int>>::resolve_t resolve, manapi::cancel_token cancellation) {
     try {
         return [flags, resolve = std::move(resolve), cancellation = std::move(cancellation)]
             (const std::shared_ptr<manapi::ev::io> &w, int status, int revents) mutable
                 -> void {
             cancellation.disable();
 
-            manapi::async::current()->eventloop()->stop_watcher(w);
+            manapi::rt::current()->eventloop()->stop_watcher(w);
 
             if (!status && (revents & flags)) {
                 resolve(revents);
@@ -40,12 +40,12 @@ static manapi::ev::io_cb manapi__pio_ready_mk(int flags, manapi::socket_t fd,man
     }
 }
 
-static void manapi__pio_ready (manapi::socket_t fd, int flags, manapi::ev::io_cb cb, const manapi::async::promise_sync<manapi::ev::status_or<int>>::resolve_t &resolve, manapi::ctoken cancellation) MANAPICORE_NOEXCEPT {
+static void manapi__pio_ready (manapi::socket_t fd, int flags, manapi::ev::io_cb cb, const manapi::rt::promise_sync<manapi::ev::status_or<int>>::resolve_t &resolve, manapi::cancel_token cancellation) MANAPICORE_NOEXCEPT {
     if (!cb)
         goto err;
 
     try {
-        auto wres = manapi::async::current()->eventloop()->create_watcher_socket(fd, std::move(cb));
+        auto wres = manapi::rt::current()->eventloop()->create_watcher_socket(fd, std::move(cb));
 
         if (!wres)
             goto err;
@@ -57,14 +57,14 @@ static void manapi__pio_ready (manapi::socket_t fd, int flags, manapi::ev::io_cb
                 -> void {
                     auto res_stop = w->stop();
                     assert(!res_stop);
-                    manapi::async::current()->eventloop()->stop_watcher(w);
+                    manapi::rt::current()->eventloop()->stop_watcher(w);
                     resolve (manapi::ev::status_cancelled("socket i/o operation has been cancelled"));
                 });
         }
 
         /** bind watcher */
         if(w->start(flags)) {
-            manapi::async::current()->eventloop()->stop_watcher(std::move(w));
+            manapi::rt::current()->eventloop()->stop_watcher(std::move(w));
             goto err;
         }
         return;
@@ -79,7 +79,7 @@ static void manapi__pio_ready (manapi::socket_t fd, int flags, manapi::ev::io_cb
 
 #endif
 
-void manapi::async::set_non_blocking(socket_t fd) MANAPICORE_NOEXCEPT {
+void manapi::rt::set_non_blocking(socket_t fd) MANAPICORE_NOEXCEPT {
 #ifdef _WIN32
     u_long arg = 1;
     ioctlsocket(fd, FIONBIO, &arg);
@@ -90,7 +90,7 @@ void manapi::async::set_non_blocking(socket_t fd) MANAPICORE_NOEXCEPT {
 #endif
 }
 
-manapi::status_or<manapi::socket_t> manapi::async::create_socket(int family, int protocol, int socktype) MANAPICORE_NOEXCEPT {
+manapi::status_or<manapi::socket_t> manapi::rt::create_socket(int family, int protocol, int socktype) MANAPICORE_NOEXCEPT {
     socket_t fd = socket(family, socktype, protocol);
     if (fd < 0) {
         manapi_log_trace(manapi::debug::LOG_TRACE_HIGH, "%s fd=%d", "socket() failed", fd);
@@ -119,7 +119,7 @@ manapi::status_or<manapi::socket_t> manapi::async::create_socket(int family, int
     return fd;
 }
 
-void manapi::async::close_descriptor(socket_t fd) MANAPICORE_NOEXCEPT {
+void manapi::rt::close_descriptor(socket_t fd) MANAPICORE_NOEXCEPT {
 #if MANAPICORE_NONUNIX
     ::closesocket(fd);
 #else
@@ -127,11 +127,11 @@ void manapi::async::close_descriptor(socket_t fd) MANAPICORE_NOEXCEPT {
 #endif
 }
 
-manapi::future<manapi::ev::status_or<int>> manapi::async::custom_ready(int flags, socket_t fd) {
-    typedef manapi::async::promise_sync<manapi::ev::status_or<int>> promise;
+manapi::future<manapi::ev::status_or<int>> manapi::rt::custom_ready(int flags, socket_t fd) {
+    typedef manapi::rt::promise_sync<manapi::ev::status_or<int>> promise;
     co_return co_await promise ([flags, fd] (promise::resolve_t resolve, promise::reject_t reject) -> void {
         auto cb = manapi__pio_ready_mk(flags, fd, resolve, nullptr);
-        auto wres = async::current()->eventloop()->create_watcher_socket(fd, std::move(cb));
+        auto wres = rt::current()->eventloop()->create_watcher_socket(fd, std::move(cb));
         if (!wres) {
             resolve(wres.err());
             return;
@@ -141,15 +141,15 @@ manapi::future<manapi::ev::status_or<int>> manapi::async::custom_ready(int flags
     });
 }
 
-manapi::future<manapi::ev::status> manapi::async::read_ready(socket_t fd) {
+manapi::future<manapi::ev::status> manapi::rt::read_ready(socket_t fd) {
     co_return (co_await custom_ready(ev::READ, fd)).err();
 }
 
-manapi::future<manapi::ev::status> manapi::async::write_ready(socket_t fd) {
+manapi::future<manapi::ev::status> manapi::rt::write_ready(socket_t fd) {
     co_return (co_await custom_ready(ev::WRITE, fd)).err();
 }
 
-manapi::future<manapi::ev::status_or<int>> manapi::async::custom_ready(int flags, socket_t fd, ctoken cancellation) {
+manapi::future<manapi::ev::status_or<int>> manapi::rt::custom_ready(int flags, socket_t fd, cancel_token cancellation) {
     using promise = promise_sync<manapi::ev::status_or<int>>;
 
     auto res = co_await  promise([flags, fd, cancellation] (promise::resolve_t resolve, promise::reject_t reject) mutable -> void {
@@ -162,15 +162,15 @@ manapi::future<manapi::ev::status_or<int>> manapi::async::custom_ready(int flags
     co_return std::move(res);
 }
 
-manapi::future<manapi::ev::status> manapi::async::read_ready(socket_t fd,ctoken cancellation) {
+manapi::future<manapi::ev::status> manapi::rt::read_ready(socket_t fd,cancel_token cancellation) {
     co_return (co_await custom_ready(ev::READ, fd, std::move(cancellation))).err();
 }
 
-manapi::future<manapi::ev::status> manapi::async::write_ready(socket_t fd,ctoken cancellation) {
+manapi::future<manapi::ev::status> manapi::rt::write_ready(socket_t fd,cancel_token cancellation) {
     co_return (co_await custom_ready(ev::WRITE, fd, std::move(cancellation))).err();
 }
 
-socklen_t manapi::async::socklen(const sockaddr *addr) MANAPICORE_NOEXCEPT {
+socklen_t manapi::rt::socklen(const sockaddr *addr) MANAPICORE_NOEXCEPT {
     if (addr->sa_family == ev::IPv4) {
         return sizeof (sockaddr_in);
     }
