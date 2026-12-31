@@ -136,6 +136,9 @@ namespace manapi {
 
         void clear() MANAPICORE_NOEXCEPT;
 
+        /**
+         * FOR INTERNAL USE ONLY
+         */
         const std::shared_ptr<data_t> &data ();
     private:
         std::shared_ptr<data_t> m_data;

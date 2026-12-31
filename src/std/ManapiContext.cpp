@@ -6,6 +6,7 @@
 #include <manapicore/rt/ManapiThreadPool.hpp>
 #include <manapicore/log/ManapiLogger.hpp>
 #include <manapicore/rt/ManapiRuntime.hpp>
+#include "../detail/ManapiEventLoopInternal.hpp"
 
 #include <thread>
 
@@ -179,8 +180,8 @@ manapi::status manapi::runtime::run(std::size_t loops, std::function<void(std::f
 
                     thr->timer_pool()->stop();
 
-                    thr->eventloop()->m_task_pool->stop();
-                    thr->eventloop()->m_task_pool->join();
+                    thr->eventloop()->m_data->m_task_pool->stop();
+                    thr->eventloop()->m_data->m_task_pool->join();
 
                     manapi::runtime::current(nullptr);
 
@@ -232,7 +233,7 @@ manapi::status manapi::runtime::run(std::size_t loops, std::function<void(std::f
         for (auto &p : ctx->m_loops) {
             int rhs;
             auto &pev = p->eventloop();
-            if (pev->m_interrupted_watcher && (rhs = pev->m_interrupted_watcher->send())) {
+            if (pev->m_data->m_interrupted_watcher && (rhs = pev->m_data->m_interrupted_watcher->send())) {
                 manapi_log_error(manapi::ev::strerror(rhs));
             }
         }
@@ -253,8 +254,8 @@ manapi::status manapi::runtime::run(std::size_t loops, std::function<void(std::f
 
         ctx->m_timer_pool->stop();
 
-        ctx->eventloop()->m_task_pool->stop();
-        ctx->eventloop()->m_task_pool->join();
+        ctx->eventloop()->m_data->m_task_pool->stop();
+        ctx->eventloop()->m_data->m_task_pool->join();
 
         ctx->m_taskpool->join();
 

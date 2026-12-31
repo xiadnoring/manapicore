@@ -8,7 +8,7 @@
 #include <manapicore/rt/ManapiEasyCancelToken.hpp>
 
 #include <manapicore/num/ManapiMath.hpp>
-#include <manapicore/crypto/ManapiAES.hpp>
+#include <manapicore/crypto/ManapiCryptoUtils.hpp>
 #include <manapicore/mem/ManapiSlice.hpp>
 #include <manapicore/compress/ManapiCompress.hpp>
 

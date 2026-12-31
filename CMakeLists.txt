@@ -825,10 +825,7 @@ set(MANAPICORE_HTTP_FILES
         include/manapicore/rt/ManapiStopToken.hpp
         include/manapicore/rt/ManapiChain.hpp
         include/manapicore/rt/ManapiTimer.hpp
-        include/manapicore/crypto/ManapiAEAD.hpp
-        include/manapicore/crypto/ManapiHKDF.hpp
         include/manapicore/crypto/ManapiCryptoUtils.hpp
-        include/manapicore/crypto/ManapiAES.hpp
         include/manapicore/log/ManapiInitTools.hpp
         include/manapicore/rt/ManapiPromise.hpp
         include/manapicore/encoding/ManapiURL.hpp
@@ -900,9 +897,6 @@ set(MANAPICORE_HTTP_FILES
         src/detail/ManapiJsonMaskUtils.hpp
         src/detail/ManapiDebug.hpp
         include/manapicore/ManapiUtils.hpp
-        src/crypto/ManapiAEAD.cpp
-        src/crypto/ManapiHKDF.cpp
-        src/crypto/ManapiAES.cpp
         include/manapicore/ext/ManapiGrpc.hpp
         src/ManapiGrpc.cpp
         include/manapicore/utils/ManapiConfig.hpp

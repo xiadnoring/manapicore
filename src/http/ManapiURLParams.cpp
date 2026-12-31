@@ -1,7 +1,6 @@
 #include <manapicore/log/ManapiDebug.hpp>
 #include <manapicore/ManapiErrors.hpp>
 #include <manapicore/io/http/ManapiURLParams.hpp>
-#include <manapicore/crypto/ManapiAEAD.hpp>
 #include <manapicore/encoding/ManapiURL.hpp>
 #include "../detail/ManapiUtils.hpp"
 

@@ -4,6 +4,7 @@
 #include <algorithm>
 
 #include <manapicore/rt/ManapiEventLoop.hpp>
+#include "detail/ManapiEventLoopInternal.hpp"
 #include <manapicore/ManapiUtils.hpp>
 #include "detail/ManapiUtils.hpp"
 #include <manapicore/rt/ManapiTimer.hpp>
@@ -19,6 +20,15 @@
 
 #if MANAPICORE_CURL_DEPENDENCY
 #   include <curl/curl.h>
+
+#if MANAPICORE_CURL_DEPENDENCY
+namespace manapi {
+    static int curl_handle_socket (void *curl, socket_t fd, int revents, void *userp, void *) MANAPICORE_NOEXCEPT;
+    static int curl_timeout_socket (void *, long timeout_ms, void *userp) MANAPICORE_NOEXCEPT;
+    static socket_t curl_handle_open_socket (void *cbp, int socktype, void *addr);
+    static int curl_handle_close_socket (void *cbp, curl_socket_t socket);
+}
+#endif
 static_assert(manapi::ev::READ == CURL_POLL_IN && manapi::ev::WRITE == CURL_POLL_OUT, "need for review");
 #endif
 
@@ -494,7 +504,7 @@ static void manapi__event_loop_free_on_finish_cb( std::map <size_t, std::move_on
     }
 }
 
-static void manapi__event_loop_call_on_finish_cb( std::unordered_map<std::size_t, int> &ids, std::map<std::pair<int, std::size_t>, manapi::reference<manapi::event_loop::finish_cb_data_t>> &data) {
+static void manapi__event_loop_call_on_finish_cb( std::unordered_map<std::size_t, int> &ids, std::map<std::pair<int, std::size_t>, manapi::reference<manapi::event_loop_finish_cb_data_t>> &data) {
     while (!data.empty()) {
         auto p = data.extract( data.begin() );
         if (p.empty()) continue;
@@ -571,10 +581,8 @@ static void manapi__handle_curl_check_connections(manapi::ev::internal::curl_wat
 #endif
 
 manapi::event_loop::event_loop() {
-    this->m_deps = 0;
-    this->m_flags = 0;
-    this->m_callback_last_id = 0;
-    this->m_stopping_last = nullptr;
+    this->m_data = std::make_unique<event_loop_data_t>();
+    this->m_data->self = this;
 }
 
 manapi::ev::status_or<std::shared_ptr<manapi::event_loop>> manapi::event_loop::create(int flags, std::shared_ptr<worker_pool> taskpool, std::shared_ptr<timer_pool> tmpool, std::shared_ptr<manapi::logger> logger) {
@@ -583,117 +591,117 @@ manapi::ev::status_or<std::shared_ptr<manapi::event_loop>> manapi::event_loop::c
 
     try {
         ev = std::shared_ptr<manapi::event_loop>(new manapi::event_loop());
-        ev->m_loop = std::make_unique<uv_loop_t>();
+        ev->m_data->m_loop = std::make_unique<uv_loop_t>();
 
 #if MANAPICORE_CURL_DEPENDENCY
-        ev->m_curl_watcher = std::make_unique<ev::internal::curl_watcher_t>();
+        ev->m_data->m_curl_watcher = std::make_unique<ev::internal::curl_watcher_t>();
 #endif
 
-        ev->m_callback_watcher = std::make_unique<ev::internal::request_callback_t>();
-        ev->m_logger = std::move(logger);
-        ev->m_taskpool = std::move(taskpool);
-        ev->m_flags = 0;
+        ev->m_data->m_callback_watcher = std::make_unique<ev::internal::request_callback_t>();
+        ev->m_data->m_logger = std::move(logger);
+        ev->m_data->m_taskpool = std::move(taskpool);
+        ev->m_data->m_flags = 0;
 
-        if (auto rhs = uv_loop_init(ev->m_loop.get())) {
+        if (auto rhs = uv_loop_init(ev->m_data->m_loop.get())) {
             status = ev::status_internal("uv_loop_init:Failed", rhs);
             goto err;
         }
 
         if (flags & event_loop::FLAG_WORKER_THREAD) {
-            ev->m_flags |= EVENT_LOOP_FLAG_WORKER_THREAD;
+            ev->m_data->m_flags |= EVENT_LOOP_FLAG_WORKER_THREAD;
 
-            ev->m_idle_worker_tasks = ev->create_watcher_idle([ev = ev.get()] (const ev::shared_idle &) mutable
+            ev->m_data->m_idle_worker_tasks = ev->create_watcher_idle([ev = ev.get()] (const ev::shared_idle &) mutable
                                                                       -> void {
-                ev->m_taskpool->task();
+                ev->m_data->m_taskpool->task();
             }).unwrap();
         }
 
-        ev->m_idle_tasks = ev->create_watcher_idle([ev = ev.get()] (const ev::shared_idle &) mutable
+        ev->m_data->m_idle_tasks = ev->create_watcher_idle([ev = ev.get()] (const ev::shared_idle &) mutable
             -> void {
-            ::manapi__event_loop_try_tasks(ev->m_task_pool,
-                                           ev->m_prepare_tasks,
-                                           ev->m_idle_tasks);
+            ::manapi__event_loop_try_tasks(ev->m_data->m_task_pool,
+                                           ev->m_data->m_prepare_tasks,
+                                           ev->m_data->m_idle_tasks);
         }).unwrap();
 
-        ev->m_prepare_tasks = ev->create_watcher_prepare([ev = ev.get()] (const ev::shared_prepare &) mutable
+        ev->m_data->m_prepare_tasks = ev->create_watcher_prepare([ev = ev.get()] (const ev::shared_prepare &) mutable
             -> void {
 
-            ::manapi__event_loop_try_tasks(ev->m_task_pool,
-                                           ev->m_prepare_tasks,
-                                           ev->m_idle_tasks);
+            ::manapi__event_loop_try_tasks(ev->m_data->m_task_pool,
+                                           ev->m_data->m_prepare_tasks,
+                                           ev->m_data->m_idle_tasks);
 
         }).unwrap();
 
-        ev->m_task_pool = std::make_shared<manapi::task_pool>();
-        ev->m_task_pool->set_notify_cb([ev = ev.get()] () -> void {
-            ev->m_idle_tasks->start();
-            ev->m_prepare_tasks->start();
+        ev->m_data->m_task_pool = std::make_shared<manapi::task_pool>();
+        ev->m_data->m_task_pool->set_notify_cb([ev = ev.get()] () -> void {
+            ev->m_data->m_idle_tasks->start();
+            ev->m_data->m_prepare_tasks->start();
         });
-        ev->m_task_pool->set_notify();
+        ev->m_data->m_task_pool->set_notify();
 
-        ev->m_callback_watcher->adding_async = ev->create_watcher_async([ev = ev.get()] (const std::shared_ptr<ev::async> &w)
+        ev->m_data->m_callback_watcher->adding_async = ev->create_watcher_async([ev = ev.get()] (const std::shared_ptr<ev::async> &w)
             -> void { ev->custom_watcher_callback_async(w); }).unwrap();
 
-        ev->m_callback_watcher->adding_async->unref();
-        ev->m_callback_watcher->adding_async_cb = [ev = ev.get()] ()
-            -> void { ev->m_callback_watcher->adding_async->send(); };
+        ev->m_data->m_callback_watcher->adding_async->unref();
+        ev->m_data->m_callback_watcher->adding_async_cb = [ev = ev.get()] ()
+            -> void { ev->m_data->m_callback_watcher->adding_async->send(); };
 
 #if MANAPICORE_CURL_DEPENDENCY
 
 
-        ev->m_curl_watcher->curl_multi.reset(curl_multi_init());
+        ev->m_data->m_curl_watcher->curl_multi.reset(curl_multi_init());
 
-        if (!ev->m_curl_watcher->curl_multi) {
+        if (!ev->m_data->m_curl_watcher->curl_multi) {
             manapi_log_trace(manapi::debug::LOG_TRACE_HIGH, "curl_multi_init");
             status = ev::status_internal("curl_multi_init", ev::ERR_NOMEM);
             goto err;
         }
 
-        curl_multi_setopt(ev->m_curl_watcher->curl_multi.get(), CURLMOPT_SOCKETFUNCTION, event_loop::handle_curl_socket);
-        curl_multi_setopt(ev->m_curl_watcher->curl_multi.get(), CURLMOPT_SOCKETDATA, ev.get());
+        curl_multi_setopt(ev->m_data->m_curl_watcher->curl_multi.get(), CURLMOPT_SOCKETFUNCTION, manapi::curl_handle_socket);
+        curl_multi_setopt(ev->m_data->m_curl_watcher->curl_multi.get(), CURLMOPT_SOCKETDATA, ev->m_data.get());
 
-        curl_multi_setopt(ev->m_curl_watcher->curl_multi.get(), CURLMOPT_TIMERFUNCTION, event_loop::timeout_curl_socket);
-        curl_multi_setopt(ev->m_curl_watcher->curl_multi.get(), CURLMOPT_TIMERDATA, ev.get());
+        curl_multi_setopt(ev->m_data->m_curl_watcher->curl_multi.get(), CURLMOPT_TIMERFUNCTION, manapi::curl_timeout_socket);
+        curl_multi_setopt(ev->m_data->m_curl_watcher->curl_multi.get(), CURLMOPT_TIMERDATA, ev->m_data.get());
 
-        ev->m_curl_watcher->timeout_watcher = tmpool->append_timer_sync(0, [ev = ev.get()](manapi::timer) {
+        ev->m_data->m_curl_watcher->timeout_watcher = tmpool->append_timer_sync(0, [ev = ev.get()](manapi::timer) {
             int running_handles = 0;
-            curl_multi_socket_action(ev->m_curl_watcher->curl_multi.get(), CURL_SOCKET_TIMEOUT, 0, &running_handles);
-            ::manapi__handle_curl_check_connections(ev->m_curl_watcher.get());
+            curl_multi_socket_action(ev->m_data->m_curl_watcher->curl_multi.get(), CURL_SOCKET_TIMEOUT, 0, &running_handles);
+            ::manapi__handle_curl_check_connections(ev->m_data->m_curl_watcher.get());
         }).unwrap();
 
 #endif
 
         int rhs;
 
-        if ((rhs = ev->m_prepare_tasks->start())) {
+        if ((rhs = ev->m_data->m_prepare_tasks->start())) {
             status = ev::status_unknown("prepare_tasks::start", rhs);
             goto err;
         }
 
-        if ((rhs = ev->m_idle_tasks->start()) || (ev->m_idle_worker_tasks && (rhs = ev->m_idle_worker_tasks->start()))) {
+        if ((rhs = ev->m_data->m_idle_tasks->start()) || (ev->m_data->m_idle_worker_tasks && (rhs = ev->m_data->m_idle_worker_tasks->start()))) {
             status = ev::status_unknown("idle_tasks::start", rhs);
             goto err;
         }
 
         /* interrupted */
-        ev->m_interrupted_watcher = ev->create_watcher_async([ev = ev.get()] (const std::shared_ptr<ev::async> &)
+        ev->m_data->m_interrupted_watcher = ev->create_watcher_async([ev = ev.get()] (const std::shared_ptr<ev::async> &)
             -> void { ev->send_stop( manapi::stop_token () ); }).unwrap();
 
-        ev->m_stopping = manapi::stop_token ([ev] () -> void {
-            ::manapi__event_loop_free_on_finish_cb(ev->m_clean_up_cbs);
-            assert(ev->m_finish_cbs.empty());
-            ev->m_finish_cbs.clear();
-            ev->m_clean_up_cbs.clear();
-            ev->m_stopping_last = nullptr;
+        ev->m_data->m_stopping = manapi::stop_token ([ev] () -> void {
+            ::manapi__event_loop_free_on_finish_cb(ev->m_data->m_clean_up_cbs);
+            assert(ev->m_data->m_finish_cbs.empty());
+            ev->m_data->m_finish_cbs.clear();
+            ev->m_data->m_clean_up_cbs.clear();
+            ev->m_data->m_stopping_last = nullptr;
 
-            if (ev->m_flags & EVENT_LOOP_FLAG_ACTIVE) {
-                ::uv_stop(ev->m_loop.get());
+            if (ev->m_data->m_flags & EVENT_LOOP_FLAG_ACTIVE) {
+                ::uv_stop(ev->m_data->m_loop.get());
             }
 
             manapi_log_trace(manapi::debug::LOG_TRACE_MEDIUM, "eventloop:stop() has been finished");
         }, STOKEN_FLAG_IMMEDIATELY_CALL);
 
-        ev->m_stopping_last = &ev->m_stopping;
+        ev->m_data->m_stopping_last = &ev->m_data->m_stopping;
 
         return ev;
     }
@@ -704,9 +712,9 @@ manapi::ev::status_or<std::shared_ptr<manapi::event_loop>> manapi::event_loop::c
 
 err:
     if (ev) {
-        ev->m_stopping.clear();
-        ev->m_stopping.reset();
-        ev->m_stopping_last = nullptr;
+        ev->m_data->m_stopping.clear();
+        ev->m_data->m_stopping.reset();
+        ev->m_data->m_stopping_last = nullptr;
     }
 
     return status;
@@ -715,25 +723,25 @@ err:
 manapi::event_loop::~event_loop() {
     ::manapi__event_loop_unregister (event_loop::m_stop_mx, event_loop::m_events, this);
 
-    if (this->m_callback_watcher) {
-        std::lock_guard<std::mutex> lk (this->m_callback_watcher->adding_mx);
-        this->stop_watcher(std::move(this->m_callback_watcher->adding_async));
-        this->m_callback_watcher->adding_async_cb = nullptr;
+    if (this->m_data->m_callback_watcher) {
+        std::lock_guard<std::mutex> lk (this->m_data->m_callback_watcher->adding_mx);
+        this->stop_watcher(std::move(this->m_data->m_callback_watcher->adding_async));
+        this->m_data->m_callback_watcher->adding_async_cb = nullptr;
     }
 
-    for (auto &p : this->m_finish_cbs) {
+    for (auto &p : this->m_data->m_finish_cbs) {
         p.second->token.clear();
     }
 
-    this->stop_watcher(std::move(this->m_interrupted_watcher));
-    this->stop_watcher(std::move(this->m_prepare_tasks));
-    this->stop_watcher(std::move(this->m_idle_tasks));
-    this->stop_watcher(std::move(this->m_idle_worker_tasks));
+    this->stop_watcher(std::move(this->m_data->m_interrupted_watcher));
+    this->stop_watcher(std::move(this->m_data->m_prepare_tasks));
+    this->stop_watcher(std::move(this->m_data->m_idle_tasks));
+    this->stop_watcher(std::move(this->m_data->m_idle_worker_tasks));
 
     // !!! MUST BE HERE !!!
     // CALLS A CALLBACK ON DESTROY
 #if MANAPICORE_CURL_DEPENDENCY
-    this->m_curl_watcher->curl_multi.reset ();
+    this->m_data->m_curl_watcher->curl_multi.reset ();
 #endif
 
     manapi_log_trace2("manapicore", "evloop:delete event_loop %p", this);
@@ -756,45 +764,45 @@ void manapi::event_loop::setup_handle_interrupt() MANAPICORE_NOEXCEPT {
 }
 
 void manapi::event_loop::send_stop( manapi::stop_token token ) MANAPICORE_NOEXCEPT {
-    if (!(this->m_flags & EVENT_LOOP_FLAG_ACTIVE)) {
+    if (!(this->m_data->m_flags & EVENT_LOOP_FLAG_ACTIVE)) {
         return;
     }
 
-    if (!this->m_stopping_last) {
+    if (!this->m_data->m_stopping_last) {
         return;
     }
 
-    this->m_stopping_last = this->m_stopping_last->next( std::move(token) );
+    this->m_data->m_stopping_last = this->m_data->m_stopping_last->next( std::move(token) );
 
-    if (this->m_flags & EVENT_LOOP_FLAG_STOPPING) {
+    if (this->m_data->m_flags & EVENT_LOOP_FLAG_STOPPING) {
         return;
     }
 
-    this->m_flags |= EVENT_LOOP_FLAG_STOPPING;
+    this->m_data->m_flags |= EVENT_LOOP_FLAG_STOPPING;
 
-    this->m_stopping.reset();
-    manapi__event_loop_call_on_finish_cb ( this->m_finish_ids_cbs, this->m_finish_cbs );
+    this->m_data->m_stopping.reset();
+    manapi__event_loop_call_on_finish_cb ( this->m_data->m_finish_ids_cbs, this->m_data->m_finish_cbs );
 }
 
 void manapi::event_loop::wait_all (bool shutdown) MANAPICORE_NOEXCEPT {
-    if (!(this->m_flags & EVENT_LOOP_FLAG_STOPPING)) {
+    if (!(this->m_data->m_flags & EVENT_LOOP_FLAG_STOPPING)) {
         this->send_stop( manapi::stop_token () );
     }
 
     ::manapi__event_loop_unregister (event_loop::m_stop_mx, event_loop::m_events, this);
 
-    this->stop_watcher(std::move(this->m_interrupted_watcher));
-    this->stop_watcher(std::move(this->m_idle_worker_tasks));
-//    this->stop_watcher(std::move(this->m_idle_tasks));
-//    this->stop_watcher(std::move(this->m_prepare_tasks));
+    this->stop_watcher(std::move(this->m_data->m_interrupted_watcher));
+    this->stop_watcher(std::move(this->m_data->m_idle_worker_tasks));
+//    this->stop_watcher(std::move(this->m_data->m_idle_tasks));
+//    this->stop_watcher(std::move(this->m_data->m_prepare_tasks));
 
 
-    if (this->m_loop) {
+    if (this->m_data->m_loop) {
         auto ctx = manapi::rt::current();
         bool is_last_iter = false;
 
-        this->m_idle_tasks->unref();
-        this->m_prepare_tasks->unref();
+        this->m_data->m_idle_tasks->unref();
+        this->m_data->m_prepare_tasks->unref();
 
         while (true) {
 //            MANAPICORE_MUST_ALLOC_START
@@ -821,7 +829,7 @@ void manapi::event_loop::wait_all (bool shutdown) MANAPICORE_NOEXCEPT {
 //                });
 //
 //                if (!idle_tasks_res) {
-//                    if (!this->m_loop) {
+//                    if (!this->m_data->m_loop) {
 //                        manapi_log_warn("New tasks were added when event loop is deactivated");
 //                        manapi::print_stacktrace();
 //                        return;
@@ -840,42 +848,42 @@ void manapi::event_loop::wait_all (bool shutdown) MANAPICORE_NOEXCEPT {
 //            });
 //            MANAPICORE_MUST_ALLOC_END
 
-            this->m_flags |= EVENT_LOOP_FLAG_ACTIVE;
-            while (this->m_task_pool->try_task()) {}
+            this->m_data->m_flags |= EVENT_LOOP_FLAG_ACTIVE;
+            while (this->m_data->m_task_pool->try_task()) {}
 //
-//            this->m_task_pool->set_notify();
+//            this->m_data->m_task_pool->set_notify();
 
             // it's useful if TimeEvent is removed in TimerPool
             ctx->timer_pool()->run_once();
             ctx->timer_pool()->stop();
 
             auto const rhs = ::uv_run(this->loop(), UV_RUN_DEFAULT);
-            if (this->m_flags & EVENT_LOOP_FLAG_ACTIVE) {
-                this->m_flags ^= EVENT_LOOP_FLAG_ACTIVE;
+            if (this->m_data->m_flags & EVENT_LOOP_FLAG_ACTIVE) {
+                this->m_data->m_flags ^= EVENT_LOOP_FLAG_ACTIVE;
             }
 
-            if (!rhs && !::uv_loop_alive(this->loop()) && !this->m_task_pool->tasks_size()) {
+            if (!rhs && !::uv_loop_alive(this->loop()) && !this->m_data->m_task_pool->tasks_size()) {
 
-                std::lock_guard<std::mutex> lk (this->m_callback_watcher->adding_mx);
+                std::lock_guard<std::mutex> lk (this->m_data->m_callback_watcher->adding_mx);
 
                 manapi_log_trace(manapi::debug::LOG_TRACE_HIGH, "uv_loop_alive has returned 0 shutdown = %d deps=%zu",
-                                    static_cast<int>(shutdown), this->m_deps);
+                                    static_cast<int>(shutdown), this->m_data->m_deps);
 
                 if (is_last_iter) {
                     break;
                 }
 
                 if (shutdown) {
-                    if (!this->m_deps) {
+                    if (!this->m_data->m_deps) {
 
-                        this->m_callback_watcher->adding_async->ref();
-                        this->m_idle_tasks->ref();
+                        this->m_data->m_callback_watcher->adding_async->ref();
+                        this->m_data->m_idle_tasks->ref();
 
-                        this->stop_watcher(std::move(this->m_callback_watcher->adding_async));
-                        this->stop_watcher(std::move(this->m_prepare_tasks));
-                        this->stop_watcher(std::move(this->m_idle_tasks));
+                        this->stop_watcher(std::move(this->m_data->m_callback_watcher->adding_async));
+                        this->stop_watcher(std::move(this->m_data->m_prepare_tasks));
+                        this->stop_watcher(std::move(this->m_data->m_idle_tasks));
 
-                        this->m_task_pool->set_notify_cb(nullptr);
+                        this->m_data->m_task_pool->set_notify_cb(nullptr);
 
                         ctx->timer_pool()->clear();
 
@@ -891,25 +899,25 @@ void manapi::event_loop::wait_all (bool shutdown) MANAPICORE_NOEXCEPT {
         if (shutdown) {
             manapi_log_trace(manapi::debug::LOG_TRACE_MEDIUM, "eventloop:well done");
 #if MANAPICORE_CURL_DEPENDENCY
-            if (this->m_curl_watcher->timeout_watcher)
-                this->m_curl_watcher->timeout_watcher.stop();
+            if (this->m_data->m_curl_watcher->timeout_watcher)
+                this->m_data->m_curl_watcher->timeout_watcher.stop();
 #endif
-            if (auto rhs = ::uv_loop_close(this->m_loop.get())) {
+            if (auto rhs = ::uv_loop_close(this->m_data->m_loop.get())) {
 #ifndef MANAPICORE_DISABLE_TRACE_HARD
                 ::uv_print_all_handles(this->loop(), stderr);
 #endif
                 manapi_log_error("%s failed due to %s", "uv_loop_close", ev::strerror(rhs));
             }
             else {
-                this->m_loop.reset();
+                this->m_data->m_loop.reset();
             }
 
-            if (this->m_flags & EVENT_LOOP_FLAG_STOPPING) {
-                this->m_flags ^= EVENT_LOOP_FLAG_STOPPING;
+            if (this->m_data->m_flags & EVENT_LOOP_FLAG_STOPPING) {
+                this->m_data->m_flags ^= EVENT_LOOP_FLAG_STOPPING;
             }
 
-            if (this->m_flags & EVENT_LOOP_FLAG_ACTIVE) {
-                this->m_flags ^= EVENT_LOOP_FLAG_ACTIVE;
+            if (this->m_data->m_flags & EVENT_LOOP_FLAG_ACTIVE) {
+                this->m_data->m_flags ^= EVENT_LOOP_FLAG_ACTIVE;
             }
         }
     }
@@ -926,31 +934,31 @@ manapi::future<> manapi::event_loop::stop () {
 
 size_t manapi::event_loop::subscribe_finish(int priority, std::move_only_function<void(manapi::stop_token)> cb) {
 
-    if (this->m_flags & EVENT_LOOP_FLAG_STOPPING) {
+    if (this->m_data->m_flags & EVENT_LOOP_FLAG_STOPPING) {
         throw std::runtime_error ("event loop is stopping");
     }
 
-    auto id = this->m_callback_last_id++;
+    auto id = this->m_data->m_callback_last_id++;
 
     auto fin_id = std::make_pair( priority, id );
-    auto data = manapi::reference<finish_cb_data_t> (new finish_cb_data_t());
+    auto data = manapi::reference<event_loop_finish_cb_data_t> (new event_loop_finish_cb_data_t());
 
     data->cb = std::move(cb);
 
     try {
-        data->token = manapi::stop_token ([data, p = this->m_stopping] () -> void {
+        data->token = manapi::stop_token ([data, p = this->m_data->m_stopping] () -> void {
             auto &ev = manapi::rt::eventloop();
-            manapi__event_loop_call_on_finish_cb ( ev->m_finish_ids_cbs, ev->m_finish_cbs );
+            manapi__event_loop_call_on_finish_cb ( ev->m_data->m_finish_ids_cbs, ev->m_data->m_finish_cbs );
         });
 
-        this->m_finish_ids_cbs.insert({id, priority});
-        this->m_finish_cbs.insert({fin_id, data});
+        this->m_data->m_finish_ids_cbs.insert({id, priority});
+        this->m_data->m_finish_cbs.insert({fin_id, data});
     }
     catch (...) {
         data->token.clear();
         data->token.reset();
 
-        this->m_finish_ids_cbs.erase(id);
+        this->m_data->m_finish_ids_cbs.erase(id);
 
         std::rethrow_exception(std::current_exception());
     }
@@ -958,13 +966,13 @@ size_t manapi::event_loop::subscribe_finish(int priority, std::move_only_functio
 }
 
 std::size_t manapi::event_loop::subscribe_clean_up(std::move_only_function<void()> cb) {
-    if (this->m_flags & EVENT_LOOP_FLAG_STOPPING) {
+    if (this->m_data->m_flags & EVENT_LOOP_FLAG_STOPPING) {
         throw std::runtime_error ("event loop is stopping");
     }
 
-    auto id = this->m_callback_last_id++;
+    auto id = this->m_data->m_callback_last_id++;
 
-    if (!this->m_clean_up_cbs.insert({id, std::move(cb)}).second) {
+    if (!this->m_data->m_clean_up_cbs.insert({id, std::move(cb)}).second) {
         throw manapi::exception (ERR_INTERNAL, "evloop::subscribe_clean_up:index %zu exists", id);
     }
 
@@ -974,23 +982,23 @@ std::size_t manapi::event_loop::subscribe_clean_up(std::move_only_function<void(
 
 void manapi::event_loop::unsubscribe_clean_up(std::size_t id) {
     if (!id) { return; }
-    this->m_clean_up_cbs.erase(id);
+    this->m_data->m_clean_up_cbs.erase(id);
 
 }
 
 void manapi::event_loop::unsubscribe_finish(std::size_t id) {
     if (!id) { return; }
-    auto it = this->m_finish_ids_cbs.find(id);
-    if (it == this->m_finish_ids_cbs.end()) return;
-    auto zit = this->m_finish_cbs.find({ it->second, it->first });
-    if (zit != this->m_finish_cbs.end()) {
+    auto it = this->m_data->m_finish_ids_cbs.find(id);
+    if (it == this->m_data->m_finish_ids_cbs.end()) return;
+    auto zit = this->m_data->m_finish_cbs.find({ it->second, it->first });
+    if (zit != this->m_data->m_finish_cbs.end()) {
         zit->second->token.clear();
     }
-    this->m_finish_ids_cbs.erase( it );
+    this->m_data->m_finish_ids_cbs.erase( it );
 }
 
 manapi::ev::loop_ref manapi::event_loop::loop() const MANAPICORE_NOEXCEPT {
-    return this->m_loop.get();
+    return this->m_data->m_loop.get();
 }
 
 manapi::ev::status_or<std::shared_ptr<manapi::ev::tcp>> manapi::event_loop::create_watcher_tcp_accept( ev::tcp_accept_cb callback) MANAPICORE_NOEXCEPT {
@@ -998,7 +1006,7 @@ manapi::ev::status_or<std::shared_ptr<manapi::ev::tcp>> manapi::event_loop::crea
         auto w = std::make_shared<ev::tcp>();
         auto ctx = new ev::internal::tcp_accept_ctx;
 
-        auto const loop = this->m_loop.get();
+        auto const loop = this->m_data->m_loop.get();
         if (!loop)
             return ev::status_not_found("ev:loop");
 
@@ -1023,7 +1031,7 @@ manapi::ev::status_or<std::shared_ptr<manapi::ev::tcp>> manapi::event_loop::crea
     try {
         auto w = std::make_shared<ev::tcp>();
         auto ctx = std::make_unique<ev::internal::tcp_connection_ctx>();
-        auto const loop = this->m_loop.get();
+        auto const loop = this->m_data->m_loop.get();
         if (!loop)
             return ev::status_not_found("ev:loop");
         if (auto rhs = w->bind(loop))
@@ -1076,7 +1084,7 @@ manapi::ev::status_or<std::shared_ptr<manapi::ev::udp>> manapi::event_loop::crea
         auto w = std::make_shared<ev::udp>();
         auto ctx = std::make_unique<ev::internal::udp_ctx>();
 
-        auto const loop = this->m_loop.get();
+        auto const loop = this->m_data->m_loop.get();
         if (!loop)
             return ev::status_not_found("ev:loop");
         if (auto rhs = w->bind(loop)) {
@@ -1100,16 +1108,16 @@ manapi::status manapi::event_loop::request_callback(std::move_only_function<void
 
 manapi::status manapi::event_loop::request_callback(std::move_only_function<void(event_loop *ev)> *cb) MANAPICORE_NOEXCEPT {
     try {
-        std::unique_lock<std::mutex> lk (this->m_callback_watcher->adding_mx);
-        if (!this->m_callback_watcher->adding_async) {
+        std::unique_lock<std::mutex> lk (this->m_data->m_callback_watcher->adding_mx);
+        if (!this->m_data->m_callback_watcher->adding_async) {
             return status_internal("request_callback:eventloop was stopped");
         }
-        this->m_callback_watcher->callback_data.push_back({nullptr});
-        this->m_callback_watcher->callback_data.back().cb = std::move(*cb);
-        this->m_deps++;
+        this->m_data->m_callback_watcher->callback_data.push_back({nullptr});
+        this->m_data->m_callback_watcher->callback_data.back().cb = std::move(*cb);
+        this->m_data->m_deps++;
         lk.unlock();
-        this->m_callback_watcher->adding_mcv.unlock();
-        this->m_callback_watcher->adding_async_cb();
+        this->m_data->m_callback_watcher->adding_mcv.unlock();
+        this->m_data->m_callback_watcher->adding_async_cb();
         return status_ok();
     }
     catch (std::exception const &e) {
@@ -1119,9 +1127,9 @@ manapi::status manapi::event_loop::request_callback(std::move_only_function<void
 }
 
 void manapi::event_loop::custom_watcher_callback_async(const std::shared_ptr<ev::async> &) {
-    if (this->m_callback_watcher->adding_mx.try_lock()) {
-        auto list = std::move(this->m_callback_watcher->callback_data);
-        this->m_callback_watcher->adding_mx.unlock();
+    if (this->m_data->m_callback_watcher->adding_mx.try_lock()) {
+        auto list = std::move(this->m_data->m_callback_watcher->callback_data);
+        this->m_data->m_callback_watcher->adding_mx.unlock();
 
         while (!list.empty()) {
             auto data = std::move(list.front());
@@ -1140,9 +1148,11 @@ void manapi::event_loop::custom_watcher_callback_async(const std::shared_ptr<ev:
 }
 
 #if MANAPICORE_CURL_DEPENDENCY
-manapi::ev::status_or<std::shared_ptr<manapi::ev::io>> manapi::event_loop::handle_curl_watcher_gen (manapi::event_loop * data, manapi::socket_t fd) MANAPICORE_NOEXCEPT {
+namespace manapi {
+
+static manapi::ev::status_or<std::shared_ptr<manapi::ev::io>> curl_handle_watcher_gen (manapi::event_loop_data_t * data, manapi::socket_t fd) MANAPICORE_NOEXCEPT {
     try {
-        return data->create_watcher_socket(fd, [data, fd] (const std::shared_ptr<ev::io> &, int, int revents)
+        return data->self->create_watcher_socket(fd, [data, fd] (const std::shared_ptr<ev::io> &, int, int revents)
                 -> void {
             auto data2 = data;
             int cnt; auto rhs = curl_multi_socket_action(data->m_curl_watcher->curl_multi.get(), fd, (revents & 0b11), &cnt);
@@ -1157,7 +1167,7 @@ manapi::ev::status_or<std::shared_ptr<manapi::ev::io>> manapi::event_loop::handl
     }
 }
 
-manapi::socket_t manapi::event_loop::handle_curl_open_socket(void *, int, void *addr) {
+static manapi::socket_t curl_handle_open_socket (void *, int, void *addr) {
     manapi::socket_t fd;
 
     try {
@@ -1180,9 +1190,9 @@ manapi::socket_t manapi::event_loop::handle_curl_open_socket(void *, int, void *
     return fd;
 }
 
-int manapi::event_loop::handle_curl_socket(void *curl, manapi::socket_t fd, int revents, void *userp, void *) MANAPICORE_NOEXCEPT {
+static int curl_handle_socket (void *curl, manapi::socket_t fd, int revents, void *userp, void *) MANAPICORE_NOEXCEPT {
     try {
-        auto data = static_cast<event_loop *> (userp);
+        auto data = static_cast<event_loop_data_t *> (userp);
 
         if (!data)
             return -1;
@@ -1194,7 +1204,7 @@ int manapi::event_loop::handle_curl_socket(void *curl, manapi::socket_t fd, int 
                 it->second->restart(revents);
             }
             else {
-                auto watcher_res = handle_curl_watcher_gen(data, fd);
+                auto watcher_res = curl_handle_watcher_gen(data, fd);
                 if (!watcher_res) {
                     return watcher_res.code();
                 }
@@ -1212,7 +1222,7 @@ int manapi::event_loop::handle_curl_socket(void *curl, manapi::socket_t fd, int 
         else if ((revents & CURL_POLL_REMOVE)) {
             auto mapped = data->m_curl_watcher->watchers.extract(fd);
             if (!mapped.empty() && mapped.mapped()) {
-                data->stop_watcher(mapped.mapped());
+                data->self->stop_watcher(mapped.mapped());
             }
         }
 
@@ -1224,17 +1234,18 @@ int manapi::event_loop::handle_curl_socket(void *curl, manapi::socket_t fd, int 
     }
 }
 
-int manapi::event_loop::handle_curl_close_socket(void *cbp, curl_socket_t socket) {
-    auto data = static_cast<event_loop *>(cbp);
+static int curl_handle_close_socket (void *cbp, curl_socket_t socket) {
+    auto data = static_cast<event_loop_data_t *>(cbp);
     auto watcher_data = data->m_curl_watcher->watchers.extract(static_cast<socket_t>(socket));
     if (!watcher_data.empty() && watcher_data.mapped()) {
-        data->stop_watcher(watcher_data.mapped());
+        data->self->stop_watcher(watcher_data.mapped());
     }
     manapi_log_trace(manapi::debug::LOG_TRACE_MEDIUM, "curl close sock: %d", socket);
     rt::close_descriptor(static_cast<socket_t>(socket));
     return 0;
 }
 #endif
+} /* namespace manapi */
 
 void manapi::event_loop::stop_watcher(std::shared_ptr<ev::tcp> s) MANAPICORE_NOEXCEPT {
     if (!s) return;
@@ -1258,21 +1269,21 @@ void manapi::event_loop::stop_watcher(std::shared_ptr<ev::tcp> s) MANAPICORE_NOE
 }
 
 const std::shared_ptr<manapi::task_pool> &manapi::event_loop::taskpool() const MANAPICORE_NOEXCEPT {
-    return this->m_task_pool;
+    return this->m_data->m_task_pool;
 }
 
 #if MANAPICORE_CURL_DEPENDENCY
 manapi::status manapi::event_loop::watch_curl(void * shared_curl, std::move_only_function<void(int result)> cb) MANAPICORE_NOEXCEPT {
     auto &curl = *static_cast<std::shared_ptr<CURL> *> (shared_curl);
     /* add */
-    if (CURLE_OK != curl_easy_setopt (curl.get(), CURLOPT_OPENSOCKETFUNCTION, handle_curl_open_socket))
+    if (CURLE_OK != curl_easy_setopt (curl.get(), CURLOPT_OPENSOCKETFUNCTION, manapi::curl_handle_open_socket))
         return status_invalid_argument ("watch_curl:curl_easy_setopt failed");
-    if (CURLE_OK != curl_easy_setopt (curl.get(), CURLOPT_OPENSOCKETDATA, this))
+    if (CURLE_OK != curl_easy_setopt (curl.get(), CURLOPT_OPENSOCKETDATA, this->m_data.get()))
         return status_invalid_argument ("watch_curl:curl_easy_setopt failed");
 
-    if (CURLE_OK != curl_easy_setopt (curl.get(), CURLOPT_CLOSESOCKETFUNCTION, handle_curl_close_socket))
+    if (CURLE_OK != curl_easy_setopt (curl.get(), CURLOPT_CLOSESOCKETFUNCTION, manapi::curl_handle_close_socket))
         return status_invalid_argument ("watch_curl:curl_easy_setopt failed");
-    if (CURLE_OK != curl_easy_setopt (curl.get(), CURLOPT_CLOSESOCKETDATA, this))
+    if (CURLE_OK != curl_easy_setopt (curl.get(), CURLOPT_CLOSESOCKETDATA, this->m_data.get()))
         return status_invalid_argument ("watch_curl:curl_easy_setopt failed");
 
     try {
@@ -1280,13 +1291,13 @@ manapi::status manapi::event_loop::watch_curl(void * shared_curl, std::move_only
         ev::internal::curl_res_value_t curl_res_value{};
         curl_res_value.self = curl;
         curl_res_value.finish = std::move(cb);
-        if (!this->m_curl_watcher->curl_res.insert({curl.get(), std::move(curl_res_value)}).second)
+        if (!this->m_data->m_curl_watcher->curl_res.insert({curl.get(), std::move(curl_res_value)}).second)
             return status_already_exists("duplicate");
 
-        CURLMcode const mcode = curl_multi_add_handle(this->m_curl_watcher->curl_multi.get(), curl.get());
+        CURLMcode const mcode = curl_multi_add_handle(this->m_data->m_curl_watcher->curl_multi.get(), curl.get());
 
         if (mcode != CURLM_OK) {
-            this->m_curl_watcher->curl_res.erase(curl.get());
+            this->m_data->m_curl_watcher->curl_res.erase(curl.get());
             manapi_log_trace(manapi::debug::LOG_TRACE_MEDIUM, "curl_multi_add_handle() using %p returned %d",
                 curl.get(), static_cast<int>(mcode));
             return status_invalid_argument("curl_multi_add_handle failed");
@@ -1303,13 +1314,13 @@ manapi::status manapi::event_loop::watch_curl(void * shared_curl, std::move_only
 manapi::status manapi::event_loop::unwatch_curl(void * shared_curl) MANAPICORE_NOEXCEPT {
     auto &curl = *static_cast<std::shared_ptr<CURL> *> (shared_curl);
     /* remove */
-    auto curl_data = this->m_curl_watcher->curl_res.extract(curl.get());
+    auto curl_data = this->m_data->m_curl_watcher->curl_res.extract(curl.get());
     if (curl_data.empty()) {
         /** already was removed */
         return manapi::status_ok();
     }
 
-    CURLMcode const mcode = curl_multi_remove_handle(this->m_curl_watcher->curl_multi.get(), curl.get());
+    CURLMcode const mcode = curl_multi_remove_handle(this->m_data->m_curl_watcher->curl_multi.get(), curl.get());
 
     if (mcode != CURLM_OK) {
         manapi_log_trace(manapi::debug::LOG_TRACE_MEDIUM, "curl_multi_remove_handle() using %p returned %d", curl.get(),
@@ -1420,7 +1431,7 @@ void manapi::event_loop::interrupt(int sig) MANAPICORE_NOEXCEPT {
     }
 
     for (auto &m_loop :  manapi::event_loop::m_events) {
-        if (auto rhs = m_loop.second->m_interrupted_watcher->send())
+        if (auto rhs = m_loop.second->m_data->m_interrupted_watcher->send())
             manapi_log_error("%s:%s failed due to %s",
                 "eventloop", "send interrupt signal", ev::strerror(rhs));
     }
@@ -1432,16 +1443,16 @@ void manapi::event_loop::interrupt(int sig) MANAPICORE_NOEXCEPT {
 //    if (ctx) {
 //        auto &ev = ctx->eventloop();
 //        while (true) {
-//            auto trying_was_ok = ev->m_callback_watcher->adding_mcv.try_lock();
+//            auto trying_was_ok = ev->m_data->m_callback_watcher->adding_mcv.try_lock();
 //
-//            ev->custom_watcher_callback_async(ev->m_callback_watcher->adding_async);
+//            ev->custom_watcher_callback_async(ev->m_data->m_callback_watcher->adding_async);
 //
 //            if (mx.try_lock()) {
 //                mx.unlock();
 //                break;
 //            }
 //
-//            std::lock_guard<std::mutex> lk (ev->m_callback_watcher->adding_mcv);
+//            std::lock_guard<std::mutex> lk (ev->m_data->m_callback_watcher->adding_mcv);
 //        }
 //    }
 //    else {
@@ -1453,7 +1464,7 @@ void manapi::event_loop::interrupt(int sig) MANAPICORE_NOEXCEPT {
 //    if (ctx) {
 //        auto &ev = ctx->eventloop();
 //        mx.unlock();
-//        ev->m_callback_watcher->adding_mcv.unlock();
+//        ev->m_data->m_callback_watcher->adding_mcv.unlock();
 //    }
 //    else {
 //        mx.unlock();
@@ -1465,32 +1476,32 @@ manapi::ev::status manapi::event_loop::run() MANAPICORE_NOEXCEPT {
 }
 
 void manapi::event_loop::shutdown() MANAPICORE_NOEXCEPT {
-    if (this->m_loop)
-        ::uv_stop(this->m_loop.get());
+    if (this->m_data->m_loop)
+        ::uv_stop(this->m_data->m_loop.get());
 }
 
 manapi::ev::status manapi::event_loop::run(manapi::ev::run_modes mode) MANAPICORE_NOEXCEPT {
     manapi::ev::status status;
 
-    if (this->m_flags & EVENT_LOOP_FLAG_STOPPING) {
+    if (this->m_data->m_flags & EVENT_LOOP_FLAG_STOPPING) {
         return manapi::status_aborted("event loop is stopping");
     }
 
-    if (this->m_flags & EVENT_LOOP_FLAG_ACTIVE) {
+    if (this->m_data->m_flags & EVENT_LOOP_FLAG_ACTIVE) {
         return manapi::status_already_exists("event loop is running");
     }
 
     if ((status = ::manapi__event_loop_register (event_loop::m_stop_mx, event_loop::m_events, this->shared_from_this()))) {
         try {
-            assert(this->m_loop.get());
-            this->m_flags |= EVENT_LOOP_FLAG_ACTIVE;
+            assert(this->m_data->m_loop.get());
+            this->m_data->m_flags |= EVENT_LOOP_FLAG_ACTIVE;
             if (mode == (manapi::ev::RUN_ONCE|manapi::ev::RUN_NOWAIT)) {
-                ::manapi__event_loop_try_tasks(this->m_task_pool,
-                                               this->m_prepare_tasks,
-                                               this->m_idle_tasks);
+                ::manapi__event_loop_try_tasks(this->m_data->m_task_pool,
+                                               this->m_data->m_prepare_tasks,
+                                               this->m_data->m_idle_tasks);
             }
-            ::uv_run(this->m_loop.get(), static_cast<uv_run_mode>(mode));
-            this->m_flags ^= EVENT_LOOP_FLAG_ACTIVE;
+            ::uv_run(this->m_data->m_loop.get(), static_cast<uv_run_mode>(mode));
+            this->m_data->m_flags ^= EVENT_LOOP_FLAG_ACTIVE;
         }
         catch (std::exception const &e) {
             manapi_log_error("%s failed due to %s", "eventloop", e.what());
@@ -1504,24 +1515,24 @@ manapi::ev::status manapi::event_loop::run(manapi::ev::run_modes mode) MANAPICOR
 }
 
 bool manapi::event_loop::is_stopping() const MANAPICORE_NOEXCEPT {
-    return this->m_flags & EVENT_LOOP_FLAG_STOPPING;
+    return this->m_data->m_flags & EVENT_LOOP_FLAG_STOPPING;
 }
 
 bool manapi::event_loop::is_active() const MANAPICORE_NOEXCEPT {
-    return this->m_flags & EVENT_LOOP_FLAG_ACTIVE;
+    return this->m_data->m_flags & EVENT_LOOP_FLAG_ACTIVE;
 }
 
 void manapi::event_loop::increase_deps() MANAPICORE_NOEXCEPT {
-    std::lock_guard<std::mutex> lk (this->m_callback_watcher->adding_mx);
-    assert(this->m_callback_watcher->adding_async);
-    this->m_deps++;
+    std::lock_guard<std::mutex> lk (this->m_data->m_callback_watcher->adding_mx);
+    assert(this->m_data->m_callback_watcher->adding_async);
+    this->m_data->m_deps++;
 }
 
 void manapi::event_loop::decrease_deps() MANAPICORE_NOEXCEPT {
-    std::lock_guard<std::mutex> lk (this->m_callback_watcher->adding_mx);
-    assert(this->m_callback_watcher->adding_async);
-    if (!--this->m_deps && uv_has_ref((uv_handle_t *)this->m_callback_watcher->adding_async->custom())) {
-        this->m_callback_watcher->adding_async->unref();
+    std::lock_guard<std::mutex> lk (this->m_data->m_callback_watcher->adding_mx);
+    assert(this->m_data->m_callback_watcher->adding_async);
+    if (!--this->m_data->m_deps && uv_has_ref((uv_handle_t *)this->m_data->m_callback_watcher->adding_async->custom())) {
+        this->m_data->m_callback_watcher->adding_async->unref();
     }
 }
 
@@ -1530,7 +1541,7 @@ manapi::ev::status_or<std::shared_ptr<manapi::ev::io>> manapi::event_loop::creat
         auto w = std::make_shared<ev::io>();
         auto ctx = std::make_unique<ev::internal::io_ctx>();
 
-        auto const loop = this->m_loop.get();
+        auto const loop = this->m_data->m_loop.get();
         if (!loop)
             return ev::status_not_found("ev:loop");
         if (const auto rhs = w->bind(loop, fd))
@@ -1553,7 +1564,7 @@ manapi::ev::status_or<std::shared_ptr<manapi::ev::idle>> manapi::event_loop::cre
         auto w = std::make_shared<ev::idle>();
         auto ctx = std::make_unique<ev::internal::idle_ctx>();
 
-        auto const loop = this->m_loop.get();
+        auto const loop = this->m_data->m_loop.get();
         if (!loop)
             return ev::status_not_found("ev:loop");
         if (auto rhs = w->bind(loop))
@@ -1573,7 +1584,7 @@ manapi::ev::status_or<std::shared_ptr<manapi::ev::io>> manapi::event_loop::creat
         auto w = std::make_shared<ev::io>();
         auto ctx = std::make_unique<ev::internal::io_ctx>();
 
-        auto const loop = this->m_loop.get();
+        auto const loop = this->m_data->m_loop.get();
         if (!loop)
             return ev::status_not_found("ev:loop");
         if (auto const rhs = w->bind(loop, sock))
@@ -1593,7 +1604,7 @@ manapi::ev::status_or<std::shared_ptr<manapi::ev::async>> manapi::event_loop::cr
         auto w = std::make_shared<ev::async>();
         auto ctx = std::make_unique<ev::internal::async_ctx>();
 
-        auto const loop = this->m_loop.get();
+        auto const loop = this->m_data->m_loop.get();
         if (!loop)
             return ev::status_not_found("ev:loop");
         if (auto rhs = w->bind(loop))
@@ -1613,7 +1624,7 @@ manapi::ev::status_or<std::shared_ptr<manapi::ev::timer>> manapi::event_loop::cr
         auto w = std::make_shared<ev::timer>();
         auto ctx = std::make_unique<ev::internal::timer_ctx>();
 
-        auto const loop = this->m_loop.get();
+        auto const loop = this->m_data->m_loop.get();
         if (!loop)
             return ev::status_not_found("ev:loop");
         if (auto rhs = w->bind(loop))
@@ -1634,7 +1645,7 @@ manapi::ev::status_or<std::shared_ptr<manapi::ev::prepare>> manapi::event_loop::
         auto w = std::make_shared<ev::prepare>();
         auto ctx = std::make_unique<ev::internal::prepare_ctx>();
 
-        auto const loop = this->m_loop.get();
+        auto const loop = this->m_data->m_loop.get();
         if (!loop)
             return ev::status_not_found("ev:loop");
         if (auto rhs = w->bind(loop))
@@ -1652,7 +1663,7 @@ manapi::ev::status_or<std::shared_ptr<manapi::ev::prepare>> manapi::event_loop::
 
 manapi::ev::status_or<std::shared_ptr<manapi::ev::fs>> manapi::event_loop::create_watcher_fs(ev::fs_cb callback, manapi::cancel_token token) MANAPICORE_NOEXCEPT {
     try {
-        auto const loop = this->m_loop.get();
+        auto const loop = this->m_data->m_loop.get();
         if (!loop)
             return ev::status_not_found("ev:loop");
         auto w = std::make_shared<ev::fs>(loop);
@@ -1693,7 +1704,7 @@ manapi::ev::status_or<std::shared_ptr<manapi::ev::getaddrinfo>> manapi::event_lo
             });
         }
 
-        auto const loop = this->m_loop.get();
+        auto const loop = this->m_data->m_loop.get();
         if (!loop)
             return ev::status_not_found("ev:loop");
         if (auto rhs = w->bind(loop, node, service, hints)) {
@@ -1727,7 +1738,7 @@ manapi::ev::status_or<std::shared_ptr<manapi::ev::getnameinfo>> manapi::event_lo
             });
         }
 
-        auto const loop = this->m_loop.get();
+        auto const loop = this->m_data->m_loop.get();
         if (!loop)
             return ev::status_not_found("ev:loop");
         if (auto rhs = w->bind(loop, addr, m_flags)) {
@@ -1758,7 +1769,7 @@ manapi::ev::status_or<std::shared_ptr<manapi::ev::random>> manapi::event_loop::c
             });
         }
 
-        auto const loop = this->m_loop.get();
+        auto const loop = this->m_data->m_loop.get();
         if (!loop)
             return ev::status_not_found("ev:loop");
         if (auto rhs = w->bind(loop, buff, size)) {
@@ -1959,7 +1970,7 @@ manapi::future<manapi::ev::status> manapi::event_loop::wait_task ( std::move_onl
             auto& ctx = manapi::rt::eventloop();
             int rhs;
 
-            if (ctx->m_idle_worker_tasks && (rhs = ctx->m_idle_worker_tasks->stop())) {
+            if (ctx->m_data->m_idle_worker_tasks && (rhs = ctx->m_data->m_idle_worker_tasks->stop())) {
                 manapi_log_error(manapi::ev::strerror(rhs));
             }
         }
@@ -1968,7 +1979,7 @@ manapi::future<manapi::ev::status> manapi::event_loop::wait_task ( std::move_onl
             auto &ctx = manapi::rt::eventloop();
             int rhs;
 
-            if (ctx->m_idle_worker_tasks && (rhs = ctx->m_idle_worker_tasks->start()))
+            if (ctx->m_data->m_idle_worker_tasks && (rhs = ctx->m_data->m_idle_worker_tasks->start()))
                 manapi_log_error(manapi::ev::strerror(rhs));
 
             if ((rhs = this->m_w->send())) {
@@ -2023,7 +2034,7 @@ manapi::future<manapi::ev::status> manapi::event_loop::wait_async_task ( std::mo
             auto& ctx = manapi::rt::eventloop();
             int rhs;
 
-            if (ctx->m_idle_worker_tasks && (rhs = ctx->m_idle_worker_tasks->stop())) {
+            if (ctx->m_data->m_idle_worker_tasks && (rhs = ctx->m_data->m_idle_worker_tasks->stop())) {
                 manapi_log_error(manapi::ev::strerror(rhs));
             }
         }
@@ -2033,7 +2044,7 @@ manapi::future<manapi::ev::status> manapi::event_loop::wait_async_task ( std::mo
             auto &ctx = manapi::rt::eventloop();
             int rhs;
 
-            if (ctx->m_idle_worker_tasks && (rhs = ctx->m_idle_worker_tasks->start())) {
+            if (ctx->m_data->m_idle_worker_tasks && (rhs = ctx->m_data->m_idle_worker_tasks->start())) {
                 manapi_log_error(manapi::ev::strerror(rhs));
             }
 
@@ -2086,11 +2097,11 @@ manapi::future<manapi::ev::status> manapi::event_loop::wait_async_task ( std::mo
 }
 
 bool manapi::event_loop::is_worker() const MANAPICORE_NOEXCEPT {
-    return this->m_flags & EVENT_LOOP_FLAG_WORKER_THREAD;
+    return this->m_data->m_flags & EVENT_LOOP_FLAG_WORKER_THREAD;
 }
 
-int manapi::event_loop::timeout_curl_socket(void *, long timeout_ms, void *userp) MANAPICORE_NOEXCEPT {
-    auto data = static_cast<event_loop *> (userp);
+int manapi::curl_timeout_socket (void *, long timeout_ms, void *userp) MANAPICORE_NOEXCEPT {
+    auto data = static_cast<manapi::event_loop_data_t *> (userp);
 
     if (timeout_ms < 0) {
         return 0;

@@ -8,7 +8,7 @@
 #include <manapicore/rt/ManapiEasyCancelToken.hpp>
 
 #include <manapicore/num/ManapiMath.hpp>
-#include <manapicore/crypto/ManapiAES.hpp>
+#include <manapicore/crypto/ManapiCryptoUtils.hpp>
 #include <manapicore/mem/ManapiSlice.hpp>
 
 #include "./utest.h"
@@ -221,10 +221,10 @@ UTEST(slice, slice_cmp8) {
         std::string s1 = s3 + manapi::crypto::random_string(65536 * 8).unwrap();
         std::string s2 = s3 + manapi::crypto::random_string(65536 * 8).unwrap();
         ASSERT_TRUE(s1.size() == s2.size());
-        auto ra1 = manapi::num::random(0, s2.size() - 1);
-        auto ra2 = manapi::num::random(0, ra1);
-        auto rd1 = manapi::num::random(0, s1.size() - 1);
-        auto rd2 = manapi::num::random(0, rd1);
+        auto ra1 = manapi::num::fast_random(0, s2.size() - 1);
+        auto ra2 = manapi::num::fast_random(0, ra1);
+        auto rd1 = manapi::num::fast_random(0, s1.size() - 1);
+        auto rd2 = manapi::num::fast_random(0, rd1);
         manapi::slice b1;
         manapi::slice b2;
         b1.push_back(s1.data(), s1.size());
@@ -247,7 +247,7 @@ UTEST(slice, slice_cmp9) {
         auto s3 = manapi::crypto::random_string(65536 * 2 + 100).unwrap();
         std::string s1 = s3 + manapi::crypto::random_string(65536 * 8).unwrap();
         std::string s2 = s3 + manapi::crypto::random_string(65536 * 8).unwrap();
-        auto rd = manapi::num::random(0, s2.size());
+        auto rd = manapi::num::fast_random(0, s2.size());
         manapi::slice b1;
         manapi::slice b2;
         b1.push_back(s1.data(), s1.size());
@@ -336,8 +336,8 @@ UTEST(slice, slice_subslice) {
         auto s1 = manapi::crypto::random_string(10000).unwrap();
         manapi::slice b;
         b.push_back(s1.data(), s1.size());
-        std::size_t z1 = manapi::num::random(1000, 8000);
-        std::size_t z2 = manapi::num::random(z1, 9900) - z1;
+        std::size_t z1 = manapi::num::fast_random(1000, 8000);
+        std::size_t z2 = manapi::num::fast_random(z1, 9900) - z1;
         auto res = b.subslice(z1, z2).unwrap();
         ASSERT_TRUE(res.size() == z2);
         ASSERT_TRUE(!res.cmp(s1.data() + z1, z2));
@@ -426,8 +426,8 @@ UTEST(slice, slice_split) {
         auto s1 = manapi::crypto::random_string(10000).unwrap();
         manapi::slice b;
         b.push_back(s1.data(), s1.size());
-        std::size_t z1 = manapi::num::random(0, 8000);
-        std::size_t z2 = manapi::num::random(z1, 10000) - z1;
+        std::size_t z1 = manapi::num::fast_random(0, 8000);
+        std::size_t z2 = manapi::num::fast_random(z1, 10000) - z1;
         auto res = b.split(z1, z2).unwrap();
         ASSERT_TRUE(res.size() == z2);
         ASSERT_TRUE(!res.cmp(s1.data() + z1, z2));

@@ -412,9 +412,100 @@ namespace manapi::ev {
         /* unknown error (-4094) */
         ERR_UNKNOWN = UV_UNKNOWN ,
         /* end of file (-4095) */
-        ERR_OF = UV_EOF ,
+        ERR_EOF = UV_EOF ,
+        /* exec format error (since libuv 1.45) */
+#if MANAPHTTP_UV_SINCE_AT(1,45,0)
+        ERR_ENOEXEC = UV_ENOEXEC,
+#endif
         /* (-4096) */
-        ERR_RRNO_MAX = UV_ERRNO_MAX
+        ERR_ERRNO_MAX = UV_ERRNO_MAX
+    };
+
+    /**
+     * uv_handle_type mirror
+     */
+    enum handle_types {
+        HANDLE_UNKNOWN = UV_UNKNOWN_HANDLE,
+#define MANAPI_EV_HANDLE_XX(uc, lc) HANDLE_##uc = UV_##uc,
+        UV_HANDLE_TYPE_MAP(MANAPI_EV_HANDLE_XX)
+#undef MANAPI_EV_HANDLE_XX
+        HANDLE_FILE = UV_FILE,
+        HANDLE_TYPE_MAX = UV_HANDLE_TYPE_MAX
+    };
+
+    /**
+     * uv_req_type mirror
+     */
+    enum req_types {
+        REQ_UNKNOWN = UV_UNKNOWN_REQ,
+#define MANAPI_EV_REQ_XX(uc, lc) REQ_##uc = UV_##uc,
+        UV_REQ_TYPE_MAP(MANAPI_EV_REQ_XX)
+#undef MANAPI_EV_REQ_XX
+        REQ_TYPE_MAX = UV_REQ_TYPE_MAX
+    };
+
+    /**
+     * uv_membership mirror
+     */
+    enum membership {
+        MEMBERSHIP_LEAVE_GROUP = UV_LEAVE_GROUP,
+        MEMBERSHIP_JOIN_GROUP = UV_JOIN_GROUP
+    };
+
+    /**
+     * uv_fs_type mirror
+     */
+    enum fs_types {
+        FS_UNKNOWN = UV_FS_UNKNOWN,
+        FS_CUSTOM = UV_FS_CUSTOM,
+        FS_OPEN = UV_FS_OPEN,
+        FS_CLOSE = UV_FS_CLOSE,
+        FS_READ = UV_FS_READ,
+        FS_WRITE = UV_FS_WRITE,
+        FS_SENDFILE = UV_FS_SENDFILE,
+        FS_STAT = UV_FS_STAT,
+        FS_LSTAT = UV_FS_LSTAT,
+        FS_FSTAT = UV_FS_FSTAT,
+        FS_FTRUNCATE = UV_FS_FTRUNCATE,
+        FS_UTIME = UV_FS_UTIME,
+        FS_FUTIME = UV_FS_FUTIME,
+        FS_ACCESS = UV_FS_ACCESS,
+        FS_CHMOD = UV_FS_CHMOD,
+        FS_FCHMOD = UV_FS_FCHMOD,
+        FS_FSYNC = UV_FS_FSYNC,
+        FS_FDATASYNC = UV_FS_FDATASYNC,
+        FS_UNLINK = UV_FS_UNLINK,
+        FS_RMDIR = UV_FS_RMDIR,
+        FS_MKDIR = UV_FS_MKDIR,
+        FS_MKDTEMP = UV_FS_MKDTEMP,
+        FS_RENAME = UV_FS_RENAME,
+        FS_SCANDIR = UV_FS_SCANDIR,
+        FS_LINK = UV_FS_LINK,
+        FS_SYMLINK = UV_FS_SYMLINK,
+        FS_READLINK = UV_FS_READLINK,
+        FS_CHOWN = UV_FS_CHOWN,
+        FS_FCHOWN = UV_FS_FCHOWN,
+        FS_REALPATH = UV_FS_REALPATH,
+        FS_COPYFILE = UV_FS_COPYFILE,
+        FS_LCHOWN = UV_FS_LCHOWN,
+        FS_OPENDIR = UV_FS_OPENDIR,
+        FS_READDIR = UV_FS_READDIR,
+        FS_CLOSEDIR = UV_FS_CLOSEDIR,
+        FS_STATFS = UV_FS_STATFS,
+        FS_MKSTEMP = UV_FS_MKSTEMP,
+        FS_LUTIME = UV_FS_LUTIME
+    };
+
+    /**
+     * uv_tty_mode_t mirror
+     */
+    enum tty_modes {
+        TTY_MODE_NORMAL = UV_TTY_MODE_NORMAL,
+        TTY_MODE_RAW = UV_TTY_MODE_RAW,
+        TTY_MODE_IO = UV_TTY_MODE_IO
+#if MANAPHTTP_UV_SINCE_AT(1,45,0)
+        , TTY_MODE_RAW_VT = UV_TTY_MODE_RAW_VT
+#endif
     };
 
     struct buffer_deleter {

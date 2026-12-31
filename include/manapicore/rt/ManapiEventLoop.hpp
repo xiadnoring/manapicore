@@ -79,18 +79,14 @@ namespace manapi::ev::internal {
 namespace manapi {
     class logger;
 
+    struct event_loop_data_t;
+
     class event_loop : public std::enable_shared_from_this<event_loop> {
         friend runtime;
         friend timer_pool;
 
         event_loop();
     public:
-
-        struct finish_cb_data_t {
-            std::move_only_function<void(manapi::stop_token)> cb;
-            manapi::stop_token token;
-            uint32_t refcnt;
-        };
 
         enum flags {
             FLAG_WORKER_THREAD = 1<<0
@@ -341,59 +337,13 @@ namespace manapi {
 
         void wait_all (bool shutdown) MANAPICORE_NOEXCEPT;
     private:
-#if MANAPICORE_CURL_DEPENDENCY
-        static manapi::ev::status_or<std::shared_ptr<ev::io>> handle_curl_watcher_gen(event_loop *data, socket_t fd) MANAPICORE_NOEXCEPT;
+        /* internal implementation (pimpl) — see src/detail/ManapiEventLoopInternal.hpp */
+        std::unique_ptr<event_loop_data_t> m_data;
 
-        static socket_t handle_curl_open_socket (void *cbp, int socktype, void *addr);
-
-        static int handle_curl_socket (void *curl, socket_t fd, int revents, void *userp, void *) MANAPICORE_NOEXCEPT;
-
-        static int timeout_curl_socket (void *multi, long timeout_ms, void *userp) MANAPICORE_NOEXCEPT;
-
-        static int handle_curl_close_socket (void *cbp, socket_t socket);
-#endif
         static std::atomic<bool> m_interrupted;
 
         static std::unordered_map <size_t, std::shared_ptr<event_loop>> m_events;
 
         static std::mutex m_stop_mx;
-
-        int m_flags;
-
-        std::shared_ptr<task_pool> m_task_pool;
-
-        std::unique_ptr<uv_loop_t> m_loop;
-
-        std::shared_ptr<worker_pool> m_taskpool;
-
-        std::unordered_map <size_t, int> m_finish_ids_cbs;
-
-        std::map <std::pair <int, std::size_t>, manapi::reference<finish_cb_data_t>> m_finish_cbs;
-
-        std::map <std::size_t, std::move_only_function<void()>> m_clean_up_cbs;
-
-        std::size_t m_callback_last_id;
-
-        std::shared_ptr<ev::async> m_interrupted_watcher;
-
-#if MANAPICORE_CURL_DEPENDENCY
-        std::unique_ptr<ev::internal::curl_watcher_t> m_curl_watcher;
-#endif
-
-        std::unique_ptr<ev::internal::request_callback_t> m_callback_watcher;
-
-        std::shared_ptr<ev::idle> m_idle_tasks;
-
-        std::shared_ptr<ev::idle> m_idle_worker_tasks;
-
-        std::shared_ptr<ev::prepare> m_prepare_tasks;
-
-        std::shared_ptr<manapi::logger> m_logger;
-
-        std::size_t m_deps;
-
-        manapi::stop_token m_stopping;
-
-        manapi::stop_token *m_stopping_last;
     };
 }
