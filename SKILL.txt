@@ -401,10 +401,25 @@ long long int strtoll (std::string_view s);   // throws std::invalid_argument / 
 Math [include/manapicore/num/ManapiMath.hpp; src/ManapiMath.cpp]:
 ```cpp
 int64_t binpow (int64_t a, int n) noexcept;   // KNOWN BUG: infinite loop for n<0; overflow is UB (bugs/binpow-negative-exponent.md)
-size_t random (size_t nmin, size_t nmax) noexcept;
+size_t random (size_t nmin, size_t nmax) noexcept;        // secure-ish, SLOW (re-seeds per call)
 uint64_t random64 (uint64_t nmin, uint64_t nmax) noexcept;
 uint32_t random32 (uint32_t nmin, uint32_t nmax) noexcept;
+size_t fast_random (size_t nmin, size_t nmax) noexcept;   // thread_local xorshift64*, NOT secure, ~1000x faster
+uint64_t fast_random64 (uint64_t nmin, uint64_t nmax) noexcept;
+uint32_t fast_random32 (uint32_t nmin, uint32_t nmax) noexcept;
 ```
+
+crypto [include/manapicore/crypto/ManapiCryptoUtils.hpp] — ONLY crypto utils are public:
+```cpp
+manapi::status_or<std::string> random_string (std::size_t len);
+manapi::future<manapi::status> async_random_string (char *buff, size_t len, cancel_token cancellation = nullptr);
+```
+(AEAD/AES/HKDF APIs were REMOVED — not needed.)
+
+ev enums [include/manapicore/rt/ManapiEventStructures.hpp] — full libuv mirrors:
+`sys_errors` (all UV_E* codes incl. ERR_ENOEXEC since 1.45), `handle_types` (HANDLE_*), `req_types` (REQ_*),
+`fs_types` (FS_*), `membership`, `tty_modes`, `run_modes`, `dirents`, `udp_flags`, `tcp_flags`, `pf_ip_types`.
+Raw libuv remains importable via `<ext/uv.h>` (generated into the build include dir).
 
 base64 [include/manapicore/crypto/ManapiBase64.hpp:24-32]:
 ```cpp
