@@ -22,19 +22,32 @@ namespace manapi {
     public:
         struct data_t;
 
-        typedef std::vector<chain<std::move_only_function<void()>>> tasks_by_thread_t;
+        class worker_thread {
+            friend class worker_pool;
+        public:
+            worker_thread ();
+
+            MANAPICORE_NODISCARD std::size_t tasks_size() const MANAPICORE_NOEXCEPT;
+
+            void append_task (std::move_only_function<void()>&& cb);
+
+            void release_task (std::move_only_function<void()>&& cb) MANAPICORE_NOEXCEPT;
+        private:
+            worker_pool::data_t *m_p;
+            std::size_t m_indx;
+
+            worker_thread (worker_pool::data_t *p, std::size_t indx);
+        };
 
         worker_pool(std::size_t thread_num);
 
         ~worker_pool();
 
-        void resize (std::size_t thread_num);
-
         void clear();
 
         void join() MANAPICORE_NOEXCEPT;
 
-        void for_all_threads (std::move_only_function<void(tasks_by_thread_t *)> &&cb);
+        void for_all_threads ( std::move_only_function<void(worker_thread *)> &&cb);
 
         void stop () MANAPICORE_NOEXCEPT;
 
@@ -42,11 +55,11 @@ namespace manapi {
 
         void start ();
 
-        void append_task (std::move_only_function<void()>&& cb);
-
         MANAPICORE_NODISCARD std::size_t size() const MANAPICORE_NOEXCEPT;
 
         MANAPICORE_NODISCARD std::size_t tasks_size() const MANAPICORE_NOEXCEPT;
+
+        void append_task (std::move_only_function<void()>&& cb);
 
         void reserve_tasks(manapi::task_types type, std::size_t sz);
 
@@ -57,13 +70,13 @@ namespace manapi {
         std::unique_ptr<data_t> m_data;
     };
 
-    class task_pool {
+    class event_task_pool {
     public:
         struct data_t;
 
-        task_pool ();
+        event_task_pool ();
 
-        ~task_pool ();
+        ~event_task_pool ();
 
         MANAPICORE_NODISCARD std::size_t tasks_size() const MANAPICORE_NOEXCEPT;
 

@@ -4,20 +4,20 @@
 #include "../detail/ManapiWindows.hpp"
 #include "../detail/ManapiDefaultErrors.hpp"
 
-#if MANAPICORE_OPENSSL_DEPENDENCY
-#   include <openssl/ssl.h>
-#   include <openssl/evp.h>
-#endif
-
-#if MANAPICORE_WOLFSSL_DEPENDENCY && !MANAPICORE_OPENSSL_DEPENDENCY
-#   include <wolfssl/openssl/ssl.h>
-#   include <wolfssl/openssl/evp.h>
-#endif
-
 #ifdef _WIN32
 #   define NOMINMAX
 #   define WIN32_LEAN_AND_MEAN
 #   include "Wincrypt.h"
+#else
+#   include <cerrno>
+#   include <fcntl.h>
+#   include <unistd.h>
+#   if defined(__linux__)
+#       include <sys/random.h>
+#       if defined(GRND_NONBLOCK)
+#           define MANAPICORE_HAS_GETRANDOM
+#       endif
+#   endif
 #endif
 
 static manapi::status manapi__random_string (char *rnd, std::size_t len) {
@@ -41,12 +41,42 @@ static manapi::status manapi__random_string (char *rnd, std::size_t len) {
             }
         }
 #else
-        std::random_device dev;
-        std::mt19937 rng(dev());
-        std::uniform_int_distribution<std::mt19937::result_type> dist256(0,255);
+        std::size_t done = 0;
+#ifdef MANAPICORE_HAS_GETRANDOM
+        /* one syscall fills the whole buffer: no open/close, no PRNG setup */
+        while (done < len) {
+            auto const r = ::getrandom(rnd + done, len - done, 0);
+            if (r > 0) {
+                done += static_cast<std::size_t> (r);
+                continue;
+            }
+            if (r < 0 && errno == EINTR) {
+                continue;
+            }
+            /* ENOSYS or a kernel error: fall back to /dev/urandom */
+            break;
+        }
+#endif
+        if (done < len) {
+            /* fallback: /dev/urandom, the fd is opened once and reused */
+            static int const urandom_fd = ::open("/dev/urandom", O_RDONLY | O_CLOEXEC);
 
-        for (size_t i = 0; i < len; i++)
-            rnd[i] = static_cast <char> (dist256(rng));
+            if (urandom_fd < 0) {
+                return manapi::status_internal("manapi__random_string:Failed to open /dev/urandom");
+            }
+
+            while (done < len) {
+                auto const r = ::read(urandom_fd, rnd + done, len - done);
+                if (r > 0) {
+                    done += static_cast<std::size_t> (r);
+                    continue;
+                }
+                if (r < 0 && errno == EINTR) {
+                    continue;
+                }
+                return manapi::status_internal("manapi__random_string:Failed to read /dev/urandom");
+            }
+        }
 #endif
         return manapi::status_ok();
     }
@@ -58,18 +88,6 @@ static manapi::status manapi__random_string (char *rnd, std::size_t len) {
     }
     return manapi::status_internal("manapi__random_string:Failed");
 }
-
-#if MANAPICORE_OPENSSL_DEPENDENCY
-void manapi::crypto::evp_cipher_deleter::operator()(void *ptr) {
-    EVP_CIPHER_CTX_free(static_cast<EVP_CIPHER_CTX *>(ptr));
-}
-#endif
-
-#if MANAPICORE_WOLFSSL_DEPENDENCY && !MANAPICORE_OPENSSL_DEPENDENCY
-void manapi::crypto::wolfssl_evp_cipher_deleter::operator()(void *ptr) {
-    wolfSSL_EVP_CIPHER_CTX_free(static_cast<WOLFSSL_EVP_CIPHER_CTX *>(ptr));
-}
-#endif
 
 manapi::future<manapi::status> manapi::crypto::async_random_string(char *buff, std::size_t len, cancel_token cancellation) {
     if (!len)

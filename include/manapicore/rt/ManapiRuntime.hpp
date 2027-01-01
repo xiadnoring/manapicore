@@ -19,7 +19,7 @@ namespace manapi::rt {
     /* provides an async runtime */
     typedef std::shared_ptr<runtime> shared_runtime;
     /* provides a task pool */
-    typedef std::shared_ptr<manapi::task_pool> shared_task_pool;
+    typedef std::shared_ptr<manapi::event_task_pool> shared_event_task_pool;
     /* provides a task pool */
     typedef std::shared_ptr<manapi::worker_pool> shared_worker_pool;
     /* provides a logger */
@@ -109,7 +109,7 @@ namespace manapi {
 
     class worker_pool;
 
-    class task_pool;
+    class event_task_pool;
 }
 
 namespace manapi::rt {
@@ -171,7 +171,7 @@ namespace manapi {
          * get the event task pool
          * @return the event task pool
          */
-        MANAPICORE_NODISCARD const rt::shared_task_pool &task_pool () MANAPICORE_NOEXCEPT;
+        MANAPICORE_NODISCARD const rt::shared_event_task_pool &task_pool () MANAPICORE_NOEXCEPT;
 
         /**
          * get the logger
@@ -243,11 +243,27 @@ namespace manapi {
         static manapi::status_or<std::shared_ptr<runtime>> create (std::size_t threadnum) MANAPICORE_NOEXCEPT;
 
         /**
+         * run flags for runtime::run
+         */
+        enum run_flags {
+            RUN_FLAG_DEFAULT = 0,                  /* setup signal interrupt handlers */
+            RUN_FLAG_NO_INTERRUPT_HANDLER = 1<<0   /* don't install the interrupt handlers */
+        };
+
+        /**
          * run the callback in all contexts
+         * @param loops the count of copies of the runtime
+         * @param pflags the run flags
+         * @param callback the callback
+         */
+        manapi::status run (std::size_t loops, run_flags pflags, std::function<void(std::function<void()> bind)> callback) MANAPICORE_NOEXCEPT;
+
+        /**
+         * run the callback in the runtime (RUN_FLAG_DEFAULT)
          * @param loops the count of copies of the runtime
          * @param callback the callback
          */
-        manapi::status run (std::size_t loops, std::function<void(std::function<void()> bind)> callback, int pflags = 0) MANAPICORE_NOEXCEPT;
+        manapi::status run (std::size_t loops, std::function<void(std::function<void()> bind)> callback) MANAPICORE_NOEXCEPT;
 
         /**
          * run the callback in the runtime

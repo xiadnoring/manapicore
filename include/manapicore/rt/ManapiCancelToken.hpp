@@ -7,7 +7,7 @@
 #include <manapicore/ManapiUtils.hpp>
 
 namespace manapi {
-    struct ctoken_data_t;
+    struct cancel_token_data_t;
 
     class cancel_token {
     public:
@@ -106,8 +106,8 @@ namespace manapi {
          */
         void disable ();
 
-        MANAPICORE_NODISCARD const std::shared_ptr<ctoken_data_t> &data () const MANAPICORE_NOEXCEPT;
+        MANAPICORE_NODISCARD const std::shared_ptr<cancel_token_data_t> &data () const MANAPICORE_NOEXCEPT;
     private:
-        std::shared_ptr<ctoken_data_t> m_data;
+        std::shared_ptr<cancel_token_data_t> m_data;
     };
 }

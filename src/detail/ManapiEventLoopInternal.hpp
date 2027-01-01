@@ -19,6 +19,14 @@
 #include <manapicore/rt/ManapiTimerPool.hpp>
 #include "./ManapiEventStructuresInternal.hpp"
 
+namespace manapi::ev::internal {
+#if MANAPICORE_CURL_DEPENDENCY
+    struct curl_res_value_t;
+    struct curl_watcher_t;
+#endif
+    struct request_callback_t;
+}
+
 namespace manapi {
     struct event_loop_finish_cb_data_t {
         std::move_only_function<void(manapi::stop_token)> cb;
@@ -32,7 +40,7 @@ namespace manapi {
 
         int m_flags{0};
 
-        std::shared_ptr<task_pool> m_task_pool;
+        std::shared_ptr<event_task_pool> m_task_pool;
 
         std::unique_ptr<uv_loop_t> m_loop;
 

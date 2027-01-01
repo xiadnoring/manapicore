@@ -328,7 +328,7 @@ skip:
         out.resize(out.size() - sz + this->m_data->cursor);
     }
 
-    return std::move(out);
+    return out;
 }
 
 manapi::compress::zstd_compress::~zstd_compress() = default;
@@ -412,7 +412,7 @@ skip:
         out.resize(out.size() - sz + this->m_data->cursor);
     }
 
-    return std::move(out);
+    return out;
 }
 
 void manapi::compress::zstd_decompress::max_size(uint64_t max_size) {

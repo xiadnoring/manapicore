@@ -30,7 +30,6 @@ class ManapiHttpConan(ConanFile):
         "brotli_dependency": [True, False],
         "grpc_dependency": [True, False],
         "nghttp2_dependency": [True, False],
-        "nghttp3_dependency": [True, False],
         "cpptrace_dependency": [True, False],
         "lib": [True, False]
     }
@@ -51,7 +50,6 @@ class ManapiHttpConan(ConanFile):
         "brotli_dependency": True,
         "grpc_dependency": False,
         "nghttp2_dependency": True,
-        "nghttp3_dependency": True,
         "cpptrace_dependency": False
     }
 
@@ -93,7 +91,6 @@ class ManapiHttpConan(ConanFile):
             self.options["zstd"].shared = self.settings.compiler != 'msvc'
             self.options["grpc"].shared = True
             self.options["libnghttp2"].shared = True
-            self.options["nghttp3"].shared = True
             self.options["kainjow_mustache"].shared = True
 
         if self.settings.os != 'Windows':
@@ -130,7 +127,6 @@ class ManapiHttpConan(ConanFile):
         tc.variables['MANAPICORE_MSQUIC_DEPENDENCY'] = self.options.get_safe('msquic_dependency', False)
         tc.variables['MANAPICORE_GRPC_DEPENDENCY'] = self.options.get_safe('grpc_dependency', False)
         tc.variables['MANAPICORE_NGHTTP2_DEPENDENCY'] = self.options.get_safe('nghttp2_dependency', False)
-        tc.variables['MANAPICORE_NGHTTP3_DEPENDENCY'] = self.options.get_safe('nghttp3_dependency', False)
         tc.variables['MANAPICORE_CPPTRACE_DEPENDENCY'] = self.options.get_safe('cpptrace_dependency', False)
         tc.variables['MANAPICORE_BUILD_TYPE'] = 'lib' if self.options.get_safe('lib', False) else 'exe'
         
@@ -206,9 +202,6 @@ class ManapiHttpConan(ConanFile):
 
         if self.options.get_safe('nghttp2_dependency', False):
             self.requires("libnghttp2/[>=1.59.0 <2]")
-
-        if self.options.get_safe('nghttp3_dependency', False):
-            self.requires("nghttp3/[>=1.6.0 <2]")
 
     def package_info(self):
         self.cpp_info.set_property("cmake_find_mode", "both")

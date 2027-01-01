@@ -13,7 +13,7 @@
 #include <manapicore/ManapiUtils.hpp>
 
 namespace manapi {
-    class task_pool;
+    class event_task_pool;
 
     class worker_pool;
 
@@ -41,9 +41,9 @@ namespace manapi::rt {
 
     const std::shared_ptr<timer_pool> &timer_pool () MANAPICORE_NOEXCEPT;
 
-    const std::shared_ptr<task_pool> &task_pool () MANAPICORE_NOEXCEPT;
+    const std::shared_ptr<event_task_pool> &task_pool () MANAPICORE_NOEXCEPT;
 
-    const std::shared_ptr<worker_pool> &mtaskpool () MANAPICORE_NOEXCEPT;
+    const std::shared_ptr<worker_pool> &worker_pool () MANAPICORE_NOEXCEPT;
 
     const std::shared_ptr<allocator> &allocator () MANAPICORE_NOEXCEPT;
 

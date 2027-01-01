@@ -236,7 +236,7 @@ namespace manapi {
 
         void stop_watcher (std::shared_ptr<ev::tcp> s) MANAPICORE_NOEXCEPT;
 
-        MANAPICORE_NODISCARD const std::shared_ptr<task_pool> &taskpool () const MANAPICORE_NOEXCEPT;
+        MANAPICORE_NODISCARD const std::shared_ptr<event_task_pool> &task_pool () const MANAPICORE_NOEXCEPT;
 #if MANAPICORE_CURL_DEPENDENCY
         manapi::status watch_curl (void *shared_curl, std::move_only_function<void(int result)> cb) MANAPICORE_NOEXCEPT;
 

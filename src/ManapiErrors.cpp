@@ -276,9 +276,10 @@ manapi::exception::exception(manapi::errc errnum, std::string message) {
     this->m_data.msg(std::move(message));
 }
 
-manapi::exception::exception(manapi::errc errnum, std::string_view message) {
+manapi::exception::exception(manapi::errc errnum, std::string_view message, msg_policy policy) {
     this->m_data.errnum(errnum);
-    this->m_data.msg_view(message);
+    if (policy == MSG_COPY) this->m_data.msg(std::string(message));
+    else this->m_data.msg_view(message);
 }
 
 manapi::exception::exception(manapi::errc errnum, std::string_view fmt, ...) {
@@ -294,9 +295,10 @@ manapi::exception::exception(manapi::errc errnum, std::string_view fmt, ...) {
     this->m_data.msg(st.unwrap());
 }
 
-manapi::exception::exception(manapi::errc errnum, const char *message) {
+manapi::exception::exception(manapi::errc errnum, const char *message, msg_policy policy) {
     this->m_data.errnum(errnum);
-    this->m_data.msg_view(message);
+    if (policy == MSG_COPY) this->m_data.msg(std::string(message));
+    else this->m_data.msg_view(message);
 }
 
 manapi::exception::exception(const exception &n) {
@@ -331,14 +333,16 @@ manapi::status::status(messages msg) {
     this->m_data = std::move(msg);
 }
 
-manapi::status::status(errc code, const char *msg) {
+manapi::status::status(errc code, const char *msg, msg_policy policy) {
     this->m_data.errnum(code);
-    this->m_data.msg_view(msg);
+    if (policy == MSG_COPY) this->m_data.msg(std::string(msg));
+    else this->m_data.msg_view(msg);
 }
 
-manapi::status::status(errc code, std::string_view msg) {
+manapi::status::status(errc code, std::string_view msg, msg_policy policy) {
     this->m_data.errnum(code);
-    this->m_data.msg_view(msg);
+    if (policy == MSG_COPY) this->m_data.msg(std::string(msg));
+    else this->m_data.msg_view(msg);
 }
 
 manapi::status::status(errc code, std::string_view fmt, va_list args) {

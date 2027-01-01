@@ -31,6 +31,7 @@ endif ()
 OPTION(BUILD_SHARED_LIBS "Build shared libs" OFF)
 OPTION(MANAPICORE_GMP_DEPENDENCY "BigInt support by GMP" ON)
 OPTION(MANAPICORE_CURL_DEPENDENCY "Fetch support by CURL" ON)
+OPTION(MANAPICORE_CURL_STATIC "cURL is linked statically (defines CURL_STATICLIB)" OFF)
 OPTION(MANAPICORE_ZLIB_DEPENDENCY "Compress support by zlib" ON)
 OPTION(MANAPICORE_JSON_DEBUG "JSON debug variables" ON)
 OPTION(MANAPICORE_QUICHE_DEPENDENCY "The QUIC Implementation by Cloudflare" ON)
@@ -43,17 +44,14 @@ OPTION(MANAPICORE_ZSTD_DEPENDENCY "ZSTD Enabled" ON)
 OPTION(MANAPICORE_BUILD_METHOD "Build method" "default")
 OPTION(MANAPICORE_WOLFSSL_WITH_ALPN "WolfSSL with ALPN" ON)
 OPTION(MANAPICORE_NGHTTP2_DEPENDENCY "libnghttp2 by nghttp2" ON)
-OPTION(MANAPICORE_NGHTTP3_DEPENDENCY "libnghttp3 by nghttp3" ON)
 OPTION(MANAPICORE_CPPTRACE_DEPENDENCY "Stack Tracing c++" OFF)
 OPTION(MANAPICORE_DEPENDENCY_FETCH_SHARED "Build Shared Dependency" ON)
 OPTION(MANAPICORE_STD_BACKTRACE_DEPENDENCY "backtrace utils by std" ON)
 OPTION(MANAPICORE_OPENSSL_SYSTEM_DISABLE "Disable default OpenSSL" OFF)
 OPTION(MANAPICORE_CURL_SYSTEM_DISABLE "Disable default cURL" OFF)
 OPTION(MANAPICORE_NGHTTP2_SYSTEM_DISABLE "Disable default nghttp2" OFF)
-OPTION(MANAPICORE_NGHTTP3_SYSTEM_DISABLE "Disable default nghttp3" OFF)
 OPTION(MANAPICORE_DISABLE_TRACE "Disable Trace Debug" OFF)
 OPTION(MANAPICORE_DISABLE_TRACE_HARD "Disable Trace Hard Debug" OFF)
-OPTION(MANAPICORE_NGHTTP3_SYSTEM_DISABLE "Disable default nghttp3" OFF)
 OPTION(MANAPICORE_QT_DEPENDENCY "Qt dependency" OFF)
 OPTION(MANAPICORE_DEPENDENCY_FETCH_OUTPUT "Output Directory For Libraries" OFF)
 OPTION(MANAPICORE_BUILD_TYPE "Build result: binary or library" "lib")
@@ -61,6 +59,25 @@ OPTION(MANAPICORE_INSTALL_ARCH "/x86_64-linux-gnu for example" "")
 OPTION(MANAPICORE_ENABLE_TESTS "Enable Tests" OFF)
 OPTION(MANAPICORE_STRICT_BUILD "Strict Build" OFF)
 OPTION(MANAPICORE_UNITY_BUILD "Unity Build" OFF)
+
+OPTION(MANAPICORE_CURL_DEPENDENCY_FETCH_BUILD "curl build fetch parameters" "default")
+
+set(MANAPICORE_FETCH_DEPS__LIST NGHTTP2 LIBUV WOLFSSL GMP CURL BROTLI ZSTD ZLIB)
+
+foreach(MANAPICORE_FETCH__ITEM IN LISTS MANAPICORE_FETCH_DEPS__LIST)
+    option(MANAPICORE_${MANAPICORE_FETCH__ITEM}_DEPENDENCY_FETCH_ONLY "${MANAPICORE_FETCH__ITEM} Dependency using fetch" OFF)
+    option(MANAPICORE_${MANAPICORE_FETCH__ITEM}_DEPENDENCY_FETCH      "${MANAPICORE_FETCH__ITEM} Dependency using fetch" OFF)
+endforeach()
+
+foreach(MANAPICORE_FETCH__ITEM IN LISTS MANAPICORE_FETCH_DEPS__LIST)
+    if(MANAPICORE_${MANAPICORE_FETCH__ITEM}_DEPENDENCY_FETCH_ONLY)
+        set(MANAPICORE_${MANAPICORE_FETCH__ITEM}_DEPENDENCY_FETCH ON)
+    endif()
+    message(STATUS "MANAPICORE_${MANAPICORE_FETCH__ITEM}_DEPENDENCY_FETCH=${MANAPICORE_${MANAPICORE_FETCH__ITEM}_DEPENDENCY_FETCH} ONLY=${MANAPICORE_${MANAPICORE_FETCH__ITEM}_DEPENDENCY_FETCH_ONLY}")
+endforeach()
+
+unset(MANAPICORE_FETCH_DEPS__LIST)
+unset(MANAPICORE_FETCH__ITEM)
 
 OPTION(CMAKE_BUILD_TYPE "Library build type" "Release")
 message(STATUS "C++ Stack Tracing: ${MANAPICORE_CPPTRACE_DEPENDENCY}")
@@ -74,7 +91,6 @@ message(STATUS "BigInt support by GMP: ${MANAPICORE_GMP_DEPENDENCY}")
 message(STATUS "Fetch support by CURL: ${MANAPICORE_CURL_DEPENDENCY}")
 message(STATUS "Some compresses support by zlib: ${MANAPICORE_ZLIB_DEPENDENCY}")
 message(STATUS "libnghttp2 by nghttp2: ${MANAPICORE_NGHTTP2_DEPENDENCY}")
-message(STATUS "libnghttp3 by nghttp3: ${MANAPICORE_NGHTTP3_DEPENDENCY}")
 message(STATUS "qt dependency: ${MANAPICORE_QT_DEPENDENCY}")
 
 set(MANAPICORE_GMP_DEPENDENCY_OBJ OFF)
@@ -156,6 +172,42 @@ if (MANAPICORE_BUILD_METHOD STREQUAL "conan")
         find_package(zstd REQUIRED)
     endif ()
 
+
+    if (MANAPICORE_NGHTTP2_DEPENDENCY)
+        find_package(libnghttp2 REQUIRED)
+    endif ()
+
+    if (MANAPICORE_CPPTRACE_DEPENDENCY)
+        find_package(cpptrace REQUIRED)
+    endif ()
+
+    if (MANAPICORE_BUILD_TYPE STREQUAL "exe")
+        # For Testing
+        find_package(PostgreSQL)
+    endif ()
+else ()
+    include(FetchContent)
+    include(ExternalProject)
+
+    set(MANAPICORE_DEPS_PREFIX "${CMAKE_BINARY_DIR}/deps")
+    set(MANAPICORE_PATCHES_DIR "${CMAKE_CURRENT_SOURCE_DIR}/cmake/patches")
+
+    message(STATUS "Build method: ${MANAPICORE_BUILD_METHOD}")
+
+    set(MANAPICORE_DEPENDENCY_FETCH OFF)
+
+    if (MANAPICORE_BUILD_METHOD STREQUAL "fetch")
+        set(MANAPICORE_DEPENDENCY_FETCH ON)
+    endif ()
+
+    find_package(PkgConfig)
+
+    # include finders
+    # include(./cmake/FindLibev.cmake)
+
+    if (MANAPICORE_BUILD_TYPE STREQUAL "exe")
+        find_package(PostgreSQL)
+    endif()
 
     include(./cmake/FindLibuv.cmake)
 
@@ -268,7 +320,9 @@ if (MANAPICORE_BUILD_METHOD STREQUAL "conan")
                 if (MANAPICORE_DEPENDENCY_FETCH_OUTPUT)
                     set(ZLIB_LIBRARIES "${MANAPICORE_DEPENDENCY_FETCH_OUTPUT}/z/${MANAPICORE_ZLIB_LIBNAME}")
                 else ()
-                    set(ZLIB_LIBRARIES "${MANAPICORE_ZLIB_INSTALL_DIR}/${CMAKE_INSTALL_LIBDIR}/${MANAPICORE_ZLIB_LIBNAME}")
+                    # NOTE: zlib's CMake installs into lib/ regardless of
+                    # CMAKE_INSTALL_LIBDIR
+                    set(ZLIB_LIBRARIES "${MANAPICORE_ZLIB_INSTALL_DIR}/lib/${MANAPICORE_ZLIB_LIBNAME}")
                 endif ()
 
                 set(ZLIB_INCLUDE_DIRS $<BUILD_INTERFACE:${MANAPICORE_ZLIB_INSTALL_DIR}/include>)
@@ -422,14 +476,271 @@ if (MANAPICORE_BUILD_METHOD STREQUAL "conan")
 
     if (MANAPICORE_BROTLI_DEPENDENCY)
         include(./cmake/FindBrotli.cmake)
-        if (NOT BROTLI_FOUND)
-            set(MANAPICORE_BROTLI_DEPENDENCY OFF)
+
+        set(MANAPICORE_BROTLI_DEPENDENCY_FETCH OFF)
+        if (NOT BROTLI_FOUND OR MANAPICORE_BROTLI_DEPENDENCY_FETCH_ONLY)
+            if (MANAPICORE_DEPENDENCY_FETCH)
+                set(MANAPICORE_BROTLI_INSTALL_DIR ${MANAPICORE_DEPS_PREFIX}/${CMAKE_INSTALL_LIBDIR}/brotli)
+
+                if (MANAPICORE_DEPENDENCY_FETCH_SHARED AND NOT WIN32)
+                    set(_brotli_common "${CMAKE_SHARED_LIBRARY_PREFIX}brotlicommon${CMAKE_SHARED_LIBRARY_SUFFIX}")
+                    set(_brotli_dec    "${CMAKE_SHARED_LIBRARY_PREFIX}brotlidec${CMAKE_SHARED_LIBRARY_SUFFIX}")
+                    set(_brotli_enc    "${CMAKE_SHARED_LIBRARY_PREFIX}brotlienc${CMAKE_SHARED_LIBRARY_SUFFIX}")
+                else ()
+                    set(_brotli_common "${CMAKE_STATIC_LIBRARY_PREFIX}brotlicommon${CMAKE_STATIC_LIBRARY_SUFFIX}")
+                    set(_brotli_dec    "${CMAKE_STATIC_LIBRARY_PREFIX}brotlidec${CMAKE_STATIC_LIBRARY_SUFFIX}")
+                    set(_brotli_enc    "${CMAKE_STATIC_LIBRARY_PREFIX}brotlienc${CMAKE_STATIC_LIBRARY_SUFFIX}")
+                endif ()
+
+                if (MANAPICORE_DEPENDENCY_FETCH_OUTPUT)
+                    set(_brotli_libdir "${MANAPICORE_DEPENDENCY_FETCH_OUTPUT}/brotli")
+                else ()
+                    set(_brotli_libdir "${MANAPICORE_BROTLI_INSTALL_DIR}/${CMAKE_INSTALL_LIBDIR}")
+                endif ()
+
+                set(BROTLI_LIBRARIES
+                        "${_brotli_libdir}/${_brotli_dec}"
+                        "${_brotli_libdir}/${_brotli_enc}"
+                        "${_brotli_libdir}/${_brotli_common}"
+                )
+
+                set(_brotli_byproducts ${BROTLI_LIBRARIES})
+                if (MANAPICORE_DEPENDENCY_FETCH_SHARED AND WIN32)
+                    list(APPEND _brotli_byproducts
+                            "${MANAPICORE_BROTLI_INSTALL_DIR}/bin/brotlicommon.dll"
+                            "${MANAPICORE_BROTLI_INSTALL_DIR}/bin/brotlidec.dll"
+                            "${MANAPICORE_BROTLI_INSTALL_DIR}/bin/brotlienc.dll"
+                    )
+                endif ()
+
+                set(BROTLI_INCLUDE_DIRS $<BUILD_INTERFACE:${MANAPICORE_BROTLI_INSTALL_DIR}/include>)
+
+                ExternalProject_Add(
+                        brotli
+                        PREFIX "${MANAPICORE_DEPS_PREFIX}"
+                        DOWNLOAD_NAME "brotli-v1.2.1.zip"
+                        URL "https://github.com/google/brotli/archive/refs/tags/v1.2.1.zip"
+                        URL_HASH SHA256=ca87a5987470399c36752c7468c45df5e3004720625c8f808fe81a32783d8b5b
+                        CMAKE_ARGS
+                        -DCMAKE_INSTALL_PREFIX:PATH=${MANAPICORE_BROTLI_INSTALL_DIR}
+                        -DBUILD_SHARED_LIBS=${MANAPICORE_DEPENDENCY_FETCH_SHARED}
+                        -DBROTLI_DISABLE_TESTS=ON
+                        -DBROTLI_BUILD_TOOLS=OFF
+                        BUILD_BYPRODUCTS ${_brotli_byproducts}
+                )
+                set(MANAPICORE_BROTLI_DEPENDENCY_FETCH ON)
+            else ()
+                set(MANAPICORE_BROTLI_DEPENDENCY OFF)
+            endif ()
         endif ()
     endif ()
 
+    if (MANAPICORE_ZSTD_DEPENDENCY)
+        include(./cmake/FindZSTD.cmake)
+        set(MANAPICORE_ZSTD_DEPENDENCY_FETCH OFF)
+
+        if (NOT ZSTD_FOUND OR MANAPICORE_ZSTD_DEPENDENCY_FETCH_ONLY)
+            if (MANAPICORE_DEPENDENCY_FETCH)
+                set(MANAPICORE_ZSTD_INSTALL_DIR ${MANAPICORE_DEPS_PREFIX}/${CMAKE_INSTALL_LIBDIR}/zstd)
+                if (MANAPICORE_DEPENDENCY_FETCH_SHARED)
+                    set(_zstd_build_shared ON)
+                    set(_zstd_build_static OFF)
+                    if (WIN32)
+                        set(_zstd_libname "zstd.lib")
+                        set(_zstd_runtime  "zstd.dll")
+                    elseif (APPLE)
+                        set(_zstd_libname "libzstd.dylib")
+                    else ()
+                        set(_zstd_libname "libzstd.so")
+                    endif ()
+                else ()
+                    set(_zstd_build_shared OFF)
+                    set(_zstd_build_static ON)
+                    if (WIN32)
+                        set(_zstd_libname "zstd_static.lib")
+                    else ()
+                        set(_zstd_libname "libzstd.a")
+                    endif ()
+                endif ()
+
+                if (MANAPICORE_DEPENDENCY_FETCH_OUTPUT)
+                    set(ZSTD_LIBRARIES "${MANAPICORE_DEPENDENCY_FETCH_OUTPUT}/zstd/${_zstd_libname}")
+                else ()
+                    set(ZSTD_LIBRARIES "${MANAPICORE_ZSTD_INSTALL_DIR}/${CMAKE_INSTALL_LIBDIR}/${_zstd_libname}")
+                endif ()
+
+                set(ZSTD_INCLUDE_DIRS $<BUILD_INTERFACE:${MANAPICORE_ZSTD_INSTALL_DIR}/include>)
+
+                ExternalProject_Add(
+                        zstd
+                        PREFIX "${MANAPICORE_DEPS_PREFIX}"
+                        DOWNLOAD_NAME "zstd-v1.6.0.zip"
+                        URL "https://github.com/meta/zstd/archive/refs/tags/v1.6.0.zip"
+                        URL_HASH SHA256=0294cd016b19b32f063fea37fac182083ebcc3d0c92229afe968b1b646588e79
+                        CMAKE_ARGS
+                        -DCMAKE_INSTALL_PREFIX:PATH=${MANAPICORE_ZSTD_INSTALL_DIR}
+                        -DZSTD_BUILD_SHARED=${_zstd_build_shared}
+                        -DZSTD_BUILD_STATIC=${_zstd_build_static}
+                        -DZSTD_BUILD_PROGRAMS=OFF
+                        -DZSTD_BUILD_TESTS=OFF
+                        BUILD_BYPRODUCTS "${ZSTD_LIBRARIES}"
+                )
+                set(MANAPICORE_ZSTD_DEPENDENCY_FETCH ON)
+            else ()
+                set(MANAPICORE_ZSTD_DEPENDENCY OFF)
+            endif ()
+        endif ()
+    endif ()
+
+    if (MANAPICORE_CPPTRACE_DEPENDENCY)
+        include(./cmake/FindCppTrace.cmake)
+        if (NOT CPPTRACE_FOUND)
+            set(MANAPICORE_CPPTRACE_DEPENDENCY OFF)
+        endif ()
+    endif ()
+
+    if (MANAPICORE_NGHTTP2_DEPENDENCY)
+        if (MANAPICORE_NGHTTP2_SYSTEM_DISABLE)
+            set(LIBNGHTTP2_FOUND OFF)
+        else ()
+            include(./cmake/FindLibNgHttp2.cmake)
+        endif ()
+        # set(LIBNGHTTP2_FOUND OFF)
+        set(MANAPICORE_NGHTTP2_DEPENDENCY_FETCH OFF)
+        if (NOT LIBNGHTTP2_FOUND OR MANAPICORE_NGHTTP2_DEPENDENCY_FETCH_ONLY)
+            if (MANAPICORE_DEPENDENCY_FETCH)
+                if (MANAPICORE_DEPENDENCY_FETCH_SHARED)
+                    set(MANAPICORE_LIBNGHTTP2_LIBNAME "${CMAKE_SHARED_LIBRARY_PREFIX}nghttp2${CMAKE_SHARED_LIBRARY_SUFFIX}")
+                else ()
+                    set(MANAPICORE_LIBNGHTTP2_LIBNAME "${CMAKE_STATIC_LIBRARY_PREFIX}nghttp2${CMAKE_STATIC_LIBRARY_SUFFIX}")
+                endif ()
+
+                set(MANAPICORE_LIBNGHTTP2_INSTALL_DIR ${MANAPICORE_DEPS_PREFIX}/${CMAKE_INSTALL_LIBDIR}/libnghttp2)
+
+                if (MANAPICORE_DEPENDENCY_FETCH_OUTPUT)
+                    set(LIBNGHTTP2_LIBRARIES "${MANAPICORE_DEPENDENCY_FETCH_OUTPUT}/nghttp2/${MANAPICORE_LIBNGHTTP2_LIBNAME}")
+                else ()
+                    set(LIBNGHTTP2_LIBRARIES "${MANAPICORE_LIBNGHTTP2_INSTALL_DIR}/${CMAKE_INSTALL_LIBDIR}/${MANAPICORE_LIBNGHTTP2_LIBNAME}")
+                endif ()
+
+                set(LIBNGHTTP2_INCLUDE_DIRS $<BUILD_INTERFACE:${MANAPICORE_LIBNGHTTP2_INSTALL_DIR}/include>)
+                set(LIBNGHTTP2_FOUND ON)
+
+                ExternalProject_Add(
+                        libnghttp2
+                        PREFIX "${MANAPICORE_DEPS_PREFIX}"
+                        GIT_REPOSITORY https://github.com/nghttp2/nghttp2
+                        GIT_TAG v1.66.0
+                        CMAKE_ARGS
+                        -DCMAKE_INSTALL_PREFIX:PATH=${MANAPICORE_LIBNGHTTP2_INSTALL_DIR}
+                        -DBUILD_SHARED_LIBS=${MANAPICORE_DEPENDENCY_FETCH_SHARED}
+                        -DBUILD_STATIC_LIBS=$<NOT:$<BOOL:${MANAPICORE_DEPENDENCY_FETCH_SHARED}>>
+                        -DENABLE_APP=OFF
+                        -DENABLE_EXAMPLES=OFF
+                        -DENABLE_HPACK_TOOLS=OFF
+                        -DBUILD_TESTING=OFF
+                        BUILD_BYPRODUCTS "${LIBNGHTTP2_LIBRARIES}"
+                )
+                set(MANAPICORE_NGHTTP2_DEPENDENCY_FETCH ON)
+            else ()
+                set(MANAPICORE_NGHTTP2_DEPENDENCY OFF)
+            endif ()
+        endif ()
+    endif ()
+
+    if (MANAPICORE_CURL_DEPENDENCY)
+        if (MANAPICORE_CURL_SYSTEM_DISABLE)
+            set(CURL_FOUND OFF)
+        else ()
+            pkg_check_modules(CURL libcurl)
+        endif ()
+        set(MANAPICORE_CURL_DEPENDENCY_FETCH OFF)
+        # set(CURL_FOUND OFF)
+        if (NOT CURL_FOUND OR MANAPICORE_CURL_DEPENDENCY_FETCH_ONLY)
+            if (MANAPICORE_DEPENDENCY_FETCH)
+                set(MANAPICORE_CURL_INSTALL_DIR ${MANAPICORE_DEPS_PREFIX}/${CMAKE_INSTALL_LIBDIR}/curl)
+
+                if (MANAPICORE_DEPENDENCY_FETCH_SHARED)
+                    set(MANAPICORE_CURL_LIBNAME "${CMAKE_SHARED_LIBRARY_PREFIX}curl${CMAKE_SHARED_LIBRARY_SUFFIX}")
+                else ()
+                    set(MANAPICORE_CURL_LIBNAME "${CMAKE_STATIC_LIBRARY_PREFIX}curl${CMAKE_STATIC_LIBRARY_SUFFIX}")
+                    # a static libcurl: curl.h must not declare dllimport
+                    set(MANAPICORE_CURL_STATIC ON)
+                endif ()
+
+                if (MANAPICORE_DEPENDENCY_FETCH_OUTPUT)
+                    set(CURL_LIBRARIES "${MANAPICORE_DEPENDENCY_FETCH_OUTPUT}/curl/${MANAPICORE_CURL_LIBNAME}")
+                else ()
+                    set(CURL_LIBRARIES "${MANAPICORE_CURL_INSTALL_DIR}/${CMAKE_INSTALL_LIBDIR}/${MANAPICORE_CURL_LIBNAME}")
+                endif ()
+
+                set(CURL_INCLUDE_DIRS $<BUILD_INTERFACE:${MANAPICORE_CURL_INSTALL_DIR}/include>)
+
+                set(CURL_EXTRA_CMAKE_ARGS)
+
+                if ("minimum" IN_LIST MANAPICORE_CURL_DEPENDENCY_FETCH_BUILD)
+                    list(APPEND CURL_EXTRA_CMAKE_ARGS
+                            -DBUILD_CURL_EXE=OFF
+                            -DBUILD_TESTING=OFF
+                            -DBUILD_LIBCURL_DOCS=OFF
+                            -DBUILD_MISC_DOCS=OFF
+                            -DENABLE_CURL_MANUAL=OFF
+
+                            # Только HTTP и HTTPS (отключает FTP, SFTP, SMTP, POP3, IMAP, TELNET, TFTP, GOPHER, RTSP, MQTT, DICT, SMB, FILE)
+                            -DHTTP_ONLY=ON
+                            -DCURL_DISABLE_LDAP=ON
+                            -DCURL_DISABLE_LDAPS=ON
+                            -DCURL_DISABLE_WEBSOCKETS=ON
+
+                            # Отключаем все сжатия
+                            -DCURL_BROTLI=OFF
+                            -DCURL_ZSTD=OFF
+                            -DCURL_ZLIB=OFF
+
+                            # Отключаем IDN, PSL и прочие сетевые/парсинговые библиотеки
+                            -DCURL_USE_LIBPSL=OFF
+                            -DUSE_LIBIDN2=OFF
+                            -DUSE_APPLE_IDN=OFF
+                            -DUSE_WIN32_IDN=OFF
+                            -DCURL_USE_LIBSSH2=OFF
+                            -DCURL_USE_LIBSSH=OFF
+                            -DUSE_LIBRTMP=OFF
+                            -DUSE_LIBUV=OFF
+                            -DENABLE_ARES=OFF
+
+                            # Отключаем системную аутентификацию и прокси-библиотеки (Kerberos, GSSAPI, NTLM, SASL)
+                            -DCURL_USE_GSASL=OFF
+                            -DCURL_USE_GSSAPI=OFF
+                            -DCURL_DISABLE_NTLM=ON
+                            -DCURL_DISABLE_NEGOTIATE_AUTH=ON
+                            -DCURL_DISABLE_KERBEROS_AUTH=ON
+                            -DCURL_DISABLE_AWS=ON
+
+                            # Отключаем HTTP/2 и HTTP/3 (затем включаются вашими флагами ниже)
+                            -DUSE_NGHTTP2=OFF
+                            -DUSE_NGHTTP3=OFF
+                            -DUSE_NGTCP2=OFF
+                            -DUSE_QUICHE=OFF
+                            -DUSE_MSH3=OFF
+
+                            # Отключаем все TLS-бэкенды (затем нужный включается вашими флагами ниже)
+                            -DCURL_USE_OPENSSL=OFF
+                            -DCURL_USE_WOLFSSL=OFF
+                            -DCURL_USE_MBEDTLS=OFF
+                            -DCURL_USE_GNUTLS=OFF
+                            -DCURL_USE_RUSTLS=OFF
+                            -DCURL_USE_BEARSSL=OFF
+                            -DCURL_USE_SECTRANSP=OFF
+                            -DCURL_USE_SCHANNEL=OFF
+
+                    )
+                endif()
 
                 set(CURL_EXTRA_DEPS_NGHTTP2 OFF)
                 set(CURL_EXTRA_DEPS_WOLFSSL OFF)
+                set(CURL_EXTRA_DEPS_ZLIB OFF)
+                set(CURL_EXTRA_DEPS_ZSTD OFF)
+                set(CURL_EXTRA_DEPS_BROTLI OFF)
 
                 if ("nghttp2" IN_LIST MANAPICORE_CURL_DEPENDENCY_FETCH_BUILD)
                     list(APPEND CURL_EXTRA_CMAKE_ARGS -DUSE_NGHTTP2=ON)
@@ -464,6 +775,99 @@ if (MANAPICORE_BUILD_METHOD STREQUAL "conan")
                     endif()
                 endif()
 
+                if ("zlib" IN_LIST MANAPICORE_CURL_DEPENDENCY_FETCH_BUILD)
+                    list(APPEND CURL_EXTRA_CMAKE_ARGS
+                            -DCURL_ZLIB=ON
+                    )
+
+                    if (ZLIB_FOUND)
+                        if (MANAPICORE_ZLIB_DEPENDENCY_FETCH)
+                            set(CURL_EXTRA_DEPS_ZLIB ON)
+                        endif()
+
+                        list(APPEND CURL_EXTRA_CMAKE_ARGS
+                                -DZLIB_LIBRARY=${ZLIB_LIBRARIES}
+                                -DZLIB_INCLUDE_DIR=${MANAPICORE_ZLIB_INSTALL_DIR}/include
+                        )
+                    endif()
+                endif()
+
+                # --- ZSTD ---
+                if ("zstd" IN_LIST MANAPICORE_CURL_DEPENDENCY_FETCH_BUILD)
+                    list(APPEND CURL_EXTRA_CMAKE_ARGS
+                            -DCURL_ZSTD=ON
+                    )
+
+                    if (ZSTD_FOUND)
+                        if (MANAPICORE_ZSTD_DEPENDENCY_FETCH)
+                            set(CURL_EXTRA_DEPS_ZSTD ON)
+                        endif()
+
+                        list(APPEND CURL_EXTRA_CMAKE_ARGS
+                                -DZSTD_LIBRARY=${ZSTD_LIBRARIES}
+                                -DZSTD_INCLUDE_DIR=${MANAPICORE_ZSTD_INSTALL_DIR}/include
+                        )
+                    endif()
+                endif()
+
+                if ("brotli" IN_LIST MANAPICORE_CURL_DEPENDENCY_FETCH_BUILD)
+                    list(APPEND CURL_EXTRA_CMAKE_ARGS
+                            -DCURL_BROTLI=ON
+                    )
+
+                    if (BROTLI_FOUND)
+                        if (MANAPICORE_BROTLI_DEPENDENCY_FETCH)
+                            set(CURL_EXTRA_DEPS_BROTLI ON)
+                        endif()
+
+                        # --- Извлекаем пути по ключевому слову из BROTLI_LIBRARIES ---
+                        set(_brotli_common_lib "")
+                        set(_brotli_dec_lib    "")
+
+                        foreach (_lib IN LISTS BROTLI_LIBRARIES)
+                            get_filename_component(_name "${_lib}" NAME)
+                            string(TOLOWER "${_name}" _name_lc)
+
+                            if (_name_lc MATCHES "brotlicommon")
+                                set(_brotli_common_lib "${_lib}")
+                            elseif (_name_lc MATCHES "brotlidec")
+                                set(_brotli_dec_lib "${_lib}")
+                            endif ()
+                        endforeach ()
+
+                        # --- Проверка, что нашли всё необходимое ---
+                        if (NOT _brotli_common_lib)
+                            message(FATAL_ERROR
+                                    "Brotli: brotlicommon не найдена в BROTLI_LIBRARIES=${BROTLI_LIBRARIES}")
+                        endif ()
+                        if (NOT _brotli_dec_lib)
+                            message(FATAL_ERROR
+                                    "Brotli: brotlidec не найдена в BROTLI_LIBRARIES=${BROTLI_LIBRARIES}")
+                        endif ()
+
+                        # --- Include-каталог: берём из find-результата, если он есть ---
+                        if (BROTLI_INCLUDE_DIR)
+                            set(_brotli_inc "${BROTLI_INCLUDE_DIR}")
+                        elseif (BROTLI_INCLUDE_DIRS)
+                            list(GET BROTLI_INCLUDE_DIRS 0 _brotli_inc)
+                        elseif (MANAPICORE_BROTLI_INSTALL_DIR)
+                            set(_brotli_inc "${MANAPICORE_BROTLI_INSTALL_DIR}/include")
+                        else ()
+                            message(FATAL_ERROR "Brotli: не удалось определить include-каталог")
+                        endif ()
+
+                        list(APPEND CURL_EXTRA_CMAKE_ARGS
+                                -DBROTLI_INCLUDE_DIR=${_brotli_inc}
+                                -DBROTLICOMMON_LIBRARY=${_brotli_common_lib}
+                                -DBROTLIDEC_LIBRARY=${_brotli_dec_lib}
+                        )
+
+                        unset(_brotli_common_lib)
+                        unset(_brotli_dec_lib)
+                        unset(_brotli_inc)
+                    endif()
+                endif()
+
                 ExternalProject_Add(
                         curl
                         PREFIX "${MANAPICORE_DEPS_PREFIX}"
@@ -483,6 +887,18 @@ if (MANAPICORE_BUILD_METHOD STREQUAL "conan")
 
                 if (CURL_EXTRA_DEPS_WOLFSSL)
                     add_dependencies(curl wolfssl)
+                endif()
+
+                if (CURL_EXTRA_DEPS_BROTLI)
+                    add_dependencies(curl brotli)
+                endif()
+
+                if (CURL_EXTRA_DEPS_ZSTD)
+                    add_dependencies(curl zstd)
+                endif()
+
+                if (CURL_EXTRA_DEPS_ZLIB)
+                    add_dependencies(curl zlib)
                 endif()
 
                 set(MANAPICORE_CURL_DEPENDENCY_FETCH ON)
@@ -513,7 +929,6 @@ string(REPLACE "{{ VAR_MANAPICORE_WOLFSSL_WITH_ALPN }}" $<BOOL:${MANAPICORE_WOLF
 string(REPLACE "{{ VAR_MANAPICORE_BROTLI_DEPENDENCY }}" $<BOOL:${MANAPICORE_BROTLI_DEPENDENCY}> TEXT "${TEXT}")
 string(REPLACE "{{ VAR_MANAPICORE_ZSTD_DEPENDENCY }}" $<BOOL:${MANAPICORE_ZSTD_DEPENDENCY}> TEXT "${TEXT}")
 string(REPLACE "{{ VAR_MANAPICORE_NGHTTP2_DEPENDENCY }}" $<BOOL:${MANAPICORE_NGHTTP2_DEPENDENCY}> TEXT "${TEXT}")
-string(REPLACE "{{ VAR_MANAPICORE_NGHTTP3_DEPENDENCY }}" $<BOOL:${MANAPICORE_NGHTTP3_DEPENDENCY}> TEXT "${TEXT}")
 string(REPLACE "{{ VAR_MANAPICORE_CPPTRACE_DEPENDENCY }}" $<BOOL:${MANAPICORE_CPPTRACE_DEPENDENCY}> TEXT "${TEXT}")
 string(REPLACE "{{ VAR_MANAPICORE_STD_BACKTRACE_DEPENDENCY }}" $<BOOL:${MANAPICORE_STD_BACKTRACE_DEPENDENCY}> TEXT "${TEXT}")
 string(REPLACE "{{ VAR_MANAPICORE_IS_SHARED }}" $<BOOL:${BUILD_SHARED_LIBS}> TEXT "${TEXT}")
@@ -544,24 +959,24 @@ set(MANAPICORE_HTTP_FILES
         include/manapicore/hash/ManapiHash.hpp
         ${CMAKE_CURRENT_BINARY_DIR}/include/ManapiParams.hpp
 
-        src/ManapiThreadPool.cpp
+        src/rt/ManapiThreadPool.cpp
         src/ManapiUtils.cpp
         src/json/ManapiJson.cpp
-        src/ManapiBigint.cpp
+        src/num/ManapiBigint.cpp
         src/compress/ManapiCompress.cpp
-        src/fs/ManapiFilesystem.cpp
+        src/io/ManapiFilesystem.cpp
         src/hash/ManapiSHA256.cpp
-        src/ManapiFetch.cpp
+        src/io/ManapiFetch.cpp
         src/json/ManapiJsonMask.cpp
         include/manapicore/cache/ManapiLRU.hpp
-        src/ManapiTimerPool.cpp
-        src/ManapiUnicode.cpp
+        src/rt/ManapiTimerPool.cpp
+        src/encoding/ManapiUnicode.cpp
         src/json/ManapiJsonBuilder.cpp
-        src/std/ManapiBeforeDelete.cpp
-        src/http/ManapiHttpMime.cpp
-        src/http/ManapiFormData.cpp
+        src/rt/ManapiBeforeDelete.cpp
+        src/io/http/ManapiHttpMime.cpp
+        src/io/http/ManapiFormData.cpp
         include/manapicore/io/http/ManapiFormData.hpp
-        src/ManapiAsync.cpp
+        src/rt/ManapiAsync.cpp
         include/manapicore/rt/ManapiFuture.hpp
         include/manapicore/rt/ManapiMutex.hpp
         include/manapicore/rt/ManapiStopToken.hpp
@@ -576,19 +991,19 @@ set(MANAPICORE_HTTP_FILES
         include/manapicore/log/ManapiDebug.hpp
         include/manapicore/ManapiTime.hpp
         include/manapicore/text/ManapiString.hpp
-        src/ManapiString.cpp
+        src/text/ManapiString.cpp
         include/manapicore/num/ManapiMath.hpp
-        src/ManapiMath.cpp
+        src/num/ManapiMath.cpp
         include/manapicore/io/http/ManapiHttpUtils.hpp
-        src/http/ManapiHttpUtils.cpp
+        src/io/http/ManapiHttpUtils.cpp
         include/manapicore/rt/ManapiEventLoop.hpp
-        src/ManapiEventLoop.cpp
+        src/rt/ManapiEventLoop.cpp
         include/manapicore/rt/ManapiRuntime.hpp
-        src/std/ManapiContext.cpp
-        src/std/ManapiMutex.cpp
-        src/std/ManapiStopToken.cpp
+        src/rt/ManapiContext.cpp
+        src/rt/ManapiMutex.cpp
+        src/rt/ManapiStopToken.cpp
         include/manapicore/io/ManapiFileStream.hpp
-        src/fs/ManapiFileStream.cpp
+        src/io/ManapiFileStream.cpp
         include/manapicore/ext/pq/PostgreClient.hpp
         include/manapicore/rt/ManapiSocket.hpp
         include/manapicore/ext/pq/PostgreResult.hpp
@@ -602,55 +1017,51 @@ set(MANAPICORE_HTTP_FILES
         include/manapicore/rt/ManapiParallelRun.hpp
         include/manapicore/io/ManapiFetch2.hpp
         include/manapicore/rt/ManapiTimer.hpp
-        src/ManapiTimerObject.cpp
+        src/rt/ManapiTimerObject.cpp
         include/manapicore/mem/ManapiBuffer.hpp
-        src/std/ManapiBuffer.cpp
+        src/mem/ManapiBuffer.cpp
         include/manapicore/mem/ManapiAllocator.hpp
-        src/ManapiInitTools.cpp
+        src/log/ManapiInitTools.cpp
         include/manapicore/io/http/ManapiFileTransferInfo.hpp
-        src/std/ManapiSocket.cpp
+        src/rt/ManapiSocket.cpp
         include/manapicore/rt/ManapiCancelToken.hpp
-        src/std/ManapiCancelToken.cpp
+        src/rt/ManapiCancelToken.cpp
         include/manapicore/io/http/ManapiURLDecodeStream.hpp
-        src/http/ManapiURLDecodeStream.cpp
-        src/http/ManapiURLParams.cpp
+        src/io/http/ManapiURLDecodeStream.cpp
+        src/io/http/ManapiURLParams.cpp
         include/manapicore/io/http/ManapiURLParams.hpp
-        src/http/ManapiHttpTypes.cpp
+        src/io/http/ManapiHttpTypes.cpp
         src/encoding/ManapiURL.cpp
         include/manapicore/ManapiVersions.hpp
-        src/std/ManapiLogger.cpp
+        src/log/ManapiLogger.cpp
         include/manapicore/log/ManapiLogger.hpp
         include/manapicore/rt/ManapiEventStructures.hpp
-        src/ManapiEventStructures.cpp
+        src/rt/ManapiEventStructures.cpp
         src/detail/ManapiWindows.hpp
         src/crypto/ManapiCryptoUtils.cpp
         src/detail/ManapiHttpStructs.hpp
         src/detail/ManapiDefaultErrors.hpp
         include/manapicore/rt/ManapiProcess.hpp
-        src/ManapiProcess.cpp
+        src/rt/ManapiProcess.cpp
         include/manapicore/rt/ManapiThreadsMutex.hpp
-        src/std/ManapiThreadsMutex.cpp
+        src/rt/ManapiThreadsMutex.cpp
         include/manapicore/rt/ManapiEasyCancelToken.hpp
-        src/std/ManapiEasyCancelToken.cpp
-        src/ManapiMemoryPool.cpp
+        src/rt/ManapiEasyCancelToken.cpp
+        src/mem/ManapiMemoryPool.cpp
         include/manapicore/mem/ManapiSlice.hpp
-        src/std/ManapiSlice.cpp
+        src/mem/ManapiSlice.cpp
         src/detail/ManapiJsonMaskUtils.hpp
         src/detail/ManapiDebug.hpp
         include/manapicore/ManapiUtils.hpp
-        include/manapicore/ext/ManapiGrpc.hpp
-        src/ManapiGrpc.cpp
-        src/detail/ManapiInternalGrpc.hpp
         include/manapicore/io/ManapiDns.hpp
-        src/ManapiDns.cpp
+        src/io/ManapiDns.cpp
         src/ManapiTime.cpp
         src/crypto/ManapiBase64.cpp
-        src/ManapiFetch2.cpp
-        src/ManapiDebug.cpp
+        src/io/ManapiFetch2.cpp
+        src/log/ManapiDebug.cpp
         src/detail/ManapiEventStructuresInternal.hpp
         include/manapicore/ext/ManapiMustache.hpp
         src/detail/ManapiHttpInternal.hpp
-        src/http/ManapiNgHttp3Interface.cpp
         include/manapicore/rt/ManapiFunction.hpp
         include/manapicore/ext/pq/PostgreError.hpp
         src/detail/ManapiEventLoopCurl.hpp
@@ -660,7 +1071,7 @@ set(MANAPICORE_HTTP_FILES
         include/manapicore/json/ManapiJsonInternal.hpp
         src/detail/ManapiAsyncInternal.hpp
         include/manapicore/rt/ManapiChannel.hpp
-        src/std/ManapiChannel.cpp
+        src/rt/ManapiChannel.cpp
         src/hash/ManapiHash.cpp
 )
 
@@ -672,10 +1083,26 @@ if (MANAPICORE_BUILD_TYPE STREQUAL "exe" OR MANAPICORE_BUILD_TYPE STREQUAL "test
     # EXE
     message(STATUS "Build type 'exe'")
 
-            endif()
 
 
+    if (MANAPICORE_BUILD_TYPE STREQUAL "exe")
+        add_executable(${PROJECT_NAME})
+    endif ()
 
+    target_compile_definitions(${PROJECT_NAME} PRIVATE MANAPICORE_HTTP_AS_EXECUTABLE)
+    target_sources(${PROJECT_NAME} PRIVATE main.cpp impl.cpp ${MANAPICORE_HTTP_FILES} ${PROTO_SRCS} ${PROTO_HDRS})
+
+#    target_sources(${PROJECT_NAME} PUBLIC
+#            FILE_SET CXX_MODULES
+#            BASE_DIRS ${CMAKE_SOURCE_DIR}/modules
+#            FILES ${MANAPICORE_MODULES}
+#    )
+
+else ()
+    if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+        set(CMAKE_C_FLAGS_RELEASE "${CMAKE_C_FLAGS_RELEASE} -s")
+        set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -s")
+    endif()
     # LIB
     message(STATUS "Build type 'lib'")
 
@@ -753,8 +1180,8 @@ target_link_libraries(${PROJECT_NAME} PRIVATE Threads::Threads ${CMAKE_DL_LIBS})
 if (MANAPICORE_BUILD_METHOD STREQUAL "conan")
     message(STATUS ${libuv_INCLUDE_DIR})
     if (NOT EXISTS "${CMAKE_BINARY_DIR}/include/manapicore/ext/uv.h")
-        file(COPY ${libuv_INCLUDE_DIR}/uv DESTINATION ${CMAKE_BINARY_DIR}/include/ext FILES_MATCHING PATTERN "*.h")
-        file(COPY ${libuv_INCLUDE_DIR}/uv.h DESTINATION ${CMAKE_BINARY_DIR}/include/ext FILES_MATCHING PATTERN "*.h")
+        file(COPY ${libuv_INCLUDE_DIR}/uv DESTINATION ${CMAKE_BINARY_DIR}/include/manapicore/ext FILES_MATCHING PATTERN "*.h")
+        file(COPY ${libuv_INCLUDE_DIR}/uv.h DESTINATION ${CMAKE_BINARY_DIR}/include/manapicore/ext FILES_MATCHING PATTERN "*.h")
         if (NOT EXISTS "${CMAKE_BINARY_DIR}/include/manapicore/ext/uv.h")
             message( FATAL_ERROR "Failed to copy uv.h from ${libuv_INCLUDE_DIR}" )
         endif()
@@ -778,12 +1205,12 @@ if (MANAPICORE_BUILD_METHOD STREQUAL "conan")
         target_link_libraries(${PROJECT_NAME} PUBLIC gmp::gmp)
     endif ()
 
-    if (MANAPICORE_ZLIB_DEPENDENCY)
-        target_link_libraries(${PROJECT_NAME} PUBLIC ZLIB::ZLIB)
-    endif ()
-
     if (MANAPICORE_CURL_DEPENDENCY)
         target_link_libraries(${PROJECT_NAME} PUBLIC CURL::libcurl)
+    endif ()
+
+    if (MANAPICORE_ZLIB_DEPENDENCY)
+        target_link_libraries(${PROJECT_NAME} PUBLIC ZLIB::ZLIB)
     endif ()
 
     if (MANAPICORE_OPENSSL_DEPENDENCY)
@@ -807,6 +1234,28 @@ if (MANAPICORE_BUILD_METHOD STREQUAL "conan")
     endif ()
 
 
+    if (MANAPICORE_ZSTD_DEPENDENCY)
+        target_link_libraries(${PROJECT_NAME} PUBLIC ${zstd_COMPONENT_NAMES})
+    endif ()
+
+    if (MANAPICORE_NGHTTP2_DEPENDENCY)
+        target_link_libraries(${PROJECT_NAME} PUBLIC libnghttp2::libnghttp2)
+    endif ()
+
+    target_link_libraries(${PROJECT_NAME} PUBLIC
+            ${CONAN_LIBS}
+    )
+else ()
+    message(STATUS "libuv: libs=${LIBUV_LIBRARIES} include=${LIBUV_INCLUDE_DIRS}")
+    target_link_libraries       (${PROJECT_NAME} PUBLIC "$<LINK_LIBRARY:WHOLE_ARCHIVE,${LIBUV_LIBRARIES}>")
+    target_include_directories  (${PROJECT_NAME} PUBLIC ${LIBUV_INCLUDE_DIRS})
+
+    if (MANAPICORE_BUILD_TYPE STREQUAL "exe")
+        message(STATUS "libpq: libs=${PostgreSQL_LIBRARIES} include=${PostgreSQL_INCLUDE_DIRS}")
+        target_link_libraries(${PROJECT_NAME} PUBLIC ${PostgreSQL_LIBRARIES})
+        target_include_directories(${PROJECT_NAME} PUBLIC ${PostgreSQL_INCLUDE_DIRS})
+    endif()
+
     if (MANAPICORE_QT_DEPENDENCY)
         message(STATUS "qt: libs=Qt6::Core Qt6::Widgets Qt6::Quick")
         target_link_libraries(${PROJECT_NAME} PUBLIC Qt6::Core Qt6::Widgets Qt6::Quick)
@@ -818,16 +1267,22 @@ if (MANAPICORE_BUILD_METHOD STREQUAL "conan")
         target_include_directories(${PROJECT_NAME} PUBLIC ${GMP_INCLUDE_DIRS})
     endif ()
 
-    if (MANAPICORE_ZLIB_DEPENDENCY)
-        message(STATUS "zlib: libs=${ZLIB_LIBRARIES} include=${ZLIB_INCLUDE_DIRS}")
-        target_link_libraries(${PROJECT_NAME} PUBLIC ${ZLIB_LIBRARIES})
-        target_include_directories(${PROJECT_NAME} PUBLIC ${ZLIB_INCLUDE_DIRS})
-    endif ()
-
     if (MANAPICORE_CURL_DEPENDENCY)
         message(STATUS "curl: libs=${CURL_LIBRARIES} include=${CURL_INCLUDE_DIRS}")
         target_link_libraries(${PROJECT_NAME} PUBLIC ${CURL_LIBRARIES})
         target_include_directories(${PROJECT_NAME} PUBLIC ${CURL_INCLUDE_DIRS})
+
+        if (MANAPICORE_CURL_STATIC)
+            # a static libcurl does not export __imp_ symbols: curl.h must not
+            # declare the functions as dllimport (Windows)
+            target_compile_definitions(${PROJECT_NAME} PUBLIC CURL_STATICLIB)
+        endif ()
+    endif ()
+
+    if (MANAPICORE_ZLIB_DEPENDENCY)
+        message(STATUS "zlib: libs=${ZLIB_LIBRARIES} include=${ZLIB_INCLUDE_DIRS}")
+        target_link_libraries(${PROJECT_NAME} PUBLIC ${ZLIB_LIBRARIES})
+        target_include_directories(${PROJECT_NAME} PUBLIC ${ZLIB_INCLUDE_DIRS})
     endif ()
 
     if (MANAPICORE_OPENSSL_DEPENDENCY)
@@ -873,11 +1328,38 @@ if (MANAPICORE_BUILD_METHOD STREQUAL "conan")
         target_include_directories(${PROJECT_NAME} PUBLIC ${ZSTD_INCLUDE_DIRS})
     endif ()
 
+
+    if (MANAPICORE_NGHTTP2_DEPENDENCY)
+        message(STATUS "nghttp2: libs=${LIBNGHTTP2_LIBRARIES} include=${LIBNGHTTP2_INCLUDE_DIRS}")
+        target_link_libraries(${PROJECT_NAME} PUBLIC ${LIBNGHTTP2_LIBRARIES})
+        target_include_directories(${PROJECT_NAME} PUBLIC ${LIBNGHTTP2_INCLUDE_DIRS})
+    endif ()
+
+    if (MANAPICORE_CPPTRACE_DEPENDENCY)
+        message(STATUS "cpptrace: libs=${CPPTRACE_LIBRARIES} ${CPPTRACE_DWARF_LIBRARIES} include=${CPPTRACE_INCLUDE_DIRS}")
+        target_link_libraries(${PROJECT_NAME} PUBLIC ${CPPTRACE_LIBRARIES} ${CPPTRACE_DWARF_LIBRARIES})
+        target_include_directories(${PROJECT_NAME} PUBLIC ${CPPTRACE_INCLUDE_DIRS})
+    endif ()
+
+    if (NOT EXISTS "${CMAKE_BINARY_DIR}/include/uv.h" AND EXISTS "${copy_MANAPICORE_LIBUV_INSTALL_DIR}/uv.h")
+        if (MANAPICORE_LIBUV_INSTALL_DIR)
+            set(copy_MANAPICORE_LIBUV_INSTALL_DIR ${MANAPICORE_LIBUV_INSTALL_DIR})
+        else()
+            if (LIBUV_INCLUDE_DIRS)
+                set(copy_MANAPICORE_LIBUV_INSTALL_DIR ${LIBUV_INCLUDE_DIRS})
+            else()
+                if (EXISTS "/usr/include/uv.h")
+                    set(copy_MANAPICORE_LIBUV_INSTALL_DIR "/usr/include")
+                elseif (EXISTS "/usr/include/x86_64-linux-gnu/uv.h")
+                    set(copy_MANAPICORE_LIBUV_INSTALL_DIR "/usr/include/x86_64-linux-gnu")
+                elseif (MANAPICORE_INSTALL_ARCH)
+                    set(copy_MANAPICORE_LIBUV_INSTALL_DIR "/usr/include${MANAPICORE_INSTALL_ARCH}")
+                endif()
             endif()
         endif()
 
-        file(COPY ${copy_MANAPICORE_LIBUV_INSTALL_DIR}/uv DESTINATION ${CMAKE_BINARY_DIR}/include/ext FILES_MATCHING PATTERN "*.h")
-        file(COPY ${copy_MANAPICORE_LIBUV_INSTALL_DIR}/uv.h DESTINATION ${CMAKE_BINARY_DIR}/include/ext FILES_MATCHING PATTERN "*.h")
+        file(COPY ${copy_MANAPICORE_LIBUV_INSTALL_DIR}/uv DESTINATION ${CMAKE_BINARY_DIR}/include/manapicore/ext FILES_MATCHING PATTERN "*.h")
+        file(COPY ${copy_MANAPICORE_LIBUV_INSTALL_DIR}/uv.h DESTINATION ${CMAKE_BINARY_DIR}/include/manapicore/ext FILES_MATCHING PATTERN "*.h")
 
         if (NOT EXISTS "${CMAKE_BINARY_DIR}/include/manapicore/ext/uv.h")
             message( FATAL_ERROR "Failed to copy uv.h from ${libuv_CONAN_INCLUDE_DIRS}" )
@@ -894,6 +1376,14 @@ if (MANAPICORE_ZLIB_DEPENDENCY_FETCH)
     add_dependencies(${PROJECT_NAME} zlib)
 endif ()
 
+if (MANAPICORE_ZSTD_DEPENDENCY_FETCH)
+    add_dependencies(${PROJECT_NAME} zstd)
+endif ()
+
+if (MANAPICORE_BROTLI_DEPENDENCY_FETCH)
+    add_dependencies(${PROJECT_NAME} brotli)
+endif ()
+
 if (MANAPICORE_LIBUV_DEPENDENCY_FETCH)
     add_dependencies(${PROJECT_NAME} libuv)
 endif ()
@@ -905,10 +1395,6 @@ endif ()
 
 if (MANAPICORE_NGHTTP2_DEPENDENCY_FETCH)
     add_dependencies(${PROJECT_NAME} libnghttp2)
-endif ()
-
-if (MANAPICORE_NGHTTP3_DEPENDENCY_FETCH)
-    add_dependencies(${PROJECT_NAME} libnghttp3)
 endif ()
 
 if (MANAPICORE_WOLFSSL_DEPENDENCY_FETCH)
@@ -1020,7 +1506,7 @@ else ()
 #            FILE_SET HEADERS DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/${PROJECTNAME}
     )
 
-    install(DIRECTORY include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/${PROJECT_NAME})
+    install(DIRECTORY include/manapicore/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/${PROJECT_NAME})
     install(DIRECTORY ${CMAKE_BINARY_DIR}/include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/${PROJECT_NAME})
 
     install(EXPORT manapicore-targets

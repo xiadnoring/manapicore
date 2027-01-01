@@ -135,7 +135,7 @@ static std::unique_ptr<manapi::json_mask_object_t> json_mask_initial_resolve_dat
 repeat:
 
         std::string type;
-        int ntype;
+        int ntype = manapi::json::type_null;
 
         bool bracket = false;
         bool square_bracket = false;

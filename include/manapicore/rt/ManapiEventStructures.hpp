@@ -3,7 +3,7 @@
 #include <type_traits>
 #include <memory>
 
-#include <ext/uv.h>
+#include <manapicore/ext/uv.h>
 #include <manapicore/ManapiUtils.hpp>
 #include <manapicore/ManapiErrors.hpp>
 #include <manapicore/log/ManapiDebug.hpp>

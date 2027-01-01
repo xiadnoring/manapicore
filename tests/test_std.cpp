@@ -202,7 +202,7 @@ UTEST(std_string, chain_3) {
 
     ASSERT_TRUE(b.size() == a.size());
 
-    int cnt=0;
+    std::size_t cnt = 0;
 
     auto bit = b.begin();
     auto ait = a.begin();
@@ -227,12 +227,12 @@ UTEST(std_string, chain_4) {
         values.push_back(s);
     }
 
-    for (int i = 0; i < 500; i++) {
-        int p = (int)manapi::num::fast_random(0, a.size() - 1);
+    for (std::size_t i = 0; i < 500; i++) {
+        auto p = static_cast<std::size_t>(manapi::num::fast_random(0, a.size() - 1));
         ASSERT_TRUE(*its[p] == values[p]);
         a.erase(its[p]);
-        values.erase(values.begin() + p);
-        its.erase(its.begin() + p);
+        values.erase(values.begin() + static_cast<long>(p));
+        its.erase(its.begin() + static_cast<long>(p));
     }
 }
 
@@ -253,7 +253,7 @@ UTEST(std_mutex, mutex_cancel) {
     manapi::rt::run([&finished] () -> manapi::future<> {
         manapi::rt::mutex mx;
         auto lk = co_await mx.lock_guard();
-        finished = !(co_await mx.lock(manapi::ctokens::timeout(20)));
+        finished = !(co_await mx.lock(manapi::cancel_tokens::timeout(20)));
     });
 
     manapi::rt::current()->timer_pool()->append_timer_sync(500,
@@ -275,7 +275,7 @@ UTEST(std_mutex, mutex_cancel2) {
     manapi::rt::run([&finished] () -> manapi::future<> {
         manapi::rt::mutex mx;
         auto lk = co_await mx.lock_guard();
-        auto res = (co_await mx.lock_guard(manapi::ctokens::timeout(20)));
+        auto res = (co_await mx.lock_guard(manapi::cancel_tokens::timeout(20)));
         finished = !res;
     });
 
@@ -298,7 +298,7 @@ UTEST(std_mutex, tmutex_cancel) {
     manapi::rt::run([&finished] () -> manapi::future<> {
         manapi::rt::tmutex mx;
         auto lk = co_await mx.lock_guard();
-        finished = !(co_await mx.lock(manapi::ctokens::timeout(20)));
+        finished = !(co_await mx.lock(manapi::cancel_tokens::timeout(20)));
         manapi::rt::run(manapi::rt::current()->stop());
     });
 
@@ -321,7 +321,7 @@ UTEST(std_mutex, tmutex_cancel2) {
     manapi::rt::run([&finished] () -> manapi::future<> {
         manapi::rt::tmutex mx;
         auto lk = co_await mx.lock_guard();
-        auto res = (co_await mx.lock_guard(manapi::ctokens::timeout(20)));
+        auto res = (co_await mx.lock_guard(manapi::cancel_tokens::timeout(20)));
         finished = !res;
         manapi::rt::run(manapi::rt::current()->stop());
     });
@@ -350,7 +350,7 @@ UTEST(std_mutex, tmutex_cancel3) {
             if (z)
                 finished.fetch_add(1);
             z = true;
-            if (!(co_await mx.lock(manapi::ctokens::timeout(20))))
+            if (!(co_await mx.lock(manapi::cancel_tokens::timeout(20))))
                 finished.fetch_add(1);
             manapi::rt::run(manapi::rt::current()->stop());
             z = false;
@@ -379,7 +379,7 @@ UTEST(std_mutex, tmutex_cancel4) {
             if (z)
                 finished.fetch_add(1);
             z = true;
-            auto res = co_await mx.lock_guard(manapi::ctokens::timeout(20));
+            auto res = co_await mx.lock_guard(manapi::cancel_tokens::timeout(20));
             if (!(res.ok()))
                 finished.fetch_add(1);
             manapi::rt::run(manapi::rt::current()->stop());

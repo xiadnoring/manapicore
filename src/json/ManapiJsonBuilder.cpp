@@ -58,7 +58,7 @@ static constexpr auto manapi__js_is_space2 = [] {
 
 static constexpr auto manapi__utf8_octet_type = [] {
     std::array<uint8_t, 256> tbl{};
-    for (int i = 0; i < 256; i++) {
+    for (uint32_t i = 0; i < 256; i++) {
         if ((i & 0x80) == 0)        tbl[i] = 0;   // ASCII
         else if ((i & 0xE0) == 0xC0) tbl[i] = 2;  // 110xxxxx
         else if ((i & 0xF0) == 0xE0) tbl[i] = 3;  // 1110xxxx
@@ -92,7 +92,7 @@ static constexpr auto manapi__is_valid_escape = [] {
 
 static constexpr auto manapi__hex_to_val = [] {
     std::array<uint8_t, 256> tbl{};
-    for (int i = 0; i < 256; i++) tbl[i] = 0xFF; // invalid
+    for (uint32_t i = 0; i < 256; i++) tbl[i] = 0xFF; // invalid
     for (uint8_t i = '0'; i <= '9'; i++) tbl[i] = i - '0';
     for (uint8_t i = 'a'; i <= 'f'; i++) tbl[i] = i - 'a' + 10;
     for (uint8_t i = 'A'; i <= 'F'; i++) tbl[i] = i - 'A' + 10;

@@ -5,8 +5,8 @@
 #include <functional>
 
 namespace manapi {
-    enum stoken_flags {
-        STOKEN_FLAG_IMMEDIATELY_CALL = 1<<0
+    enum stop_token_flags {
+        STOP_TOKEN_FLAG_IMMEDIATELY_CALL = 1<<0
     };
     class stop_token {
     public:

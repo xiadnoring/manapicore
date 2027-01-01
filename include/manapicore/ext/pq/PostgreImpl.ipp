@@ -297,7 +297,7 @@ manapi::status manapi::ext::pq::pool::connected(bool active) MANAPICORE_NOEXCEPT
 manapi::future<> manapi::ext::pq::pool::ping(std::size_t timeoutms) {
     try {
         if (!this->m_clients.empty()) {
-            auto it = manapi::unwrap(co_await this->peer(manapi::ctokens::timeout(5000)));
+            auto it = manapi::unwrap(co_await this->peer(manapi::cancel_tokens::timeout(5000)));
             auto res = co_await it->ping(timeoutms);
             if (!res) {
                 // failed to connect
@@ -580,7 +580,7 @@ fin:
 }
 
 manapi::future<bool> manapi::ext::pq::connection::ping(std::size_t timeoutms) {
-    auto res = co_await this->execl("SELECT 1;", ctokens::timeout(timeoutms));
+    auto res = co_await this->execl("SELECT 1;", cancel_tokens::timeout(timeoutms));
     if (!res.ok()) co_return false;
     co_return res.unwrap().size();
 }

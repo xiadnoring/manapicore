@@ -190,6 +190,16 @@ namespace manapi {
     /**
      * manapi exception
      */
+    /**
+     * the message ownership policy for status/exception: by default the
+     * message is COPIED, so passing e.what() or any temporary is always safe.
+     * MSG_BORROW is for string literals only (zero allocations)
+     */
+    enum msg_policy {
+        MSG_COPY = 0,
+        MSG_BORROW = 1
+    };
+
     class exception final : public std::exception {
     public:
         explicit exception (messages msg);
@@ -203,9 +213,11 @@ namespace manapi {
         /**
          * initialize exception
          * @param errnum error code
-         * @param message error message. must contains a zero end
+         * @param message error message. copied by default (MSG_COPY); pass
+         *        MSG_BORROW only for the messages that outlive the
+         *        exception (literals)
          */
-        explicit exception (manapi::errc errnum, std::string_view message);
+        explicit exception (manapi::errc errnum, std::string_view message, msg_policy policy = MSG_COPY);
 
         /**
          * initialize exception
@@ -218,9 +230,11 @@ namespace manapi {
         /**
          * initialize exception
          * @param errnum error code
-         * @param message error message
+         * @param message error message. copied by default (MSG_COPY); pass
+         *        MSG_BORROW only for the messages that outlive the
+         *        exception (literals)
          */
-        explicit exception (manapi::errc errnum, const char *message);
+        explicit exception (manapi::errc errnum, const char *message, msg_policy policy = MSG_COPY);
 
         exception (const exception &n);
 
@@ -248,9 +262,19 @@ namespace manapi {
 
         status (messages msg);
 
-        status (errc code, const char *msg);
+        /**
+         * @param msg the message. copied by default (MSG_COPY); pass
+         *            MSG_BORROW only for the messages that outlive the
+         *            status (literals)
+         */
+        status (errc code, const char *msg, msg_policy policy = MSG_COPY);
 
-        status (errc code, std::string_view msg);
+        /**
+         * @param msg the message. copied by default (MSG_COPY); pass
+         *            MSG_BORROW only for the messages that outlive the
+         *            status (literals)
+         */
+        status (errc code, std::string_view msg, msg_policy policy = MSG_COPY);
 
         status (errc code, std::string_view msg, va_list args);
 

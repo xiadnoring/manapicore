@@ -1,6 +1,7 @@
 cmake-build-debug
 cmake-build-release
 cmake-build-exe
+cmake-build-strict
 examples/CMakeFiles
 examples/CMakeCache.txt
 examples/cmake_install.cmake
@@ -34,3 +35,4 @@ handlers.hpp
 cmake-build-x64-min
 cmake-build-x86
 cmake-build-aarch64
+TRACKER.txt

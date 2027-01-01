@@ -109,7 +109,7 @@ UTEST(slice, slice_push) {
         std::vector<std::string> c {"test #1", "test #2", "test #3"};
         manapi::slice b;
         std::string s;
-        for (int i = 0; i < c.size(); i++) {
+        for (std::size_t i = 0; i < c.size(); i++) {
             b.push_back(c[i].data(), c[i].size());
             s.append(c[i]);
         }
@@ -125,7 +125,7 @@ UTEST(slice, slice_pop) {
         std::vector<std::string> c {"test #1", "test #2", "test #3"};
         manapi::slice b;
         std::string s;
-        for (int i = 0; i < c.size(); i++) {
+        for (std::size_t i = 0; i < c.size(); i++) {
             b.push_back(c[i].data(), c[i].size());
             if (i != c.size() - 1)
                 s.append(c[i]);
@@ -144,7 +144,7 @@ UTEST(slice, slice_cmp1) {
         std::vector<std::string> c {"aaaa"};
         manapi::slice b;
         std::string s = "aaa";
-        for (int i = 0; i < c.size(); i++) {
+        for (std::size_t i = 0; i < c.size(); i++) {
             b.push_back(c[i].data(), c[i].size());
         }
         ASSERT_TRUE(0 < b.cmp(s.data(), s.size()));
@@ -159,7 +159,7 @@ UTEST(slice, slice_cmp2) {
         std::vector<std::string> c {"aaaa"};
         manapi::slice b;
         std::string s = "aaaa";
-        for (int i = 0; i < c.size(); i++) {
+        for (std::size_t i = 0; i < c.size(); i++) {
             b.push_back(c[i].data(), c[i].size());
         }
         ASSERT_TRUE(0 == b.cmp(s.data(), s.size()));
@@ -174,7 +174,7 @@ UTEST(slice, slice_cmp3) {
         std::vector<std::string> c {"aab"};
         manapi::slice b;
         std::string s = "aaa";
-        for (int i = 0; i < c.size(); i++) {
+        for (std::size_t i = 0; i < c.size(); i++) {
             b.push_back(c[i].data(), c[i].size());
         }
         ASSERT_TRUE(0 < b.cmp(s.data(), s.size()));
@@ -190,7 +190,7 @@ UTEST(slice, slice_cmp4) {
         std::vector<std::string> c {"aab"};
         manapi::slice b;
         std::string s = "aca";
-        for (int i = 0; i < c.size(); i++) {
+        for (std::size_t i = 0; i < c.size(); i++) {
             b.push_back(c[i].data(), c[i].size());
         }
         ASSERT_TRUE(0 > b.cmp(s.data(), s.size()));
@@ -205,7 +205,7 @@ UTEST(slice, slice_cmp5) {
         std::vector<std::string> c {"aaa"};
         manapi::slice b;
         std::string s = "aaaa";
-        for (int i = 0; i < c.size(); i++) {
+        for (std::size_t i = 0; i < c.size(); i++) {
             b.push_back(c[i].data(), c[i].size());
         }
         ASSERT_TRUE(0 > b.cmp(s.data(), s.size()));

@@ -1,6 +1,6 @@
 #pragma once
 
-#include <ext/uv.h>
+#include <manapicore/ext/uv.h>
 
 #include <manapicore/rt/ManapiTimer.hpp>
 
