@@ -2,14 +2,14 @@
 #include <format>
 
 #include <manapicore/compress/ManapiCompress.hpp>
-#include <manapicore/io/ManapiFilesystem.hpp>
-#include <manapicore/io/ManapiFileStream.hpp>
+#include <manapicore/fs/ManapiFilesystem.hpp>
+#include <manapicore/fs/ManapiFileStream.hpp>
 #include <manapicore/rt/ManapiParallelRun.hpp>
 #include "../detail/ManapiUtils.hpp"
 
-static manapi::future<manapi::status> manapi__compress_file_init (std::shared_ptr<manapi::io::fs::fstream> &input, std::shared_ptr<manapi::io::fs::fstream> &output, manapi::ev::file src, manapi::ev::file dest, manapi::cancel_token token = nullptr) {
-    auto ires = manapi::io::fs::fstream::create (src, false, token.sub());
-    auto ores = manapi::io::fs::fstream::create (dest, false, token.sub());
+static manapi::future<manapi::status> manapi__compress_file_init (std::shared_ptr<manapi::fs::fstream> &input, std::shared_ptr<manapi::fs::fstream> &output, manapi::ev::file src, manapi::ev::file dest, manapi::cancel_token token = nullptr) {
+    auto ires = manapi::fs::fstream::create (src, false, token.sub());
+    auto ores = manapi::fs::fstream::create (dest, false, token.sub());
 
     if (!ires) co_return ires.err();
 
@@ -649,14 +649,14 @@ manapi::future<manapi::status>
 manapi::compress::compress_file(manapi::compress::compress_base *inst, manapi::ev::file src, manapi::ev::file dest, int64_t src_offset, int64_t dest_offset, manapi::cancel_token token) {
     manapi::status st;
     manapi::unwrap(co_await manapi::rt::eventloop()->wait_async_task ([&] ( const std::atomic<bool> & ) -> manapi::future<> {
-        std::shared_ptr< manapi::io::fs::fstream  > fin, fout;
+        std::shared_ptr< manapi::fs::fstream  > fin, fout;
 
         if (! ( st = co_await manapi__compress_file_init (fin, fout, (src), (dest)) )) {
             co_return;
         }
 
-        fin->seekg( src_offset, manapi::io::fs::fstream::FILE_SEEK_START );
-        fout->seekg( dest_offset, manapi::io::fs::fstream::FILE_SEEK_START );
+        fin->seekg( src_offset, manapi::fs::fstream::FILE_SEEK_START );
+        fout->seekg( dest_offset, manapi::fs::fstream::FILE_SEEK_START );
 
         auto read_sv = manapi::rt::allocator()->slice(manapi::allocator::area_size() * 16).unwrap();
 
@@ -711,13 +711,13 @@ manapi::future<manapi::status>
 manapi::compress::decompress_file(manapi::compress::decompress_base *inst, manapi::ev::file src, manapi::ev::file dest, int64_t src_offset, int64_t dest_offset, manapi::cancel_token) {
     manapi::status st;
     manapi::unwrap (co_await manapi::rt::eventloop()->wait_async_task([&] (const std::atomic<bool> &) -> manapi::future<> {
-        std::shared_ptr< manapi::io::fs::fstream  > fin, fout;
+        std::shared_ptr< manapi::fs::fstream  > fin, fout;
 
         if (! ( st = co_await manapi__compress_file_init (fin, fout, (src), (dest)) ))
             co_return;
 
-        fin->seekg( src_offset, manapi::io::fs::fstream::FILE_SEEK_START );
-        fout->seekg( dest_offset, manapi::io::fs::fstream::FILE_SEEK_START );
+        fin->seekg( src_offset, manapi::fs::fstream::FILE_SEEK_START );
+        fout->seekg( dest_offset, manapi::fs::fstream::FILE_SEEK_START );
 
         auto read_sv = manapi::rt::allocator()->slice(manapi::allocator::area_size() * 16).unwrap();
 

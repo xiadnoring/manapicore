@@ -7,8 +7,8 @@
 #include <manapicore/json/ManapiJson.hpp>
 #include <manapicore/json/ManapiJsonMask.hpp>
 #include <manapicore/json/ManapiJsonBuilder.hpp>
-#include <manapicore/io/ManapiFilesystem.hpp>
-#include <manapicore/io/ManapiFileStream.hpp>
+#include <manapicore/fs/ManapiFilesystem.hpp>
+#include <manapicore/fs/ManapiFileStream.hpp>
 #include <manapicore/rt/ManapiTimerPool.hpp>
 
 #include "./utest.h"
@@ -18,7 +18,7 @@ UTEST(fs, unique_file) {
     auto ctx = init_ctx(utest_result);
 
     manapi::rt::run ([&] () -> manapi::future<> {
-        auto z = manapi::unwrap(co_await manapi::io::fs::open("create_test.tmp", manapi::ev::FS_O_CREAT|manapi::ev::FS_O_RDWR, 0755));
+        auto z = manapi::unwrap(co_await manapi::fs::open("create_test.tmp", manapi::ev::FS_O_CREAT|manapi::ev::FS_O_RDWR, 0755));
 
         auto handle = z.get();
 #define return co_return
@@ -27,7 +27,7 @@ UTEST(fs, unique_file) {
         z.reset (handle);
 
         z.reset();
-        manapi::unwrap(co_await manapi::io::fs::unlink("create_test.tmp"));
+        manapi::unwrap(co_await manapi::fs::unlink("create_test.tmp"));
 
         co_await ctx->stop();
     });

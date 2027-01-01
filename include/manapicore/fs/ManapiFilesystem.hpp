@@ -8,7 +8,7 @@
 #include <manapicore/rt/ManapiFuture.hpp>
 #include <manapicore/rt/ManapiCancelToken.hpp>
 
-namespace manapi::io::fs {
+namespace manapi::fs {
     manapi::future<ev::status_or<bool>> exists (std::string path, manapi::cancel_token cancellation = nullptr);
 
     manapi::future<ev::status_or<std::chrono::system_clock::time_point>> last_time_write (std::string path, manapi::cancel_token cancellation = nullptr);
@@ -133,7 +133,7 @@ namespace manapi::io::fs {
 }
 
 
-namespace manapi::io::fs::path {
+namespace manapi::fs::path {
     static constexpr char delimiter = std::filesystem::path::preferred_separator;
 
     static constexpr std::string_view string_delimiter (&delimiter, 1);

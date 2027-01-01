@@ -9,28 +9,38 @@ Header: `manapicore/compress/ManapiCompress.hpp`. Stream-based compressors
 over zlib, brotli and zstd. All operations report failures as
 `manapi::status` — no exceptions, no aborts.
 
+## Classes
+
+| Class | Purpose |
+|---|---|
+| `deflate_compress` / `deflate_decompress` | raw deflate |
+| `gzip_compress` / `gzip_decompress` | gzip container |
+| `brotli_compress` / `brotli_decompress` | brotli |
+| `zstd_compress` / `zstd_decompress` | zstd |
+
 ## Usage
 
 ```cpp
 #include <manapicore/compress/ManapiCompress.hpp>
 
-manapi::compress::gzip gz;         // also: deflate, brotli, zstd
+manapi::gzip_compress gz;   // stateful stream
 
-auto res = gz.compress(input_slice, output_limit);
+auto res = gz.compress(input_slice, /*finish*/ true);
 if (!res) { /* handle */ }
 manapi::slice compressed = std::move(res.unwrap());
 
-auto back = gz.decompress(compressed.view());
+manapi::gzip_decompress dz;
+auto back = dz.decompress(compressed, /*finish*/ true);
 ```
 
-## Notes
-
-- Compressors are stateful streams — feed chunks sequentially; create a new
-  instance per independent stream.
-- Output is a `manapi::slice` (see [Memory](/docs/core/../mem)); pass a
-  sensible limit to avoid decompression bombs.
+- `compress(input, finish)` / `decompress(input, finish)` — feed chunks
+  sequentially; `finish=true` finalizes the stream.
+- `max_size(limit)` — cap the decompressed size (bomb guard).
+- File helper: `compress_file(inst, src, dest, ...)` /
+  `decompress_file(...)` with `cancel_token` support.
+- One-shot: `compress_string(inst, view)` / `decompress_string(inst, view)`.
 
 ## Antipatterns
 
-- **Decompressing untrusted data without a size limit** — DoS via bombs.
+- **Decompressing untrusted data without `max_size`** — DoS via bombs.
 - **Reusing one compressor for interleaved streams** — state corruption.

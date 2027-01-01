@@ -37,7 +37,7 @@ json j = json::object({
 ## Parsing
 
 ```cpp
-auto res = json::from_string(R"({"a":1})"); // status_or<json>
+auto res = json::parse(R"({"a":1})"); // status_or<json>
 if (res) {
     auto j = std::move(res.unwrap());
 }
@@ -51,42 +51,55 @@ Errors are reported as `json_errc` codes: `ERR_JSON_INVALID_CHAR`,
 ## Access
 
 ```cpp
-j["name"];          // key access (creates on write)
+j["name"];          // key access (const: throws if missing; non-const: creates)
 j.at("name");       // checked access
 j.contains("age");
 j.is_object(); j.is_array(); j.is_string(); j.is_integer(); /* ... */
-static_cast<std::string>(j["name"]);
-static_cast<int64_t>(j["age"]);
+
+j["name"].as_string();     // STRICT: wrong type throws
+j["age"].as_integer();
+// cast_* convert in-place: cast_string(), cast_integer(), cast_bool(), ...
 ```
 
-## JsonBuilder
+## json_builder (streaming)
 
-For hot paths, build JSON without intermediate allocations:
+`manapicore/json/ManapiJsonBuilder.hpp` — **streaming JSON parser**: feed it
+chunks, it reports when a complete value is ready. Use for network streams.
 
 ```cpp
-#include <manapicore/json/ManapiJsonBuilder.hpp>
-
 manapi::json_builder b;
-b.key("name").string("timur").key("age").integer(30);
-auto j = b.close_object(); // or .close_array()
+b.parse(R"({"a": 1)");   // feed a chunk (or use operator<<)
+b.parse(R"(, "b": 2})");
+if (b.is_ready()) {
+    auto res = b.get();  // json_error::status_or<json>
+    if (res) { auto j = std::move(res.unwrap()); }
+}
 ```
+
+- `parse(std::string_view)` / `parse(char)` — feed input incrementally.
+- `get()` — take the parsed value (`json_error::status_or<json>`).
+- `is_ready()` / `is_empty()` — state queries.
+- `set(mask)` — attach a `json_mask` for validation during parsing.
+- `flags(uint32_t)` — e.g. `JSON_FLAG_SLICES`; `clear()` — reset.
 
 ## Mask validation
 
-`manapicore/json/ManapiJsonMask.hpp` validates incoming JSON against a mask
-(whitelist of keys/types) — use it on any untrusted input before touching it:
+`manapicore/json/ManapiJsonMask.hpp` — validate incoming JSON against a
+schema-like mask. Use it on any untrusted input:
 
 ```cpp
-auto mask = manapi::json_mask::create(manapi::json::object({
-    {"name", {{"type", "string"}}},
-    {"age",  {{"type", "integer"}}}
-}));
-auto res = mask.verify(incoming); // status_or<json> — cleaned copy
-if (!res) { /* ERR_JSON_MASK_VERIFY_FAILED */ }
+manapi::json_mask mask = {
+    {"name", "string"},   // type expectations
+    {"age",  "integer"}
+};
+auto res = mask.valid(incoming);   // json_error::status_or<...>
+if (!res) { /* invalid payload */ }
 ```
+
+Masks support nested objects, arrays with min/max sizes, and alternatives
+(`json::Or`, `json::Array` helpers).
 
 ## Antipatterns
 
 - **Parsing untrusted JSON without a mask** — unbounded keys/depth.
-- **Storing references into a `json`** that is later reassigned — the union
-  rewrites the storage.
+- **Assuming `parse` succeeded** — always check the returned status.

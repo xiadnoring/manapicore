@@ -70,9 +70,9 @@ inline void wait_ctx (manapi::rt::shared_runtime ctx) {
 //        std::string certkey;
 //        std::string certpem;
 //
-//        std::string current = manapi::io::fs::path::current_path();
+//        std::string current = manapi::fs::path::current_path();
 //        while (true) {
-//            auto st = co_await manapi::io::fs::exists(manapi::io::fs::path::join(current, "examples", "self-signed-ssl"));
+//            auto st = co_await manapi::fs::exists(manapi::fs::path::join(current, "examples", "self-signed-ssl"));
 //            if (st.ok()) {
 //                if (st.unwrap())
 //                    break;
@@ -80,14 +80,14 @@ inline void wait_ctx (manapi::rt::shared_runtime ctx) {
 //            else {
 //                st.err().log();
 //            }
-//            current = manapi::io::fs::path::join(current, "..");
-//            if (!current.contains(manapi::io::fs::path::delimiter)) {
+//            current = manapi::fs::path::join(current, "..");
+//            if (!current.contains(manapi::fs::path::delimiter)) {
 //                manapi_log_error("!!! failed to find self-signed-ssl !!!");
 //                co_await manapi::rt::current()->stop();
 //                break;
 //            }
 //        }
-//        current = manapi::io::fs::path::join(current, "examples", "self-signed-ssl");
+//        current = manapi::fs::path::join(current, "examples", "self-signed-ssl");
 //
 //        manapi::json config = {
 //            {"pools", manapi::json::array()}
@@ -103,8 +103,8 @@ inline void wait_ctx (manapi::rt::shared_runtime ctx) {
 //                {"buffer_size", 4096},
 //                {"ssl", {
 //                    {"verify_peer", false},
-//                    {"key", manapi::io::fs::path::join(current, "cert.key")},
-//                    {"cert", manapi::io::fs::path::join(current, "cert.crt")},
+//                    {"key", manapi::fs::path::join(current, "cert.key")},
+//                    {"cert", manapi::fs::path::join(current, "cert.crt")},
 //                    {"ticket", false},
 //                    {"enable", true}
 //                }},
@@ -131,8 +131,8 @@ inline void wait_ctx (manapi::rt::shared_runtime ctx) {
 //                {"transport", "tls"},
 //                {"ssl", {
 //                    {"verify_peer", false},
-//                    {"key", manapi::io::fs::path::join(current, "cert.key")},
-//                    {"cert", manapi::io::fs::path::join(current, "cert.crt")},
+//                    {"key", manapi::fs::path::join(current, "cert.key")},
+//                    {"cert", manapi::fs::path::join(current, "cert.crt")},
 //                    {"ticket", false},
 //                    {"enable", true}
 //                }},

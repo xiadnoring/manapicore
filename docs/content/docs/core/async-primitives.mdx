@@ -36,51 +36,43 @@ manapi::future<> work() {
 
 ## `promise<T>`
 
-The producer side: create a promise, get a future, fulfil it from anywhere
-in the loop context.
+The producer side (`manapicore/rt/ManapiPromise.hpp`): create a promise,
+get a future, fulfil it from anywhere.
 
 ```cpp
 manapi::promise<int> p;
 manapi::future<int> f = p.get_future();
-// later, in loop context:
-p.set_value(42);   // or p.set_exception(...)
+// later:
+p.resolve(42);        // or p.reject(...) — fulfils the future
 ```
 
 ## chain
 
-`manapi::chain` sequences asynchronous steps with automatic error
-propagation — the first failing step short-circuits the rest.
-
-```cpp
-manapi::chain()
-    .then([] () -> manapi::future<> { co_await step1(); })
-    .then([] () -> manapi::future<> { co_await step2(); })
-    .catch_([] (std::exception_ptr err) -> manapi::future<> {
-        co_return; // handle
-    })
-    .run();
-```
+`manapi::chain` is a doubly-linked list container (not an async primitive):
+O(1) push_front/push_back, stable iterators, used internally by caches and
+buffer chains.
 
 ## `channel<T>`
 
-A multi-producer/multi-consumer queue with backpressure for coroutines.
+A byte channel with backpressure (`manapicore/rt/ManapiChannel.hpp`):
 
 ```cpp
-manapi::channel<int> ch(16 /* capacity */);
-co_await ch.send(1);          // suspends when full
-int v = co_await ch.receive(); // suspends when empty
-ch.close();                    // wakes all waiters
+manapi::channel_send send(...);   // producer end
+manapi::channel_recv recv(...);   // consumer end
+
+co_await send.send(slice, /*fin*/ false);  // suspends when full
+auto data = co_await recv.recv(max_size);  // status_or<slice>
+recv.finish();                              // close the channel
 ```
 
 ## parallel_run
 
-Run several coroutines concurrently and wait for all of them.
+Run tasks concurrently and wait for all of them
+(`manapicore/rt/ManapiParallelRun.hpp`):
 
 ```cpp
-co_await manapi::parallel_run({
-    fetch_user(id),
-    fetch_orders(id),
-});
+manapi::rt::parallel_run<T> pr;   // create via parallel_run::create(...)
+pr.run(task);                     // schedule; results collected per task
 ```
 
 ## scope_ptr / ref / before_delete
@@ -94,9 +86,8 @@ co_await manapi::parallel_run({
 ## mutex / threads_mutex
 
 - `manapi::mutex` — coroutine mutex: `co_await m.lock()`, RAII via
-  `std::unique_lock`-style guard. Never blocks the thread.
+  `lock_guard()`. Never blocks the thread.
 - `manapi::threads_mutex` — the same, but fair across loop threads.
-
 ## Antipatterns
 
 - **Detaching futures** without `rt::run` — the coroutine frame leaks.

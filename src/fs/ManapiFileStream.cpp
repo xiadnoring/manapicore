@@ -1,8 +1,8 @@
-#include <manapicore/io/ManapiFileStream.hpp>
+#include <manapicore/fs/ManapiFileStream.hpp>
 
 #include <fcntl.h>
 
-#include <manapicore/io/ManapiFilesystem.hpp>
+#include <manapicore/fs/ManapiFilesystem.hpp>
 #include "../detail/ManapiWindows.hpp"
 
 enum fstream_status_flags {
@@ -14,7 +14,7 @@ enum fstream_status_flags {
     FILE_HAS_FD = 1<<5
 };
 
-struct manapi::io::fs::fstream::fstream_data_t {
+struct manapi::fs::fstream::fstream_data_t {
     std::string path;
     manapi::cancel_token cancellation;
     manapi::ev::file file;
@@ -22,24 +22,24 @@ struct manapi::io::fs::fstream::fstream_data_t {
     int64_t offset;
 };
 
-static bool manapi__check_fd (manapi::io::fs::fstream::fstream_data_t *data) {
+static bool manapi__check_fd (manapi::fs::fstream::fstream_data_t *data) {
     return (data->status & FILE_HAS_FD);
 }
 
-manapi::io::fs::fstream::fstream(std::string path, cancel_token cancellation) : m_data(new fstream_data_t{}) {
+manapi::fs::fstream::fstream(std::string path, cancel_token cancellation) : m_data(new fstream_data_t{}) {
     assert(this->m_data->status == 0);
     this->m_data->path = std::move(path);
     this->m_data->cancellation = std::move(cancellation);
 }
 
-manapi::io::fs::fstream::fstream(manapi::ev::unique_file path, manapi::cancel_token cancellation) : m_data(new fstream_data_t{}) {
+manapi::fs::fstream::fstream(manapi::ev::unique_file path, manapi::cancel_token cancellation) : m_data(new fstream_data_t{}) {
     assert(this->m_data->status == 0);
     this->m_data->file = path.release().unwrap();
     this->m_data->status |= FILE_OWN_FD|FILE_HAS_FD;
     this->m_data->cancellation = std::move(cancellation);
 }
 
-manapi::io::fs::fstream::fstream(manapi::ev::file path, bool own, manapi::cancel_token cancellation) : m_data(new fstream_data_t{}) {
+manapi::fs::fstream::fstream(manapi::ev::file path, bool own, manapi::cancel_token cancellation) : m_data(new fstream_data_t{}) {
     assert(this->m_data->status == 0);
     this->m_data->file = path;
     this->m_data->status |= FILE_HAS_FD;
@@ -48,20 +48,20 @@ manapi::io::fs::fstream::fstream(manapi::ev::file path, bool own, manapi::cancel
     if (own) this->m_data->status |= FILE_OWN_FD;
 }
 
-manapi::io::fs::fstream::operator bool() const MANAPICORE_NOEXCEPT {
+manapi::fs::fstream::operator bool() const MANAPICORE_NOEXCEPT {
     return !!this->m_data;
 }
 
-manapi::status_or<std::shared_ptr<manapi::io::fs::fstream>> manapi::io::fs::fstream::create(std::string path, cancel_token cancellation) MANAPICORE_NOEXCEPT {
+manapi::status_or<std::shared_ptr<manapi::fs::fstream>> manapi::fs::fstream::create(std::string path, cancel_token cancellation) MANAPICORE_NOEXCEPT {
     try {
-        return std::shared_ptr<manapi::io::fs::fstream> (new manapi::io::fs::fstream(std::move(path), std::move(cancellation)));
+        return std::shared_ptr<manapi::fs::fstream> (new manapi::fs::fstream(std::move(path), std::move(cancellation)));
     }
     catch (std::exception const &) {
         return manapi::status_resource_exhausted();
     }
 }
 
-manapi::future<manapi::ev::status> manapi::io::fs::fstream::open(int flags, int mode) {
+manapi::future<manapi::ev::status> manapi::fs::fstream::open(int flags, int mode) {
     if (! (this->m_data->status & FILE_HAS_FD)) {
 
         if ((mode & ev::FS_O_WRONLY) && !(mode & (ev::FS_O_RDONLY | ev::FS_O_RDWR))) {
@@ -71,7 +71,7 @@ manapi::future<manapi::ev::status> manapi::io::fs::fstream::open(int flags, int 
         }
 
         try {
-            auto res = co_await manapi::io::fs::open(this->m_data->path, flags, mode,
+            auto res = co_await manapi::fs::open(this->m_data->path, flags, mode,
                                                        cancel_token::unit(this->m_data->cancellation));
             if (!res.ok())
                 co_return res.err();
@@ -95,23 +95,23 @@ manapi::future<manapi::ev::status> manapi::io::fs::fstream::open(int flags, int 
     co_return manapi::ev::status_ok();
 }
 
-bool manapi::io::fs::fstream::is_open() const {
+bool manapi::fs::fstream::is_open() const {
     return (this->m_data->status & FILE_HAS_FD) && !(this->m_data->status & FILE_CLOSED);
 }
 
-manapi::io::fs::fstream::~fstream() {
+manapi::fs::fstream::~fstream() {
     this->close();
 
     delete this->m_data;
 }
 
-manapi::future<ssize_t> manapi::io::fs::fstream::read(void *buff, std::size_t buff_size) {
+manapi::future<ssize_t> manapi::fs::fstream::read(void *buff, std::size_t buff_size) {
     if (!::manapi__check_fd (this->m_data)) co_return -1;
 
     while (true) {
         ssize_t rhs;
 
-        rhs = co_await manapi::io::fs::read(this->m_data->file, buff, buff_size, this->m_data->offset,
+        rhs = co_await manapi::fs::read(this->m_data->file, buff, buff_size, this->m_data->offset,
             manapi::cancel_token::unit(this->m_data->cancellation));
 
         if (rhs < 0)
@@ -128,13 +128,13 @@ manapi::future<ssize_t> manapi::io::fs::fstream::read(void *buff, std::size_t bu
     co_return -1;
 }
 
-manapi::future<ssize_t> manapi::io::fs::fstream::write(const void *buff, std::size_t buff_size) {
+manapi::future<ssize_t> manapi::fs::fstream::write(const void *buff, std::size_t buff_size) {
     if (!::manapi__check_fd (this->m_data)) co_return -1;
 
     while (true) {
         ssize_t rhs;
 
-        rhs = co_await manapi::io::fs::write(this->m_data->file, buff, buff_size, this->m_data->offset,
+        rhs = co_await manapi::fs::write(this->m_data->file, buff, buff_size, this->m_data->offset,
             manapi::cancel_token::unit(this->m_data->cancellation));
 
         if (rhs > 0 && this->m_data->offset >= 0) {
@@ -147,7 +147,7 @@ manapi::future<ssize_t> manapi::io::fs::fstream::write(const void *buff, std::si
     co_return -1;
 }
 
-manapi::future<ssize_t> manapi::io::fs::fstream::fwrite(const void *buff, std::size_t buff_size) {
+manapi::future<ssize_t> manapi::fs::fstream::fwrite(const void *buff, std::size_t buff_size) {
     std::size_t res = 0;
     while (res != buff_size) {
         auto const rhs = co_await this->write(static_cast<const char *>(buff) + res, buff_size - res);
@@ -161,7 +161,7 @@ manapi::future<ssize_t> manapi::io::fs::fstream::fwrite(const void *buff, std::s
     co_return static_cast<ssize_t>(res);
 }
 
-manapi::future<ssize_t> manapi::io::fs::fstream::fread(void *buff, std::size_t buff_size) {
+manapi::future<ssize_t> manapi::fs::fstream::fread(void *buff, std::size_t buff_size) {
     std::size_t total = 0;
 
     while (total < buff_size) {
@@ -178,13 +178,13 @@ manapi::future<ssize_t> manapi::io::fs::fstream::fread(void *buff, std::size_t b
     co_return static_cast<ssize_t>(total);
 }
 
-manapi::future<ssize_t> manapi::io::fs::fstream::read(manapi::slice_view slice) {
+manapi::future<ssize_t> manapi::fs::fstream::read(manapi::slice_view slice) {
     if (!::manapi__check_fd (this->m_data)) co_return -1;
 
     while (true) {
         ssize_t rhs;
 
-        rhs = co_await manapi::io::fs::read(this->m_data->file, slice, this->m_data->offset,
+        rhs = co_await manapi::fs::read(this->m_data->file, slice, this->m_data->offset,
             manapi::cancel_token::unit(this->m_data->cancellation));
 
         if (rhs < 0)
@@ -201,13 +201,13 @@ manapi::future<ssize_t> manapi::io::fs::fstream::read(manapi::slice_view slice) 
     co_return -1;
 }
 
-manapi::future<ssize_t> manapi::io::fs::fstream::write(manapi::slice_view slice) {
+manapi::future<ssize_t> manapi::fs::fstream::write(manapi::slice_view slice) {
     if (!::manapi__check_fd (this->m_data)) co_return -1;
 
     while (true) {
         ssize_t rhs;
 
-        rhs = co_await manapi::io::fs::write(this->m_data->file, slice, this->m_data->offset,
+        rhs = co_await manapi::fs::write(this->m_data->file, slice, this->m_data->offset,
             manapi::cancel_token::unit(this->m_data->cancellation));
 
         if (rhs > 0 && this->m_data->offset >= 0) {
@@ -220,7 +220,7 @@ manapi::future<ssize_t> manapi::io::fs::fstream::write(manapi::slice_view slice)
     co_return -1;
 }
 
-manapi::future<ssize_t> manapi::io::fs::fstream::fread(manapi::slice_view slice) {
+manapi::future<ssize_t> manapi::fs::fstream::fread(manapi::slice_view slice) {
     std::size_t total = 0;
 
     while (total != slice.size()) {
@@ -238,7 +238,7 @@ manapi::future<ssize_t> manapi::io::fs::fstream::fread(manapi::slice_view slice)
     co_return static_cast<ssize_t>(total);
 }
 
-manapi::future<ssize_t> manapi::io::fs::fstream::fwrite(manapi::slice_view slice) {
+manapi::future<ssize_t> manapi::fs::fstream::fwrite(manapi::slice_view slice) {
     ssize_t res = 0;
     while (slice.size()) {
         auto const rhs = co_await this->write(slice);
@@ -260,7 +260,7 @@ manapi::future<ssize_t> manapi::io::fs::fstream::fwrite(manapi::slice_view slice
     co_return res;
 }
 
-void manapi::io::fs::fstream::close() {
+void manapi::fs::fstream::close() {
     if (this->m_data->status & FILE_HAS_FD) {
         if (this->m_data->status & FILE_OWN_FD) {
             manapi::ev::unique_file fd(this->m_data->file);
@@ -272,11 +272,11 @@ void manapi::io::fs::fstream::close() {
     }
 }
 
-int64_t manapi::io::fs::fstream::tellg() const {
+int64_t manapi::fs::fstream::tellg() const {
     return this->m_data->offset;
 }
 
-int64_t manapi::io::fs::fstream::seekg(int64_t pos, seek_flag_t flag) {
+int64_t manapi::fs::fstream::seekg(int64_t pos, seek_flag_t flag) {
     if (this->m_data->offset < 0) {
         this->m_data->offset = 0;
     }
@@ -287,19 +287,19 @@ int64_t manapi::io::fs::fstream::seekg(int64_t pos, seek_flag_t flag) {
 
     auto prev = this->m_data->offset;
     switch (flag) {
-        case manapi::io::fs::fstream::FILE_SEEK_START: this->m_data->offset = static_cast<int64_t>(pos); break;
-        case manapi::io::fs::fstream::FILE_SEEK_CURRENT: this->m_data->offset += static_cast<int64_t>(pos); break;
+        case manapi::fs::fstream::FILE_SEEK_START: this->m_data->offset = static_cast<int64_t>(pos); break;
+        case manapi::fs::fstream::FILE_SEEK_CURRENT: this->m_data->offset += static_cast<int64_t>(pos); break;
     }
     return prev;
 }
 
-manapi::future<manapi::ev::status_or<std::size_t>> manapi::io::fs::fstream::size() const {
+manapi::future<manapi::ev::status_or<std::size_t>> manapi::fs::fstream::size() const {
     if (!::manapi__check_fd (this->m_data))
         co_return manapi::ev::status_not_found("fstream:failed");
 
     std::size_t size;
     bool failed{true};
-    auto res = co_await manapi::io::fs::fstat(this->m_data->file, [&size, &failed] (ev::stat_t *data)
+    auto res = co_await manapi::fs::fstat(this->m_data->file, [&size, &failed] (ev::stat_t *data)
         -> void {
         if (data) {
             size = static_cast<std::size_t>(data->st_size);
@@ -313,24 +313,24 @@ manapi::future<manapi::ev::status_or<std::size_t>> manapi::io::fs::fstream::size
     co_return size;
 }
 
-bool manapi::io::fs::fstream::eof() const {
+bool manapi::fs::fstream::eof() const {
     return this->m_data->status & FILE_EOF;
 }
 
-manapi::status_or<std::shared_ptr<manapi::io::fs::fstream>>
-manapi::io::fs::fstream::create(manapi::ev::unique_file fd, manapi::cancel_token cancellation) MANAPICORE_NOEXCEPT {
+manapi::status_or<std::shared_ptr<manapi::fs::fstream>>
+manapi::fs::fstream::create(manapi::ev::unique_file fd, manapi::cancel_token cancellation) MANAPICORE_NOEXCEPT {
     try {
-        return std::shared_ptr<manapi::io::fs::fstream> (new manapi::io::fs::fstream(std::move(fd), std::move(cancellation)));
+        return std::shared_ptr<manapi::fs::fstream> (new manapi::fs::fstream(std::move(fd), std::move(cancellation)));
     }
     catch (std::exception const &) {
         return manapi::status_resource_exhausted();
     }
 }
 
-manapi::status_or<std::shared_ptr<manapi::io::fs::fstream>>
-manapi::io::fs::fstream::create(manapi::ev::file fd, bool own, manapi::cancel_token cancellation) MANAPICORE_NOEXCEPT {
+manapi::status_or<std::shared_ptr<manapi::fs::fstream>>
+manapi::fs::fstream::create(manapi::ev::file fd, bool own, manapi::cancel_token cancellation) MANAPICORE_NOEXCEPT {
     try {
-        return std::shared_ptr<manapi::io::fs::fstream> (new manapi::io::fs::fstream(fd, own, std::move(cancellation)));
+        return std::shared_ptr<manapi::fs::fstream> (new manapi::fs::fstream(fd, own, std::move(cancellation)));
     }
     catch (std::exception const &) {
         return manapi::status_resource_exhausted();

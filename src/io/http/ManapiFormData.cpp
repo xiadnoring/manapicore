@@ -9,8 +9,8 @@
 #include <manapicore/io/http/ManapiHttpUtils.hpp>
 #include <manapicore/io/http/ManapiHttpMime.hpp>
 #include <manapicore/io/http/ManapiHttpTypes.hpp>
-#include <manapicore/io/ManapiFilesystem.hpp>
-#include <manapicore/io/ManapiFileStream.hpp>
+#include <manapicore/fs/ManapiFilesystem.hpp>
+#include <manapicore/fs/ManapiFileStream.hpp>
 #include "../../detail/ManapiUtils.hpp"
 
 constexpr int manapi__boundary_payload_size = 32;
@@ -176,7 +176,7 @@ finish:
 }
 
 manapi::io::formdata_recv::ondata_cb_t manapi::io::formdata_recv::save_file(std::string file, int mode, ssize_t maxlen, manapi::cancel_token cancellation) {
-    auto status = manapi::io::fs::fstream::create (std::move(file), std::move(cancellation));
+    auto status = manapi::fs::fstream::create (std::move(file), std::move(cancellation));
 
     if (!status)
         return nullptr;
@@ -722,7 +722,7 @@ manapi::io::formdata_send & manapi::io::formdata_send::operator=(formdata_send &
 
 manapi::status manapi::io::formdata_send::set_file(const std::string &name, std::string filepath) MANAPICORE_NOEXCEPT {
     try {
-        auto filename = manapi::io::fs::path::basename(filepath);
+        auto filename = manapi::fs::path::basename(filepath);
         auto filemime = manapi::mime::mime_by_file_path(filename);
 
         this->data[name].push_back({DATA_FILE,
@@ -774,7 +774,7 @@ manapi::future<manapi::status_or<uint64_t>> manapi::io::formdata_send::payload_s
         for (const auto &param : params.second) {
             switch (param.type) {
                 case DATA_FILE: {
-                    auto res = co_await manapi::io::fs::file_size(param.data);
+                    auto res = co_await manapi::fs::file_size(param.data);
                     if (!res.ok())
                         co_return res.err();
                     s += res.unwrap();
@@ -935,7 +935,7 @@ manapi::future<manapi::status> manapi::io::formdata_send::data2multipart(std::st
                 if (!status)
                     goto err;
 
-                auto fstatus = manapi::io::fs::fstream::create (param.data);
+                auto fstatus = manapi::fs::fstream::create (param.data);
                 if (!fstatus)
                     co_return fstatus.err();
                 auto f = fstatus.unwrap();

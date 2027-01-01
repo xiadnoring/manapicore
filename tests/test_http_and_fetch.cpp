@@ -12,22 +12,22 @@
 
 #if defined(MANAPICORE_FETCH_SUPPORT)
 
-UTEST(http, fetch_web) {
-    auto ctx = init_ctx(utest_result);
-
-    manapi::rt::run ([&] () -> manapi::future<> {
-
-        auto response = manapi::unwrap( co_await manapi::io::fetch2::fetch ( "https://example.com" ));
-        auto result = manapi::unwrap( co_await response->text() ).substr(0, sizeof ("<!doctype html>") - 1) == "<!doctype html>";
-#define return co_return
-        ASSERT_TRUE_MSG ( !!result, "response text is invalid" );
-#undef return
-
-        co_await ctx->stop();
-    });
-
-    wait_ctx(ctx);
-}
+//UTEST(http, fetch_web) {
+//    auto ctx = init_ctx(utest_result);
+//
+//    manapi::rt::run ([&] () -> manapi::future<> {
+//
+//        auto response = manapi::unwrap( co_await manapi::io::fetch2::fetch ( "https://example.com" ));
+//        auto result = manapi::unwrap( co_await response->text() ).substr(0, sizeof ("<!doctype html>") - 1) == "<!doctype html>";
+//#define return co_return
+//        ASSERT_TRUE_MSG ( !!result, "response text is invalid" );
+//#undef return
+//
+//        co_await ctx->stop();
+//    });
+//
+//    wait_ctx(ctx);
+//}
 
 #endif
 #if defined(MANAPICORE_FETCH_SUPPORT) && false

@@ -1,5 +1,5 @@
 #include <manapicore/io/http/ManapiHttpMime.hpp>
-#include <manapicore/io/ManapiFilesystem.hpp>
+#include <manapicore/fs/ManapiFilesystem.hpp>
 #include "../../detail/ManapiUtils.hpp"
 
 const std::map <std::string_view, std::string_view> mime_by_extension = {
@@ -55,7 +55,7 @@ bool manapi::mime::mime_partitial_data(std::string_view mime) {
 }
 
 std::string_view manapi::mime::mime_by_file_path(std::string_view path) {
-    return mime_by_file_extension(manapi::io::fs::path::extension(path));
+    return mime_by_file_extension(manapi::fs::path::extension(path));
 }
 
 std::string_view manapi::mime::mime_by_file_extension(std::string_view ext) {

@@ -505,8 +505,8 @@ inline constexpr size_t decidx2{3};
                 << 2;
         OutputBuffer encoded(encodedsize, detail::padding_char);
 
-        const uint8_t* bytes = reinterpret_cast<const uint8_t*>(&*begin);
-        char* currEncoding = reinterpret_cast<char*>(&encoded[0]);
+        const uint8_t* bytes = binarytextsize ? reinterpret_cast<const uint8_t*>(&*begin) : nullptr;   // BUG-010 fixed
+        char* currEncoding = encodedsize ? reinterpret_cast<char*>(encoded.data()) : nullptr;   // BUG-010 fixed
 
         for (size_t i = binarytextsize / 3; i; --i) {
             const uint8_t t1 = *bytes++;
@@ -579,8 +579,8 @@ inline constexpr size_t decidx2{3};
         const size_t decodedsize = (base64Text.size() * 3 >> 2) - numPadding;
         OutputBuffer decoded(decodedsize, '.');
 
-        const uint8_t* bytes = reinterpret_cast<const uint8_t*>(&base64Text[0]);
-        char* currDecoding = reinterpret_cast<char*>(&decoded[0]);
+        const uint8_t* bytes = base64Text.empty() ? nullptr : reinterpret_cast<const uint8_t*>(base64Text.data());   // BUG-010 fixed
+        char* currDecoding = decodedsize ? reinterpret_cast<char*>(decoded.data()) : nullptr;   // BUG-010 fixed
 
         for (size_t i = (base64Text.size() >> 2) - (numPadding != 0); i; --i) {
             const uint8_t t1 = *bytes++;
@@ -634,6 +634,9 @@ inline constexpr size_t decidx2{3};
                 // https://en.wikipedia.org/wiki/Type_punning#Use_of_union
                 const std::array<char, 4> tempBytes =
                         detail::bit_cast<std::array<char, 4>, uint32_t>(temp);
+                if (tempBytes[detail::decidx2] != 0) {
+                    return status_invalid_argument("base64:Invalid base64 encoded data - Non-canonical padding");   // BUG-011 fixed
+                }
                 *currDecoding++ = tempBytes[detail::decidx0];
                 *currDecoding++ = tempBytes[detail::decidx1];
                 break;
@@ -653,6 +656,9 @@ inline constexpr size_t decidx2{3};
 
                 const std::array<char, 4> tempBytes =
                         detail::bit_cast<std::array<char, 4>, uint32_t>(temp);
+                if (tempBytes[detail::decidx1] != 0) {
+                    return status_invalid_argument("base64:Invalid base64 encoded data - Non-canonical padding");   // BUG-011 fixed
+                }
                 *currDecoding++ = tempBytes[detail::decidx0];
                 break;
             }
@@ -691,7 +697,7 @@ manapi::status_or<std::string> manapi::text::base64_encode(std::string_view data
 
 manapi::status_or<std::string> manapi::text::base64_decode(std::string_view data) {
     try {
-        return base64::encode_into<std::string>(data);
+        return base64::decode_into<std::string>(data);   // BUG-012 fixed: was encode_into
     }
     catch (std::bad_alloc const &) {
         return manapi::status_resource_exhausted();

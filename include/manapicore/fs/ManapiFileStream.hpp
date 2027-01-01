@@ -5,7 +5,7 @@
 #include <manapicore/rt/ManapiThreadPool.hpp>
 #include <manapicore/rt/ManapiCancelToken.hpp>
 
-namespace manapi::io::fs {
+namespace manapi::fs {
     class fstream : public std::enable_shared_from_this<fstream> {
         fstream (std::string path, cancel_token cancellation);
 

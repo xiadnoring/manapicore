@@ -2,7 +2,7 @@
 
 #include <string>
 
-#include <manapicore/io/ManapiFilesystem.hpp>
+#include <manapicore/fs/ManapiFilesystem.hpp>
 #include <manapicore/io/http/ManapiHttpMime.hpp>
 
 namespace manapi::io::http {
@@ -10,7 +10,7 @@ namespace manapi::io::http {
     public:
         explicit file_transfer_info (std::string filelocal) {
             this->m_filelocal = std::move(filelocal);
-            this->m_filename = io::fs::path::basename(this->m_filelocal);
+            this->m_filename = fs::path::basename(this->m_filelocal);
             this->m_filemime = mime::mime_by_file_path(this->m_filename);
         }
 

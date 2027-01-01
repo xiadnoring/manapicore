@@ -12,7 +12,7 @@
 #   include <manapicore/rt/ManapiPromise.hpp>
 #   include <manapicore/io/http/ManapiHttpUtils.hpp>
 #   include <manapicore/io/http/ManapiHttpTypes.hpp>
-#   include <manapicore/io/ManapiFileStream.hpp>
+#   include <manapicore/fs/ManapiFileStream.hpp>
 #   include <manapicore/ManapiUtils.hpp>
 
 #   define MANAPICORE_CURL_VERSION_REQUIRE(major, minor, patch) MANAPICORE_SINCE_AT_CUSTOM(LIBCURL_VERSION_MAJOR,LIBCURL_VERSION_MINOR,LIBCURL_VERSION_PATCH, major, minor, patch)
@@ -1001,7 +1001,7 @@ manapi::status manapi::io::fetch::send_body(manapi::slice_view str) MANAPICORE_N
 manapi::future<manapi::status> manapi::io::fetch::send_body(http::file_transfer_info file_info) {
     if ( this->m_data->flags & MANAPI__CURL_FLAG_IS_PROCESSING) co_return manapi::status_unavailable();
 
-    auto file = manapi::io::fs::fstream::create (file_info.filelocal()).unwrap();
+    auto file = manapi::fs::fstream::create (file_info.filelocal()).unwrap();
     auto res = co_await file->open(ev::FS_O_RDONLY);
     if (!res.ok())
         co_return std::move(res);

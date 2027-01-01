@@ -11,7 +11,7 @@
 #include <random>
 
 #include <manapicore/ManapiUtils.hpp>
-#include <manapicore/io/ManapiFileStream.hpp>
+#include <manapicore/fs/ManapiFileStream.hpp>
 
 namespace manapi::crypto {
     /**

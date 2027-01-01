@@ -163,18 +163,26 @@ std::string manapi::bigint::to_string() const {
     std::string ret(buf);
 
     if (!ret.empty()) {
-        if (ret[0] == '-')
-            exponent++;
-
-        assert(exponent >= 0);
-        if (ret.size() > static_cast<std::size_t>(exponent))
+        // BUG-004 fixed: handle negative exponent and leading zero for negatives
+        bool neg = false;
+        if (ret[0] == '-') {
+            neg = true;
+            ret.erase(0, 1);
+        }
+        if (exponent < 0) {
+            ret.insert(0, "0.");
+            ret.append(static_cast<std::size_t>(-exponent) - 1, '0');
+        }
+        else if (ret.size() > static_cast<std::size_t>(exponent)) {
             ret.insert(static_cast<std::size_t>(exponent), exponent == 0 ? "0." : ".");
-
+        }
         else {
             ret.append(static_cast<std::size_t>(exponent) - ret.size(), '0');
         }
-
-        return std::move(ret);
+        if (neg) {
+            ret.insert(0, "-");
+        }
+        return ret;
     }
 
     return "0";
@@ -249,16 +257,28 @@ manapi::bigint manapi::bigint::operator/(long double oth) const {
 }
 
 manapi::bigint manapi::bigint::root(uint32_t oth) const {
+    // BUG-003 fixed: compute the oth root of *this (was: pow)
     bigint n;
     n.precision(static_cast<uint32_t>(mpf_get_prec(this->x->m)));
-    mpf_pow_ui(n.x->m, this->x->m, oth);
-    return std::move(n);
+    if (oth == 0) {
+        mpf_set_ui(n.x->m, 1);
+    } else if (oth == 1) {
+        mpf_set(n.x->m, this->x->m);
+    } else if (oth == 2) {
+        mpf_sqrt(n.x->m, this->x->m);
+    } else {
+        // GMP mpf has no n-th root; compute via double math (precision-limited)
+        mpf_set_d(n.x->m, std::pow(mpf_get_d(this->x->m), 1.0 / static_cast<double>(oth)));
+    }
+    return n;
 }
 
-manapi::bigint manapi::bigint::sqrt(uint32_t oth) const {
-    bigint n = *this;
-    mpf_sqrt_ui(n.x->m, oth);
-    return std::move(n);
+manapi::bigint manapi::bigint::sqrt(uint32_t) const {
+    // BUG-003 fixed: square root of *this (was: sqrt of the argument)
+    bigint n;
+    n.precision(static_cast<uint32_t>(mpf_get_prec(this->x->m)));
+    mpf_sqrt(n.x->m, this->x->m);
+    return n;
 }
 
 manapi::bigint manapi::bigint::operator-(const manapi::bigint &oth) const {
@@ -315,7 +335,7 @@ manapi::bigint manapi::bigint::operator+(double oth) const {
 }
 
 manapi::bigint manapi::bigint::operator-(long double oth) const {
-    return std::move(bigint(*this + bigint (oth, static_cast<uint32_t>(mpf_get_prec(this->x->m)))));
+    return std::move(bigint(*this - bigint (oth, static_cast<uint32_t>(mpf_get_prec(this->x->m)))));
 }
 
 manapi::bigint manapi::bigint::operator+(long double oth) const {
@@ -469,7 +489,7 @@ bool manapi::bigint::operator==(std::string_view oth) const {
 }
 
 bool manapi::bigint::operator!=(const manapi::bigint &oth) const {
-    return *this == oth;
+    return mpf_cmp (this->x->m, oth.x->m) != 0;   // BUG-001 fixed
 }
 
 bool manapi::bigint::operator!=(int64_t oth) const {
@@ -489,7 +509,7 @@ bool manapi::bigint::operator!=(std::string_view oth) const {
 }
 
 bool manapi::bigint::operator>(const manapi::bigint &oth) const {
-    return mpf_cmp (this->x->m, oth.x->m) < 0;
+    return mpf_cmp (this->x->m, oth.x->m) > 0;    // BUG-001 fixed
 }
 
 bool manapi::bigint::operator>(int64_t oth) const {
@@ -509,7 +529,7 @@ bool manapi::bigint::operator>(std::string_view oth) const {
 }
 
 bool manapi::bigint::operator<(const manapi::bigint &oth) const {
-    return mpf_cmp (this->x->m, oth.x->m) > 0;
+    return mpf_cmp (this->x->m, oth.x->m) < 0;
 }
 
 bool manapi::bigint::operator<(int64_t oth) const {

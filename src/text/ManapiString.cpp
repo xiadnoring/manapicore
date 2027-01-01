@@ -13,7 +13,7 @@
         str += c;
 }
 
-[[maybe_unused]] void manapi::text::ljust (std::string &str, size_t size, char) {
+[[maybe_unused]] void manapi::text::ljust (std::string &str, size_t size, char c) {
     if (str.size() >= size) return;
 
     std::string new_string;
@@ -21,7 +21,7 @@
     const size_t count = size - str.size();
 
     while (new_string.size() < count)
-        new_string += '0';
+        new_string += c;
 
     str.insert(0, new_string);
 }
@@ -70,6 +70,9 @@ std::vector<std::string_view> manapi::text::split(std::string_view s, std::strin
     std::vector<std::string_view> n;
 
     if (c.empty()) {
+        if (s.empty()) {
+            return n;   // BUG-006 fixed: empty input -> empty result, no UB
+        }
         if (cnt >= 0) n.resize(std::min( s.size(), static_cast<std::size_t>(cnt + 1)));
         else n.resize(s.size());
         for (std::size_t i = 0; i < s.size() && !!cnt; i++) {
@@ -137,9 +140,9 @@ bool manapi::text::equals(std::string_view lhs, std::string_view rhs, int flags)
         return false;
     }
 
-    if (flags & 0b11) {
+    if ((flags & 0b11) == 0b11) {   // BUG-007 fixed: exact match, so 0b01/0b10 branches are reachable
         for (; i < size; i++) {
-            if (std::tolower(lhs[i]) != std::tolower(rhs[i])) {
+            if (std::tolower(static_cast<unsigned char>(lhs[i])) != std::tolower(static_cast<unsigned char>(rhs[i]))) {
                 res = false;
                 break;
             }
@@ -147,7 +150,7 @@ bool manapi::text::equals(std::string_view lhs, std::string_view rhs, int flags)
     }
     else if (flags & 0b01) {
         for (; i < size; i++) {
-            if (lhs[i] != std::tolower(rhs[i])) {
+            if (lhs[i] != std::tolower(static_cast<unsigned char>(rhs[i]))) {
                 res = false;
                 break;
             }
@@ -155,7 +158,7 @@ bool manapi::text::equals(std::string_view lhs, std::string_view rhs, int flags)
     }
     else if (flags & 0b10) {
         for (; i < size; i++) {
-            if (std::tolower(lhs[i]) != rhs[i]) {
+            if (std::tolower(static_cast<unsigned char>(lhs[i])) != rhs[i]) {
                 res = false;
                 break;
             }
@@ -211,6 +214,10 @@ std::size_t manapi::text::replace(std::string &s, std::string_view from, std::st
     else {
         flg = true;
         shift = from.size() - to.size();
+    }
+
+    if (from.empty()) {
+        return 0;   // BUG-008 fixed: empty 'from' would loop forever
     }
 
     while (cnt != 0) {

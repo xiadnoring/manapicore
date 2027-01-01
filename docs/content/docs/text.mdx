@@ -5,17 +5,26 @@ description: strings, base64, unicode, URL encoding
 
 ## String utilities
 
-Header: `manapicore/text/ManapiString.hpp`. Conversion helpers follow the
-naming: `to_string`, `to_int64`, `to_double` (parse/stringify numbers).
-All parsing functions return `status_or<...>` — check before unwrap.
+Header: `manapicore/text/ManapiString.hpp`.
 
 ```cpp
-auto n = manapi::to_int64("42");     // status_or<int64_t>
-if (n) { int64_t v = n.unwrap(); }
-
-auto s = manapi::to_string(42);      // "42"
+namespace manapi::text {
+    std::vector<std::string_view> split (std::string_view s, std::string_view c, ssize_t cnt = -1);
+    std::vector<std::size_t> find_all (std::string_view s, std::string_view c, ssize_t cnt = -1);
+    void lower_ascii (std::string &n);
+    std::string fill (size_t s, char c);
+    std::size_t count (char c, std::string_view str);
+    std::size_t replace (std::string &s, std::string_view from, std::string_view to, ssize_t cnt = -1);
+    std::string random (size_t len);                    // random string
+    void random (char *dst, size_t len);
+    long long int strtoll (std::string_view s);         // throws on bad input
+}
 ```
 
+- `split` views reference the INPUT buffer — the source string must outlive
+  the views.
+- `strtoll` throws `std::invalid_argument`/`std::out_of_range` on bad input —
+  wrap in try/catch or validate first.
 ## base64
 
 Header: `manapicore/text/ManapiBase64.hpp` — encode/decode with

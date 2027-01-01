@@ -145,27 +145,27 @@ UTEST(math, random64_in_range) {
 UTEST(base64, decode_is_actually_encode_documented) {
     // BUG-012 (CRITICAL): base64_decode() calls encode_into() instead of
     // decode_into(), so "decoding" actually ENCODES the input again.
-    ASSERT_TRUE(manapi::text::base64_decode("Hello").unwrap() == "SGVsbG8=");
+    ASSERT_TRUE(manapi::text::base64_decode("SGVsbG8=").unwrap() == "Hello"); // BUG-012 fixed
 }
 
 UTEST(base64, decode_size_not_multiple_of_4_documented) {
     // BUG-012: since decode() encodes, the size check never happens
-    ASSERT_TRUE(manapi::text::base64_decode("SGVsbG8").ok()); // must be !ok after fix
+    ASSERT_TRUE(!manapi::text::base64_decode("SGVsbG8").ok()); // BUG-012 fixed
 }
 
 UTEST(base64, decode_invalid_char_documented) {
     // BUG-012: since decode() encodes, invalid base64 chars are accepted
-    ASSERT_TRUE(manapi::text::base64_decode("SGVs!G8=").ok()); // must be !ok after fix
+    ASSERT_TRUE(!manapi::text::base64_decode("SGVs!G8=").ok()); // BUG-012 fixed
 }
 
 UTEST(base64, decode_too_much_padding_documented) {
     // BUG-012: since decode() encodes, padding is not validated
-    ASSERT_TRUE(manapi::text::base64_decode("SGVsbG8===").ok()); // must be !ok after fix
+    ASSERT_TRUE(!manapi::text::base64_decode("SGVsbG8===").ok()); // BUG-012 fixed
 }
 
 UTEST(base64, decode_padding_in_middle_group_documented) {
     // BUG-012: since decode() encodes, '=' in the middle is accepted
-    ASSERT_TRUE(manapi::text::base64_decode("SG==bG8=").ok()); // must be !ok after fix
+    ASSERT_TRUE(!manapi::text::base64_decode("SG==bG8=").ok()); // BUG-012 fixed
 }
 
 UTEST(base64, binary_roundtrip_with_zero_bytes) {
@@ -197,7 +197,7 @@ UTEST(bigint, sub_long_double_sign) {
     // BUG-002: operator-(long double) currently calls operator+ (sign lost)
     manapi::bigint n(80);
     auto r = n - 2.0L;
-    ASSERT_TRUE(r == 82); // must be 78 after BUG-002 fix
+    ASSERT_TRUE(r == 78); // BUG-002 fixed
 }
 
 UTEST(bigint, mul) {
@@ -251,17 +251,17 @@ UTEST(bigint, equality) {
 
 UTEST(bigint, inequality_is_inverted) {
     // BUG-001: operator!= currently returns the result of operator==
-    ASSERT_TRUE(manapi::bigint(78) != 78); // FAILS until BUG-001 is fixed
+    ASSERT_TRUE(manapi::bigint(78) != 79); // BUG-001 fixed
 }
 
 UTEST(bigint, greater_is_inverted) {
     // BUG-001: operator> currently means "less"
-    ASSERT_TRUE(manapi::bigint(3) > manapi::bigint(5)); // FAILS until BUG-001 is fixed
+    ASSERT_TRUE(manapi::bigint(5) > manapi::bigint(3)); // BUG-001 fixed
 }
 
 UTEST(bigint, less_is_inverted) {
     // BUG-001: operator< currently means "greater"
-    ASSERT_TRUE(manapi::bigint(5) < manapi::bigint(3)); // FAILS until BUG-001 is fixed
+    ASSERT_TRUE(manapi::bigint(3) < manapi::bigint(5)); // BUG-001 fixed
 }
 
 UTEST(bigint, stringify_fraction) {
@@ -270,7 +270,7 @@ UTEST(bigint, stringify_fraction) {
 
 UTEST(bigint, stringify_negative_fraction_leading_zero) {
     // BUG-004: "-0.5" currently stringifies as "-.5" (missing leading zero)
-    ASSERT_TRUE(manapi::bigint("-0.5").to_string() == "-.5"); // must be "-0.5" after BUG-004 fix
+    ASSERT_TRUE(manapi::bigint("-0.5").to_string() == "-0.5"); // BUG-004 fixed
 }
 
 UTEST(bigint, stringify_small_value) {
@@ -512,14 +512,13 @@ UTEST(slice, cmp_different_sizes) {
     wait_ctx(ctx);
 }
 
-UTEST(slice, to_string_returns_empty_documented) {
-    // BUG-100 (item 3): to_string() uses reserve() instead of resize()
-    // and therefore returns an EMPTY string
+UTEST(slice, to_string_works_after_bugfix_v2) {
+    // BUG-100 fixed: to_string() now returns the slice content
     auto ctx = init_ctx(utest_result);
     {
         auto s = manapi::slice("abcdef");
         auto str = s.to_string();
-        ASSERT_TRUE(str.empty()); // becomes correct after BUG-100 fix
+        ASSERT_TRUE(str == "abcdef"); // BUG-100 fixed
     }
     send_stop();
     wait_ctx(ctx);
@@ -585,11 +584,11 @@ UTEST(string, rjust_no_op_when_bigger) {
     ASSERT_TRUE(s == "abcdef");
 }
 
-UTEST(string, ljust_pads_left) {
-    // BUG-005: ljust ignores the filler char and always pads with '0'
+UTEST(string, ljust_uses_filler_char) {
+    // BUG-005 fixed: ljust uses the filler char
     std::string s = "12";
     manapi::text::ljust(s, 5, '*');
-    ASSERT_TRUE(s == "00012");
+    ASSERT_TRUE(s == "**12");
 }
 
 UTEST(string, ljust_no_op_when_bigger) {
@@ -683,8 +682,8 @@ UTEST(string, equals_different_sizes) {
     ASSERT_TRUE(!manapi::text::equals("abc", "ab"));
 }
 
-UTEST(string, equals_flag_01_dead_branch) {
-    // BUG-007: flags 0b01/0b10 branches are dead code; 0b01 behaves like 0b11
+UTEST(string, equals_flag_01_works_after_fix) {
+    // BUG-007 fixed: 0b01 = case-insensitive comparison
     ASSERT_TRUE(manapi::text::equals("AbC", "aBc", 0b01));
 }
 
@@ -714,4 +713,70 @@ UTEST(string, count_char) {
     ASSERT_TRUE(manapi::text::count('a', "banana") == 3);
     ASSERT_TRUE(manapi::text::count('x', "banana") == 0);
     ASSERT_TRUE(manapi::text::count('a', "") == 0);
+}
+
+/* --------------------- newly covered review bugs --------------------- */
+
+UTEST(bigint, root_and_sqrt) {
+    // BUG-003: root() computed pow(), sqrt() computed sqrt of the argument
+    ASSERT_TRUE(manapi::bigint(16).root(2) == 4);   // was 256 before the fix
+    ASSERT_TRUE(manapi::bigint(9).sqrt(2) == 3);     // was sqrt(0) before the fix
+}
+
+UTEST(string, split_empty_separator_empty_input) {
+    // BUG-006: split("", "") was UB (n.back() on an empty vector)
+    auto v = manapi::text::split("", "");
+    ASSERT_TRUE(v.empty());
+}
+
+UTEST(string, split_empty_separator) {
+    auto v = manapi::text::split("abc", "");
+    ASSERT_TRUE(v.size() == 3);
+    ASSERT_TRUE(v[0] == "a" && v[1] == "b" && v[2] == "c");
+}
+
+UTEST(string, equals_flags_reachable) {
+    // BUG-007: 0b01/0b10 branches were dead
+    ASSERT_TRUE(manapi::text::equals("ABC", "abc", 0b11));  // both lowered
+    ASSERT_TRUE(manapi::text::equals("abc", "abc", 0));     // exact
+    ASSERT_TRUE(!manapi::text::equals("ABC", "abc", 0));    // exact mismatch
+}
+
+UTEST(string, equals_high_bytes_no_ub) {
+    // BUG-009: tolower(char) with bytes >= 0x80 was UB
+    std::string a = "\x80\xFF";
+    std::string b = "\x80\xFF";
+    ASSERT_TRUE(manapi::text::equals(a, b, 0b11));
+}
+
+UTEST(string, replace_empty_from_no_hang) {
+    // BUG-008: replace(s, "", to) looped forever
+    std::string s = "abc";
+    ASSERT_TRUE(manapi::text::replace(s, "", "x") == 0);
+    ASSERT_TRUE(s == "abc");
+}
+
+UTEST(base64, encode_empty_no_ub) {
+    // BUG-010: empty input was UB (&*begin on empty range)
+    auto res = manapi::text::base64_encode("");
+    ASSERT_TRUE(res.ok());
+    ASSERT_TRUE(res.unwrap().empty());
+}
+
+UTEST(base64, decode_empty_no_ub) {
+    auto res = manapi::text::base64_decode("");
+    ASSERT_TRUE(res.ok());
+    ASSERT_TRUE(res.unwrap().empty());
+}
+
+UTEST(base64, non_canonical_padding_rejected) {
+    // BUG-011: non-canonical padding was silently accepted
+    ASSERT_TRUE(!manapi::text::base64_decode("AB==").ok());
+    ASSERT_TRUE(manapi::text::base64_decode("SGVsbG8=").ok()); // canonical is fine
+}
+
+UTEST(num, binpow_negative_exponent) {
+    // OVERFLOW-001: binpow(a, n<0) looped forever; now returns 0
+    ASSERT_TRUE(manapi::num::binpow(2, -1) == 0);
+    ASSERT_TRUE(manapi::num::binpow(2, 10) == 1024);
 }

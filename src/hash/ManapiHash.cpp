@@ -1,15 +1,15 @@
 #include <manapicore/hash/ManapiHash.hpp>
 
-#include <manapicore/io/ManapiFilesystem.hpp>
-#include <manapicore/io/ManapiFileStream.hpp>
+#include <manapicore/fs/ManapiFilesystem.hpp>
+#include <manapicore/fs/ManapiFileStream.hpp>
 #include <manapicore/rt/ManapiParallelRun.hpp>
 #include "../detail/ManapiUtils.hpp"
 
 manapi::future<manapi::status> manapi::hash::hash_file(manapi::hash::hash_base *inst, manapi::ev::file src, int64_t offset, manapi::cancel_token token) {
     auto st = manapi::ev::status_ok();
     manapi::unwrap(co_await manapi::rt::eventloop()->wait_async_task ([&] ( const std::atomic<bool> &is_cancelled ) -> manapi::future<> {
-        auto fin = manapi::io::fs::fstream::create (src, false).unwrap();
-        fin->seekg( offset, manapi::io::fs::fstream::FILE_SEEK_START );
+        auto fin = manapi::fs::fstream::create (src, false).unwrap();
+        fin->seekg( offset, manapi::fs::fstream::FILE_SEEK_START );
 
         auto read_sv = manapi::rt::allocator()->slice(manapi::allocator::area_size() * 16).unwrap();
 

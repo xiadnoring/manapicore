@@ -2,8 +2,8 @@
 
 /** @file manapicore/io/ManapiIo.hpp — umbrella: filesystem, fetch, dns, http utils */
 
-#include <manapicore/io/ManapiFilesystem.hpp>
-#include <manapicore/io/ManapiFileStream.hpp>
+#include <manapicore/fs/ManapiFilesystem.hpp>
+#include <manapicore/fs/ManapiFileStream.hpp>
 #include <manapicore/io/ManapiFetch.hpp>
 #include <manapicore/io/ManapiFetch2.hpp>
 #include <manapicore/io/ManapiDns.hpp>

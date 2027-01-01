@@ -1,8 +1,8 @@
 #include "../../detail/ManapiDebug.hpp"
 #include <cstring>
 
-#include <manapicore/io/ManapiFilesystem.hpp>
-#include <manapicore/io/ManapiFileStream.hpp>
+#include <manapicore/fs/ManapiFilesystem.hpp>
+#include <manapicore/fs/ManapiFileStream.hpp>
 #include <manapicore/encoding/ManapiUnicode.hpp>
 #include <manapicore/io/http/ManapiHttpUtils.hpp>
 #include <manapicore/io/http/ManapiHttpTypes.hpp>

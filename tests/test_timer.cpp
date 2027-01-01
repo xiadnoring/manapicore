@@ -5,7 +5,7 @@
 #include <manapicore/json/ManapiJson.hpp>
 #include <manapicore/json/ManapiJsonMask.hpp>
 #include <manapicore/json/ManapiJsonBuilder.hpp>
-#include <manapicore/io/ManapiFilesystem.hpp>
+#include <manapicore/fs/ManapiFilesystem.hpp>
 #include <manapicore/rt/ManapiTimerPool.hpp>
 
 #include "./utest.h"

@@ -9,13 +9,13 @@
 #include <manapicore/rt/ManapiEventLoop.hpp>
 #include <manapicore/rt/ManapiPromise.hpp>
 #include <manapicore/rt/ManapiCancelToken.hpp>
-#include <manapicore/io/ManapiFilesystem.hpp>
+#include <manapicore/fs/ManapiFilesystem.hpp>
 #include <manapicore/rt/ManapiBeforeDelete.hpp>
 #include <manapicore/rt/ManapiEasyCancelToken.hpp>
 #include "../detail/ManapiUtils.hpp"
 #include "../detail/ManapiDefaultErrors.hpp"
 
-std::string_view manapi::io::fs::path::basename(std::string_view path) {
+std::string_view manapi::fs::path::basename(std::string_view path) {
     std::size_t pos = path.find_last_of(std::filesystem::path::preferred_separator);
     if (pos != std::string::npos) {
         pos ++;
@@ -24,7 +24,7 @@ std::string_view manapi::io::fs::path::basename(std::string_view path) {
     return path;
 }
 
-std::string_view manapi::io::fs::path::extension(std::string_view path) {
+std::string_view manapi::fs::path::extension(std::string_view path) {
     size_t pos = path.find_last_of('.');
     if (pos != std::string::npos) {
         pos ++;
@@ -36,14 +36,14 @@ std::string_view manapi::io::fs::path::extension(std::string_view path) {
 static std::vector<std::size_t> manapi__fs_find_all(std::string_view s) {
     std::vector<std::size_t> n;
     std::size_t last_pos = std::numeric_limits<std::size_t>::max();
-    std::size_t j = s.find(manapi::io::fs::path::delimiter);
+    std::size_t j = s.find(manapi::fs::path::delimiter);
 
     // TODO: support C:\ like format
 
     goto skip;
 
     while (!s.empty()) {
-        j = s.find(manapi::io::fs::path::delimiter, last_pos);
+        j = s.find(manapi::fs::path::delimiter, last_pos);
 skip:
         if (j == std::string::npos) {
             break;
@@ -63,7 +63,7 @@ skip:
     return std::move(n);
 }
 
-void manapi::io::fs::path::append_delimiter (std::string &path) {
+void manapi::fs::path::append_delimiter (std::string &path) {
     if (path.empty() || path.back() != std::filesystem::path::preferred_separator)
         path.push_back(std::filesystem::path::preferred_separator);
 }
@@ -146,21 +146,21 @@ static manapi::future<manapi::ev::status> manapi__fs_easy_operation (manapi__fs_
         }, source, std::move(cancellation));
 }
 
-manapi::future<manapi::ev::status_or<bool>> manapi::io::fs::exists(std::string path, manapi::cancel_token cancellation) {
-    auto res = co_await manapi::io::fs::stat(std::move(path),
+manapi::future<manapi::ev::status_or<bool>> manapi::fs::exists(std::string path, manapi::cancel_token cancellation) {
+    auto res = co_await manapi::fs::stat(std::move(path),
         [] (ev::stat_t *) -> void { }, std::move(cancellation));
     if (res.ok()) co_return true;
     if (res.syserr() == ev::ERR_NOENT) co_return false;
     co_return std::move(res);
 }
 
-manapi::future<manapi::ev::status_or<std::chrono::system_clock::time_point>> manapi::io::fs::last_time_write(std::string path, manapi::cancel_token cancellation) {
+manapi::future<manapi::ev::status_or<std::chrono::system_clock::time_point>> manapi::fs::last_time_write(std::string path, manapi::cancel_token cancellation) {
 #if MANAPHTTP_UV_SINCE_AT(1,45,0)
     uv_timespec64_t mtime;
 #else
     uv_timespec_t mtime;
 #endif
-    auto res = co_await manapi::io::fs::stat(std::move(path), [&mtime] (ev::stat_t *stat)
+    auto res = co_await manapi::fs::stat(std::move(path), [&mtime] (ev::stat_t *stat)
         -> void {
         assert(stat);
         mtime.tv_nsec = static_cast<decltype(mtime.tv_nsec)>(stat->st_mtim.tv_nsec);
@@ -180,7 +180,7 @@ manapi::future<manapi::ev::status_or<std::chrono::system_clock::time_point>> man
             std::chrono::seconds{mtime.tv_sec}/* + std::chrono::nanoseconds{mtime.tv_nsec} */);
 }
 
-manapi::future<manapi::ev::status> manapi::io::fs::mkdir(std::string path, int mode, bool recursive, manapi::cancel_token cancellation) {
+manapi::future<manapi::ev::status> manapi::fs::mkdir(std::string path, int mode, bool recursive, manapi::cancel_token cancellation) {
     enum data_flags { MANAPI__MKDIR_DATA_FLAG_NONE = 0, MANAPI__MKDIR_DATA_FLAG_FIND, MANAPI__MKDIR_DATA_FLAG_BUILD };
     struct data_t { char *path; int mode; std::vector < std::size_t > parts; std::size_t l, r; int state; };
     data_t data ( path.data(), mode );
@@ -231,7 +231,7 @@ manapi::future<manapi::ev::status> manapi::io::fs::mkdir(std::string path, int m
     }, &data, std::move(cancellation));
 }
 
-manapi::future<manapi::ev::status_or<manapi::ev::unique_file>> manapi::io::fs::open(std::string path, int flags, int mode, manapi::cancel_token cancellation) {
+manapi::future<manapi::ev::status_or<manapi::ev::unique_file>> manapi::fs::open(std::string path, int flags, int mode, manapi::cancel_token cancellation) {
     struct data_t { const char *path; int flags; int mode; manapi::ev::unique_file result; };
     data_t data ( path.data(), flags, mode );
     auto st = co_await manapi__fs_operation (
@@ -255,7 +255,7 @@ manapi::future<manapi::ev::status_or<manapi::ev::unique_file>> manapi::io::fs::o
     co_return std::move(data.result);
 }
 
-manapi::future<manapi::ev::status> manapi::io::fs::close(ev::file file, cancel_token cancellation) {
+manapi::future<manapi::ev::status> manapi::fs::close(ev::file file, cancel_token cancellation) {
     manapi_log_trace2("manapicore::fs", manapi::debug::LOG_TRACE_LOW, "fs:fd %d close", file);
     co_return co_await manapi__fs_operation (+[] (std::shared_ptr<ev::fs> w, void *source)
         -> int {
@@ -269,21 +269,21 @@ manapi::future<manapi::ev::status> manapi::io::fs::close(ev::file file, cancel_t
         }, &file, std::move(cancellation));
 }
 
-manapi::future<ssize_t> manapi::io::fs::write(ev::file file, const void *data, std::size_t size, int64_t offset, manapi::cancel_token cancellation) {
+manapi::future<ssize_t> manapi::fs::write(ev::file file, const void *data, std::size_t size, int64_t offset, manapi::cancel_token cancellation) {
     ev::buff_t buff;
     buff.base = (char *)(data);
     buff.len = static_cast<decltype(buff.len)>(size);
     co_return co_await fs::write(file, &buff, 1,  offset, std::move(cancellation));
 }
 
-manapi::future<ssize_t> manapi::io::fs::read(ev::file file, void *data, std::size_t size, int64_t offset, manapi::cancel_token cancellation) {
+manapi::future<ssize_t> manapi::fs::read(ev::file file, void *data, std::size_t size, int64_t offset, manapi::cancel_token cancellation) {
     ev::buff_t buff;
     buff.base = static_cast<char*>(data);
     buff.len = static_cast<decltype(buff.len)>(size);
     co_return co_await fs::read (file, &buff, 1, offset, std::move(cancellation));
 }
 
-manapi::future<manapi::ev::status> manapi::io::fs::write(std::string path, std::string data, int mode, int flags, int64_t offset, manapi::cancel_token cancellation) {
+manapi::future<manapi::ev::status> manapi::fs::write(std::string path, std::string data, int mode, int flags, int64_t offset, manapi::cancel_token cancellation) {
     ev::unique_file fileno;
     {
         auto fileno_res = co_await fs::open(path, flags, mode, cancellation.sub());
@@ -300,7 +300,7 @@ manapi::future<manapi::ev::status> manapi::io::fs::write(std::string path, std::
     co_return ev::status_ok();
 }
 
-manapi::future<manapi::ev::status_or<std::string>> manapi::io::fs::read(std::string path, int flags, int64_t offset, manapi::cancel_token cancellation) {
+manapi::future<manapi::ev::status_or<std::string>> manapi::fs::read(std::string path, int flags, int64_t offset, manapi::cancel_token cancellation) {
     ev::unique_file fileno;
     std::string data;
 
@@ -328,7 +328,7 @@ manapi::future<manapi::ev::status_or<std::string>> manapi::io::fs::read(std::str
     co_return std::move(data);
 }
 
-manapi::future<ssize_t> manapi::io::fs::write(ev::file file, ev::buff_t *buff, uint32_t nbuff, int64_t offset, cancel_token cancellation) {
+manapi::future<ssize_t> manapi::fs::write(ev::file file, ev::buff_t *buff, uint32_t nbuff, int64_t offset, cancel_token cancellation) {
     ssize_t res = 0;
     std::size_t shift = 0;
 
@@ -390,7 +390,7 @@ manapi::future<ssize_t> manapi::io::fs::write(ev::file file, ev::buff_t *buff, u
     co_return data.result;
 }
 
-manapi::future<ssize_t> manapi::io::fs::read(ev::file file, ev::buff_t *buff, uint32_t nbuff, int64_t offset, cancel_token cancellation) {
+manapi::future<ssize_t> manapi::fs::read(ev::file file, ev::buff_t *buff, uint32_t nbuff, int64_t offset, cancel_token cancellation) {
     ssize_t res = 0;
     std::size_t shift = 0;
 
@@ -451,7 +451,7 @@ manapi::future<ssize_t> manapi::io::fs::read(ev::file file, ev::buff_t *buff, ui
     co_return data.result;
 }
 
-manapi::future<ssize_t> manapi::io::fs::write(ev::file file, slice_view slice, int64_t offset, cancel_token cancellation) {
+manapi::future<ssize_t> manapi::fs::write(ev::file file, slice_view slice, int64_t offset, cancel_token cancellation) {
     ssize_t total = 0;
 
     while (true) {
@@ -474,7 +474,7 @@ manapi::future<ssize_t> manapi::io::fs::write(ev::file file, slice_view slice, i
     co_return total;
 }
 
-manapi::future<ssize_t> manapi::io::fs::read(ev::file file, slice_view slice, int64_t offset, cancel_token cancellation) {
+manapi::future<ssize_t> manapi::fs::read(ev::file file, slice_view slice, int64_t offset, cancel_token cancellation) {
     ssize_t total = 0;
 
     while (true) {
@@ -496,7 +496,7 @@ manapi::future<ssize_t> manapi::io::fs::read(ev::file file, slice_view slice, in
     co_return total;
 }
 
-manapi::future<manapi::ev::status_or<uint64_t>> manapi::io::fs::file_size(std::string path, manapi::cancel_token cancellation) {
+manapi::future<manapi::ev::status_or<uint64_t>> manapi::fs::file_size(std::string path, manapi::cancel_token cancellation) {
     uint64_t size;
 
     auto res = co_await fs::stat(std::move(path), [&size] (ev::stat_t *stat)
@@ -506,7 +506,7 @@ manapi::future<manapi::ev::status_or<uint64_t>> manapi::io::fs::file_size(std::s
     co_return size;
 }
 
-manapi::future<manapi::ev::status_or<uint64_t>> manapi::io::fs::file_size(ev::file file, manapi::cancel_token cancellation) {
+manapi::future<manapi::ev::status_or<uint64_t>> manapi::fs::file_size(ev::file file, manapi::cancel_token cancellation) {
     uint64_t size;
 
     auto res = co_await fs::fstat(file, [&size] (ev::stat_t *stat)
@@ -516,7 +516,7 @@ manapi::future<manapi::ev::status_or<uint64_t>> manapi::io::fs::file_size(ev::fi
     co_return size;
 }
 
-manapi::future<manapi::ev::status> manapi::io::fs::stat(std::string path, std::move_only_function<void(ev::stat_t *data)> callback, cancel_token cancellation) {
+manapi::future<manapi::ev::status> manapi::fs::stat(std::string path, std::move_only_function<void(ev::stat_t *data)> callback, cancel_token cancellation) {
     struct data_t { const char *path;
         decltype(callback) *cb; };
     data_t data ( path.data(), &callback );
@@ -533,7 +533,7 @@ manapi::future<manapi::ev::status> manapi::io::fs::stat(std::string path, std::m
         }, &data, std::move(cancellation));
 }
 
-manapi::future<manapi::ev::status> manapi::io::fs::fstat(ev::file file, std::move_only_function<void(ev::stat_t *data)> callback, cancel_token cancellation) {
+manapi::future<manapi::ev::status> manapi::fs::fstat(ev::file file, std::move_only_function<void(ev::stat_t *data)> callback, cancel_token cancellation) {
     struct data_t { ev::file file;
         decltype(callback) *cb; };
     data_t data ( file, &callback );
@@ -552,20 +552,20 @@ manapi::future<manapi::ev::status> manapi::io::fs::fstat(ev::file file, std::mov
 
 static void manapi__clean_delimiters_at_end (std::string_view &str) {
     // clean delimiters at the end
-    while (!str.empty() && str.back() == manapi::io::fs::path::delimiter)
+    while (!str.empty() && str.back() == manapi::fs::path::delimiter)
         str = str.substr(0, str.size() - 1);
 }
 
-std::string_view manapi::io::fs::path::back (std::string_view str) {
+std::string_view manapi::fs::path::back (std::string_view str) {
     manapi__clean_delimiters_at_end(str);
-    auto it = str.rfind(io::fs::path::delimiter);
+    auto it = str.rfind(fs::path::delimiter);
     if (it != std::string_view::npos)
         str = str.substr(0, it);
     return str;
 }
 
 static void manapi__fs_path_append (std::string &path, std::string_view next, bool delimiter, bool root) {
-    using namespace manapi::io::fs;
+    using namespace manapi::fs;
 
     if (delimiter) {
         while (true) {
@@ -617,11 +617,11 @@ static void manapi__fs_path_append (std::string &path, std::string_view next, bo
 }
 
 
-void manapi::io::fs::path::append(std::string &path, std::string_view next) {
+void manapi::fs::path::append(std::string &path, std::string_view next) {
     path::append(path, next, false);
 }
 
-void manapi::io::fs::path::append(std::string &path, std::string_view next, bool root) {
+void manapi::fs::path::append(std::string &path, std::string_view next, bool root) {
     auto const c_size = path.size();
     std::string c (c_size, '\0');
     memcpy (c.data(), path.data(), c_size);
@@ -630,35 +630,35 @@ void manapi::io::fs::path::append(std::string &path, std::string_view next, bool
     manapi__fs_path_append(path, next, true, false);
 }
 
-std::string manapi::io::fs::path::current_path() {
+std::string manapi::fs::path::current_path() {
     return std::filesystem::current_path().string();
 }
 
-std::string manapi::io::fs::path::serialize (std::string_view str) {
+std::string manapi::fs::path::serialize (std::string_view str) {
     std::string path;
     manapi__fs_path_append (path, str, true, true);
     return std::move(path);
 }
 
-std::string manapi::io::fs::path::absolute(std::string_view path) {
+std::string manapi::fs::path::absolute(std::string_view path) {
     return std::filesystem::absolute(path).string();
 }
 
-std::string manapi::io::fs::path::root_directory() {
+std::string manapi::fs::path::root_directory() {
     return std::filesystem::current_path().root_directory().string();
 }
 
-manapi::future<manapi::ev::status> manapi::io::fs::unlink (std::string path, cancel_token cancellation) {
+manapi::future<manapi::ev::status> manapi::fs::unlink (std::string path, cancel_token cancellation) {
     co_return co_await manapi__fs_easy_operation (+[] (std::shared_ptr<ev::fs> w, void *source)
         -> int { return w->unlink( static_cast<const char *> (source) ); }, path.data(), std::move(cancellation));
 }
 
-manapi::future<manapi::ev::status> manapi::io::fs::rmdir (std::string path, cancel_token cancellation) {
+manapi::future<manapi::ev::status> manapi::fs::rmdir (std::string path, cancel_token cancellation) {
     co_return co_await manapi__fs_easy_operation (+[] (std::shared_ptr<ev::fs> w, void *source)
         -> int { return w->rmdir( static_cast<const char *>(source) ); }, path.data(), std::move(cancellation));
 }
 
-manapi::future<manapi::ev::status> manapi::io::fs::rmdir_all(std::string path, cancel_token cancellation) {
+manapi::future<manapi::ev::status> manapi::fs::rmdir_all(std::string path, cancel_token cancellation) {
     std::unique_ptr<manapi::ev::dirent_t, manapi::ev::impl_array_deleter<manapi::ev::dirent_t>> dirents (new manapi::ev::dirent_t[128]);
     std::vector<std::string> folders;
     std::vector<std::unique_ptr<uv_dir_s, ev::dir_deleter_t>> dirs;
@@ -666,7 +666,7 @@ manapi::future<manapi::ev::status> manapi::io::fs::rmdir_all(std::string path, c
 
     std::exception_ptr err{nullptr};
 
-    auto fd_res = co_await manapi::io::fs::opendir(path, cancellation.sub());
+    auto fd_res = co_await manapi::fs::opendir(path, cancellation.sub());
     if (!fd_res) co_return fd_res.err();
 
     dirs.push_back(fd_res.unwrap());
@@ -676,7 +676,7 @@ manapi::future<manapi::ev::status> manapi::io::fs::rmdir_all(std::string path, c
         auto &b = dirs.back();
 
         if (!b) {
-            auto rm_res = co_await manapi::io::fs::rmdir(paths.back(), cancellation.sub());
+            auto rm_res = co_await manapi::fs::rmdir(paths.back(), cancellation.sub());
             if (!rm_res && rm_res.syserr() != ev::ERR_NOENT)
                 co_return std::move(rm_res);
 
@@ -693,7 +693,7 @@ manapi::future<manapi::ev::status> manapi::io::fs::rmdir_all(std::string path, c
 
         while (true) {
             std::size_t cnt;
-            auto res = co_await manapi::io::fs::readdir(b.get(), [&files, &folders, &paths, &err, &cnt] (ev::dir_t *handle, std::size_t cnt1) -> bool {
+            auto res = co_await manapi::fs::readdir(b.get(), [&files, &folders, &paths, &err, &cnt] (ev::dir_t *handle, std::size_t cnt1) -> bool {
                 try {
                     cnt = cnt1;
                     for (std::size_t i = 0; i < cnt1; i++) {
@@ -701,7 +701,7 @@ manapi::future<manapi::ev::status> manapi::io::fs::rmdir_all(std::string path, c
                         auto type = handle->dirents[i].type;
 
                         if (type == UV_DIRENT_DIR) {
-                            folders.push_back(manapi::io::fs::path::join(paths.back(), name));
+                            folders.push_back(manapi::fs::path::join(paths.back(), name));
                         }
                         else if (type == UV_DIRENT_LINK) {
                             files.emplace_back(name);
@@ -726,7 +726,7 @@ manapi::future<manapi::ev::status> manapi::io::fs::rmdir_all(std::string path, c
             while (!files.empty()) {
                 auto &z = files.back();
 
-                auto rmres = co_await manapi::io::fs::unlink(manapi::io::fs::path::join(paths.back(), z), cancellation.sub());
+                auto rmres = co_await manapi::fs::unlink(manapi::fs::path::join(paths.back(), z), cancellation.sub());
                 if (!rmres && rmres.syserr() != ev::ERR_NOENT)
                     co_return std::move(rmres);
 
@@ -744,7 +744,7 @@ manapi::future<manapi::ev::status> manapi::io::fs::rmdir_all(std::string path, c
         }
 
         if (!folders.empty()) {
-            fd_res = co_await manapi::io::fs::opendir(folders.back(), cancellation.sub());
+            fd_res = co_await manapi::fs::opendir(folders.back(), cancellation.sub());
             if (!fd_res) {
                 if (fd_res.syserr() == ev::ERR_NOENT) {
                     folders.pop_back();
@@ -764,12 +764,12 @@ manapi::future<manapi::ev::status> manapi::io::fs::rmdir_all(std::string path, c
     co_return manapi::status_ok();
 }
 
-manapi::future<manapi::ev::status> manapi::io::fs::closedir (manapi::ev::dir_t *directory, cancel_token cancellation) {
+manapi::future<manapi::ev::status> manapi::fs::closedir (manapi::ev::dir_t *directory, cancel_token cancellation) {
     co_return co_await manapi__fs_easy_operation (+[] (std::shared_ptr<ev::fs> w, void *source)
         -> int { return w->closedir(static_cast<manapi::ev::dir_t *> ( source )); }, directory, std::move(cancellation));
 }
 
-manapi::future<manapi::ev::status> manapi::io::fs::statfs (std::string path, std::move_only_function<void(ev::statfs_t *data)> callback, cancel_token cancellation) {
+manapi::future<manapi::ev::status> manapi::fs::statfs (std::string path, std::move_only_function<void(ev::statfs_t *data)> callback, cancel_token cancellation) {
     struct data_t { const char *path;
         decltype(callback) *cb; };
     data_t data ( path.data(), &callback );
@@ -786,7 +786,7 @@ manapi::future<manapi::ev::status> manapi::io::fs::statfs (std::string path, std
         }, &data, std::move(cancellation));
 }
 
-manapi::future<manapi::ev::status> manapi::io::fs::rename (std::string oldpath, std::string newpath, cancel_token cancellation) {
+manapi::future<manapi::ev::status> manapi::fs::rename (std::string oldpath, std::string newpath, cancel_token cancellation) {
     struct data_t { const char *oldpath, *newpath; };
     data_t data ( oldpath.data(), newpath.data() );
     co_return co_await manapi__fs_easy_operation (+[] (std::shared_ptr<ev::fs> w, void *source)
@@ -795,7 +795,7 @@ manapi::future<manapi::ev::status> manapi::io::fs::rename (std::string oldpath, 
                 ); }, &data, std::move(cancellation));
 }
 
-manapi::future<manapi::ev::status> manapi::io::fs::copyfile (std::string src, std::string dest, int flags, cancel_token cancellation) {
+manapi::future<manapi::ev::status> manapi::fs::copyfile (std::string src, std::string dest, int flags, cancel_token cancellation) {
     struct data_t { const char *src, *dest; int flags; };
     data_t data ( src.data(), dest.data(), flags );
     co_return co_await manapi__fs_easy_operation (+[] (std::shared_ptr<ev::fs> w, void *source)
@@ -806,7 +806,7 @@ manapi::future<manapi::ev::status> manapi::io::fs::copyfile (std::string src, st
                 ); }, &data, std::move(cancellation));
 }
 
-manapi::future<manapi::ev::status> manapi::io::fs::chmod (std::string path, int mode, cancel_token cancellation) {
+manapi::future<manapi::ev::status> manapi::fs::chmod (std::string path, int mode, cancel_token cancellation) {
     struct data_t { const char *path; int mode; };
     data_t data ( path.data(), mode );
     co_return co_await manapi__fs_easy_operation (+[] (std::shared_ptr<ev::fs> w, void *source)
@@ -816,7 +816,7 @@ manapi::future<manapi::ev::status> manapi::io::fs::chmod (std::string path, int 
                 ); }, &data, std::move(cancellation));
 }
 
-manapi::future<manapi::ev::status> manapi::io::fs::fchmod (ev::file file, int mode, cancel_token cancellation) {
+manapi::future<manapi::ev::status> manapi::fs::fchmod (ev::file file, int mode, cancel_token cancellation) {
     struct data_t { ev::file file; int mode; };
     data_t data ( file, mode );
     co_return co_await manapi__fs_easy_operation (+[] (std::shared_ptr<ev::fs> w, void *source)
@@ -826,7 +826,7 @@ manapi::future<manapi::ev::status> manapi::io::fs::fchmod (ev::file file, int mo
                 ); }, &data, std::move(cancellation));
 }
 
-manapi::future<manapi::ev::status> manapi::io::fs::access (std::string path, int mode, cancel_token cancellation) {
+manapi::future<manapi::ev::status> manapi::fs::access (std::string path, int mode, cancel_token cancellation) {
     struct data_t { const char *path; int mode; };
     data_t data ( path.data(), mode );
     co_return co_await manapi__fs_easy_operation (+[] (std::shared_ptr<ev::fs> w, void *source)
@@ -837,7 +837,7 @@ manapi::future<manapi::ev::status> manapi::io::fs::access (std::string path, int
                     ); }, &data, std::move(cancellation));
 }
 
-manapi::future<manapi::ev::status> manapi::io::fs::utime (std::string path, double atime, double mtime, cancel_token cancellation) {
+manapi::future<manapi::ev::status> manapi::fs::utime (std::string path, double atime, double mtime, cancel_token cancellation) {
     struct data_t { const char *path; double atime; double mtime; };
     data_t data ( path.data(), atime, mtime );
     co_return co_await manapi__fs_easy_operation (+[] (std::shared_ptr<ev::fs> w, void *source)
@@ -848,7 +848,7 @@ manapi::future<manapi::ev::status> manapi::io::fs::utime (std::string path, doub
                 ); }, &data, std::move(cancellation));
 }
 
-manapi::future<manapi::ev::status> manapi::io::fs::futime (ev::file file, double atime, double mtime, cancel_token cancellation) {
+manapi::future<manapi::ev::status> manapi::fs::futime (ev::file file, double atime, double mtime, cancel_token cancellation) {
     struct data_t { ev::file file; double atime; double mtime; };
     data_t data (file, atime, mtime);
     co_return co_await manapi__fs_easy_operation (+[] (std::shared_ptr<ev::fs> w, void *source)
@@ -859,7 +859,7 @@ manapi::future<manapi::ev::status> manapi::io::fs::futime (ev::file file, double
                 ); }, &data, std::move(cancellation));
 }
 
-manapi::future<manapi::ev::status> manapi::io::fs::link (std::string path, std::string newpath, cancel_token cancellation) {
+manapi::future<manapi::ev::status> manapi::fs::link (std::string path, std::string newpath, cancel_token cancellation) {
     struct data_t { const char *path,* newpath; };
     data_t data (path.data(), newpath.data());
     co_return co_await manapi__fs_easy_operation (+[] (std::shared_ptr<ev::fs> w, void *source)
@@ -869,7 +869,7 @@ manapi::future<manapi::ev::status> manapi::io::fs::link (std::string path, std::
                 ); }, &data, std::move(cancellation));
 }
 
-manapi::future<manapi::ev::status> manapi::io::fs::symlink (std::string path, std::string newpath, int flags, cancel_token cancellation) {
+manapi::future<manapi::ev::status> manapi::fs::symlink (std::string path, std::string newpath, int flags, cancel_token cancellation) {
     struct data_t { const char *path, *newpath; int flags; };
     data_t data (path.data(), newpath.data(), flags);
     co_return co_await manapi__fs_easy_operation (+[] (std::shared_ptr<ev::fs> w, void *source)
@@ -880,17 +880,17 @@ manapi::future<manapi::ev::status> manapi::io::fs::symlink (std::string path, st
                 ); }, &data, std::move(cancellation));
 }
 
-manapi::future<manapi::ev::status> manapi::io::fs::fsync (ev::file file, cancel_token cancellation) {
+manapi::future<manapi::ev::status> manapi::fs::fsync (ev::file file, cancel_token cancellation) {
     co_return co_await manapi__fs_easy_operation (+[] (std::shared_ptr<ev::fs> w, void *source)
         -> int { return w->fsync(*static_cast<ev::file *> (source)); }, &file, std::move(cancellation));
 }
 
-manapi::future<manapi::ev::status> manapi::io::fs::fdatasync(ev::file file, cancel_token cancellation) {
+manapi::future<manapi::ev::status> manapi::fs::fdatasync(ev::file file, cancel_token cancellation) {
     co_return co_await manapi__fs_easy_operation (+[] (std::shared_ptr<ev::fs> w, void *source)
         -> int { return w->fdatasync(*static_cast<ev::file *> (source)); }, &file, std::move(cancellation));
 }
 
-manapi::future<manapi::ev::status_or<std::unique_ptr<manapi::ev::dir_t, manapi::ev::dir_deleter_t>>> manapi::io::fs::opendir(std::string path, cancel_token cancellation) {
+manapi::future<manapi::ev::status_or<std::unique_ptr<manapi::ev::dir_t, manapi::ev::dir_deleter_t>>> manapi::fs::opendir(std::string path, cancel_token cancellation) {
     struct data_t { const char *path; std::unique_ptr<manapi::ev::dir_t, manapi::ev::dir_deleter_t> result; };
     data_t data (path.data());
     auto st = co_await manapi__fs_operation (+[] (std::shared_ptr<ev::fs> w, void *source)
@@ -907,7 +907,7 @@ manapi::future<manapi::ev::status_or<std::unique_ptr<manapi::ev::dir_t, manapi::
     co_return std::move(data.result);
 }
 
-manapi::future<manapi::ev::status_or<std::string>> manapi::io::fs::readlink (std::string path, cancel_token cancellation) {
+manapi::future<manapi::ev::status_or<std::string>> manapi::fs::readlink (std::string path, cancel_token cancellation) {
     struct data_t { const char *path; std::string result; };
     data_t data (path.data());
     auto st = co_await manapi__fs_operation (+[] (std::shared_ptr<ev::fs> w, void *source)
@@ -924,7 +924,7 @@ manapi::future<manapi::ev::status_or<std::string>> manapi::io::fs::readlink (std
     co_return std::move(data.result);
 }
 
-manapi::future<manapi::ev::status_or<std::string>> manapi::io::fs::realpath (std::string path, cancel_token cancellation) {
+manapi::future<manapi::ev::status_or<std::string>> manapi::fs::realpath (std::string path, cancel_token cancellation) {
     struct data_t { const char *path; std::string result; };
     data_t data ( path.data() );
     auto st = co_await manapi__fs_operation (+[] (std::shared_ptr<ev::fs> w, void *source)
@@ -941,7 +941,7 @@ manapi::future<manapi::ev::status_or<std::string>> manapi::io::fs::realpath (std
     co_return std::move(data.result);
 }
 
-manapi::future<manapi::ev::status> manapi::io::fs::chown(std::string path, ev::uid_t uid, ev::gid_t gid, cancel_token cancellation) {
+manapi::future<manapi::ev::status> manapi::fs::chown(std::string path, ev::uid_t uid, ev::gid_t gid, cancel_token cancellation) {
     struct data_t { const char *path; ev::uid_t uid; ev::gid_t gid; };
     data_t data ( path.data(), uid, gid);
     co_return co_await manapi__fs_easy_operation (+[] (std::shared_ptr<ev::fs> w, void *source)
@@ -952,7 +952,7 @@ manapi::future<manapi::ev::status> manapi::io::fs::chown(std::string path, ev::u
                 ); }, &data, std::move(cancellation));
 }
 
-manapi::future<manapi::ev::status> manapi::io::fs::fchown(ev::file file, ev::uid_t uid, ev::gid_t gid, cancel_token cancellation) {
+manapi::future<manapi::ev::status> manapi::fs::fchown(ev::file file, ev::uid_t uid, ev::gid_t gid, cancel_token cancellation) {
     struct data_t { manapi::ev::file file; ev::uid_t uid; ev::gid_t gid; };
     data_t data ( file, uid, gid );
     co_return co_await manapi__fs_easy_operation (+[] (std::shared_ptr<ev::fs> w, void *source)
@@ -963,7 +963,7 @@ manapi::future<manapi::ev::status> manapi::io::fs::fchown(ev::file file, ev::uid
                 ); }, &data, std::move(cancellation));
 }
 
-manapi::future<manapi::ev::status_or<std::string>> manapi::io::fs::mkdtemp(std::string tpl, cancel_token cancellation) {
+manapi::future<manapi::ev::status_or<std::string>> manapi::fs::mkdtemp(std::string tpl, cancel_token cancellation) {
     struct data_t { const char *tpl; std::string result; };
     data_t data ( tpl.data() );
     auto st = co_await manapi__fs_operation (+[] (std::shared_ptr<ev::fs> w, void *source)
@@ -980,7 +980,7 @@ manapi::future<manapi::ev::status_or<std::string>> manapi::io::fs::mkdtemp(std::
     co_return std::move(data.result);
 }
 
-manapi::future<manapi::ev::status_or<std::pair<std::string, manapi::ev::unique_file>>> manapi::io::fs::mkstemp(std::string tpl, cancel_token cancellation) {
+manapi::future<manapi::ev::status_or<std::pair<std::string, manapi::ev::unique_file>>> manapi::fs::mkstemp(std::string tpl, cancel_token cancellation) {
     typedef std::pair<std::string, manapi::ev::unique_file> value_t;
     struct data_t { const char *tpl; value_t result; };
     data_t data (tpl.data());
@@ -999,7 +999,7 @@ manapi::future<manapi::ev::status_or<std::pair<std::string, manapi::ev::unique_f
     co_return std::move(data.result);
 }
 
-manapi::future<manapi::ev::status_or<std::size_t>> manapi::io::fs::scandir (std::string path, int flags, std::move_only_function<void(ev::dir_t *dir, std::size_t result)> callback, cancel_token cancellation) {
+manapi::future<manapi::ev::status_or<std::size_t>> manapi::fs::scandir (std::string path, int flags, std::move_only_function<void(ev::dir_t *dir, std::size_t result)> callback, cancel_token cancellation) {
     struct data_t { const char *path; int flags;
         decltype(callback) *cb; std::size_t result; };
     data_t data ( path.data(), flags, &callback, 0 );
@@ -1022,7 +1022,7 @@ manapi::future<manapi::ev::status_or<std::size_t>> manapi::io::fs::scandir (std:
     co_return data.result;
 }
 
-manapi::future<manapi::ev::status> manapi::io::fs::readdir (ev::dir_t *dir, std::move_only_function<bool (ev::dir_t *, std::size_t)> callback, cancel_token cancellation) {
+manapi::future<manapi::ev::status> manapi::fs::readdir (ev::dir_t *dir, std::move_only_function<bool (ev::dir_t *, std::size_t)> callback, cancel_token cancellation) {
     struct data_t { ev::dir_t *dir; decltype(callback) *cb; };
     data_t data ( dir, &callback );
 

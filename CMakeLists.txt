@@ -11,33 +11,43 @@ set(CMAKE_CXX_EXTENSIONS ON)
 cmake_policy(SET CMP0091 NEW)
 cmake_policy(SET CMP0070 NEW)
 
+function(manapi_opt var value)
+    if(NOT DEFINED ${var})
+        set(${var} "${value}" CACHE STRING "Default value for ${var}")
+    endif()
+endfunction()
 
 OPTION(MANAPICORE_BUILD_PROFILE "Ready Build Profile" "none")
 
-if (MANAPICORE_BUILD_PROFILE STREQUAL "bs1-debug")
-    set(CMAKE_BUILD_TYPE "Debug") 
-    set(MANAPICORE_BUILD_TYPE "lib") 
-    set(MANAPICORE_ENABLE_TESTS ON) 
-    set(MANAPICORE_BUILD_METHOD "fetch") 
-    set(MANAPICORE_DEPENDENCY_FETCH_SHARED OFF) 
-    set(MANAPICORE_BROTLI_DEPENDENCY_FETCH_ONLY ON) 
-    set(MANAPICORE_BROTLI_DEPENDENCY ON) 
-    set(MANAPICORE_ZSTD_DEPENDENCY ON) 
-    set(MANAPICORE_ZSTD_DEPENDENCY_FETCH_ONLY ON) 
-    set(MANAPICORE_ZLIB_DEPENDENCY ON) 
-    set(MANAPICORE_ZLIB_DEPENDENCY_FETCH_ONLY ON)
-    set(MANAPICORE_CURL_DEPENDENCY ON) 
-    set(MANAPICORE_CURL_DEPENDENCY_FETCH_ONLY ON)
-    set(MANAPICORE_WOLFSSL_DEPENDENCY ON) 
-    set(MANAPICORE_WOLFSSL_DEPENDENCY_FETCH_ONLY ON) 
-    set(MANAPICORE_NGHTTP2_DEPENDENCY ON) 
-    set(MANAPICORE_NGHTTP2_DEPENDENCY_FETCH_ONLY ON) 
-    set(MANAPICORE_STD_BACKTRACE_DEPENDENCY OFF) 
-    set(MANAPICORE_OPENSSL_DEPENDENCY OFF) 
-    set(MANAPICORE_GMP_DEPENDENCY OFF) 
-    set(MANAPICORE_GMP_DEPENDENCY_FETCH_ONLY OFF) 
-    set(BUILD_SHARED_LIBS OFF) 
-    set(MANAPICORE_CURL_DEPENDENCY_FETCH_BUILD "minimum;nghttp2;zstd;brotli")
+if (MANAPICORE_BUILD_PROFILE STREQUAL "bs1-debug" OR MANAPICORE_BUILD_PROFILE STREQUAL "bs1")
+
+    if (MANAPICORE_BUILD_PROFILE STREQUAL "bs1-debug")
+        manapi_opt(CMAKE_BUILD_TYPE "Debug")
+    else()
+        manapi_opt(CMAKE_BUILD_TYPE "Release")
+    endif()
+
+    manapi_opt(MANAPICORE_BUILD_TYPE "lib")
+    manapi_opt(MANAPICORE_BUILD_METHOD "fetch")
+    manapi_opt(MANAPICORE_DEPENDENCY_FETCH_SHARED OFF)
+    manapi_opt(MANAPICORE_BROTLI_DEPENDENCY_FETCH_ONLY ON)
+    manapi_opt(MANAPICORE_BROTLI_DEPENDENCY ON)
+    manapi_opt(MANAPICORE_ZSTD_DEPENDENCY ON)
+    manapi_opt(MANAPICORE_ZSTD_DEPENDENCY_FETCH_ONLY ON)
+    manapi_opt(MANAPICORE_ZLIB_DEPENDENCY ON)
+    manapi_opt(MANAPICORE_ZLIB_DEPENDENCY_FETCH_ONLY ON)
+    manapi_opt(MANAPICORE_CURL_DEPENDENCY ON)
+    manapi_opt(MANAPICORE_CURL_DEPENDENCY_FETCH_ONLY ON)
+    manapi_opt(MANAPICORE_WOLFSSL_DEPENDENCY ON)
+    manapi_opt(MANAPICORE_WOLFSSL_DEPENDENCY_FETCH_ONLY ON)
+    manapi_opt(MANAPICORE_NGHTTP2_DEPENDENCY ON)
+    manapi_opt(MANAPICORE_NGHTTP2_DEPENDENCY_FETCH_ONLY ON)
+    manapi_opt(MANAPICORE_STD_BACKTRACE_DEPENDENCY OFF)
+    manapi_opt(MANAPICORE_OPENSSL_DEPENDENCY OFF)
+    manapi_opt(MANAPICORE_GMP_DEPENDENCY OFF)
+    manapi_opt(MANAPICORE_GMP_DEPENDENCY_FETCH_ONLY OFF)
+    manapi_opt(BUILD_SHARED_LIBS OFF)
+    manapi_opt(MANAPICORE_CURL_DEPENDENCY_FETCH_BUILD "minimum;nghttp2;zstd;brotli")
 endif()
 
 if (CMAKE_VERSION VERSION_GREATER_EQUAL "3.24.0")
@@ -135,12 +145,13 @@ if(MANAPICORE_STRICT_BUILD)
                 -Wsign-compare
                 -Wfloat-conversion
                 -Wno-subobject-linkage
+                -Wno-unused-parameter
                 # GCC 15+ false positives on inlined STL dtors (e.g. ~form_data
                 # -> std::_Rb_tree::_M_begin_node); the warning stays visible
                 -Wno-error=maybe-uninitialized
         )
     else()
-        add_compile_options(/WX)
+        add_compile_options(/WX /wd4100)
     endif()
 endif()
 
@@ -273,9 +284,10 @@ else ()
             ExternalProject_Add(
                     libuv
                     PREFIX "${MANAPICORE_DEPS_PREFIX}"
-                    DOWNLOAD_NAME libuv.tar.gz
-                    GIT_REPOSITORY https://github.com/libuv/libuv
-                    GIT_TAG v1.51.0
+                    DOWNLOAD_NAME libuv-v1.53.0.tar.gz
+                    URL https://github.com/libuv/libuv/archive/refs/tags/v1.53.0.tar.gz
+                    URL_HASH SHA256=279f3f67a24bb9921fe999ca6cd5e332fade8d515873ef9ba054b70e70a31d9e
+                    USES_TERMINAL_DOWNLOAD TRUE
                     CMAKE_ARGS
                     -DCMAKE_INSTALL_PREFIX:PATH=${MANAPICORE_LIBUV_INSTALL_DIR}
                     -DBUILD_SHARED_LIBS=${MANAPICORE_DEPENDENCY_FETCH_SHARED}
@@ -689,8 +701,9 @@ else ()
                 ExternalProject_Add(
                         libnghttp2
                         PREFIX "${MANAPICORE_DEPS_PREFIX}"
-                        GIT_REPOSITORY https://github.com/nghttp2/nghttp2
-                        GIT_TAG v1.66.0
+                        URL "https://github.com/nghttp2/nghttp2/archive/refs/tags/v1.72.0.tar.gz"
+                        URL_HASH SHA256=0c26590f19f5f152fc05e67eef1d9bae41ffb334d813b8fbd0cb88c30178a4c5
+                        DOWNLOAD_NAME "nghttp2-v1.72.0.tar.gz"
                         CMAKE_ARGS
                         -DCMAKE_INSTALL_PREFIX:PATH=${MANAPICORE_LIBNGHTTP2_INSTALL_DIR}
                         -DBUILD_SHARED_LIBS=${MANAPICORE_DEPENDENCY_FETCH_SHARED}
@@ -943,9 +956,9 @@ else ()
                 ExternalProject_Add(
                         curl
                         PREFIX "${MANAPICORE_DEPS_PREFIX}"
-                        DOWNLOAD_NAME curl.tar.gz
-                        GIT_REPOSITORY https://github.com/curl/curl
-                        GIT_TAG curl-8_15_0
+                        URL "https://github.com/curl/curl/archive/refs/tags/curl-8_24_0.tar.gz"
+                        URL_HASH SHA256=889729e3d720d3d50aecc11a7f28ad9a84d7eb32fa548e78f212640ac47f4932
+                        DOWNLOAD_NAME "curl-8_24_0.tar.gz"
                         CMAKE_ARGS
                         -DCMAKE_INSTALL_PREFIX:PATH=${MANAPICORE_CURL_INSTALL_DIR}
                         -DBUILD_SHARED_LIBS=${MANAPICORE_DEPENDENCY_FETCH_SHARED}
@@ -1017,7 +1030,7 @@ set(MANAPICORE_HTTP_FILES
         include/manapicore/ManapiUtils.hpp
         include/manapicore/num/ManapiBigint.hpp
         include/manapicore/io/http/ManapiHttpTypes.hpp
-        include/manapicore/io/ManapiFilesystem.hpp
+        include/manapicore/fs/ManapiFilesystem.hpp
         include/manapicore/text/ManapiBase64.hpp
         include/manapicore/compress/ManapiCompress.hpp
         include/manapicore/hash/ManapiSHA256.hpp
@@ -1039,7 +1052,7 @@ set(MANAPICORE_HTTP_FILES
         src/json/ManapiJson.cpp
         src/num/ManapiBigint.cpp
         src/compress/ManapiCompress.cpp
-        src/io/ManapiFilesystem.cpp
+        src/fs/ManapiFilesystem.cpp
         src/hash/ManapiSHA256.cpp
         src/io/ManapiFetch.cpp
         src/json/ManapiJsonMask.cpp
@@ -1077,8 +1090,8 @@ set(MANAPICORE_HTTP_FILES
         src/rt/ManapiContext.cpp
         src/rt/ManapiMutex.cpp
         src/rt/ManapiStopToken.cpp
-        include/manapicore/io/ManapiFileStream.hpp
-        src/io/ManapiFileStream.cpp
+        include/manapicore/fs/ManapiFileStream.hpp
+        src/fs/ManapiFileStream.cpp
         include/manapicore/ext/pq/PostgreClient.hpp
         include/manapicore/rt/ManapiSocket.hpp
         include/manapicore/ext/pq/PostgreResult.hpp

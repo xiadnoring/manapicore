@@ -1,6 +1,6 @@
 ---
 title: Filesystem
-description: io::fs — async file operations on the worker pool
+description: fs — async file operations on the worker pool
 ---
 
 ## Overview
@@ -13,7 +13,7 @@ so the event loop never blocks. Every function accepts an optional
 ## Quick reference
 
 ```cpp
-namespace manapi::io::fs {
+namespace manapi::fs {
     // queries
     future<status_or<bool>> exists(path, token = {});
     future<status_or<uint64_t>> file_size(path | file, token = {});
@@ -47,11 +47,11 @@ namespace manapi::io::fs {
 
 ```cpp
 manapi::future<> example(manapi::cancel_token token) {
-    auto res = co_await manapi::io::fs::read("/etc/hostname", ev::FS_O_RDONLY, -1, token);
+    auto res = co_await manapi::fs::read("/etc/hostname", ev::FS_O_RDONLY, -1, token);
     if (!res) { co_return; }               // ERR_NOT_FOUND etc.
     std::string content = std::move(res.unwrap());
 
-    co_await manapi::io::fs::write("/tmp/out", content, 0644);
+    co_await manapi::fs::write("/tmp/out", content, 0644);
 }
 ```
 
@@ -65,4 +65,4 @@ manapi::future<> example(manapi::cancel_token token) {
 ## Antipatterns
 
 - **Reading unbounded files into `std::string`** — check `file_size` first.
-- **`std::filesystem` blocking calls in coroutines** — use `io::fs`.
+- **`std::filesystem` blocking calls in coroutines** — use `fs`.

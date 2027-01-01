@@ -3,7 +3,7 @@
 Generated from sources only (include/, src/, tests/, examples/, CMakeLists.txt). The `docs/` directory is OUTDATED — do not rely on it. Line references are block-level and may drift after edits; verify with grep when unsure.
 > **API RESTRUCTURED (clean break):** namespaces and classes were renamed.
 > Old → new: `manapi::async`→`manapi::rt`, `manapi::string`→`manapi::text`, `manapi::math`→`manapi::num`,
-> `manapi::net`→`manapi::io`, `manapi::fs`→`manapi::io::fs`, `crypto::base64_*`→`text::base64_*`,
+> `manapi::net`→`manapi::io`, `manapi::fs`→`manapi::fs`, `crypto::base64_*`→`text::base64_*`,
 > `context`→`runtime`, `cthread`→`loop_thread`, `object_pool`/`memory_fabric()`→`allocator`,
 > `bytebuffer`→`buffer`, `stoken`→`stop_token`, `ctoken`→`cancel_token`,
 > `ethread_pool`→`task_pool`, `mthread_pool`→`worker_pool`, `fetch`→`io::fetch`,
@@ -66,19 +66,19 @@ Behavior-affecting macros:
 ## 3. NAMESPACES & MODULE MAP
 
 - `manapi` — everything core: status/status_or, exception, future<T>, context/loop_thread, slice family, buffer, json, bigint, timer, allocator, fs.
-- `manapi::async` — static accessors to the current thread context: `current()`, `eventloop()`, `timerpool()`, `etaskpool()`, `mtaskpool()`, `allocator()`, `log()` [include/manapicore/rt/ManapiFuture.hpp:34-51]; `run(...)` task launcher [include/manapicore/rt/ManapiContext.hpp:41-92].
+- `manapi::rt` — static accessors to the current thread context: `current()`, `eventloop()`, `timerpool()`, `etaskpool()`, `mtaskpool()`, `allocator()`, `log()`; `run(...)` task launcher. (Old name: `manapi::async`.)
 - `manapi::rt::internal` — coroutine promise machinery; do not use.
 - `manapi::string` — string utilities [include/manapicore/text/ManapiString.hpp:18].
 - `manapi::math` — binpow, random [include/manapicore/num/ManapiMath.hpp:18].
 - `manapi::crypto` — base64 etc. [include/manapicore/crypto/ManapiBase64.hpp:17].
 - `manapi::time` — current_time [src/ManapiTime.cpp:3].
-- `manapi::fs` — async filesystem [include/manapicore/io/ManapiFilesystem.hpp:11]; `manapi::io::fs::path` — path utils [include/manapicore/io/ManapiFilesystem.hpp:136].
+- `manapi::fs` — async filesystem [include/manapicore/fs/ManapiFilesystem.hpp]; `manapi::fs::path` — path utils. (Headers: `fs/ManapiFilesystem.hpp`, `fs/ManapiFileStream.hpp`; `manapi::io::fstream` — streaming file IO.)
 - `manapi::net` — fetch, form_data [include/manapicore/io/ManapiFetch.hpp:19].
 - `manapi::debug` — log trace levels.
 - `manapi::init_tools` / `manapi::clear_tools` — global library init/cleanup [include/manapicore/log/ManapiInitTools.hpp:19,56].
 - `manapi::ev` — libuv wrapper types (buff_t, tcp, io, status_or aliases, loop_ref) [include/manapicore/rt/ManapiEventStructures.hpp].
 
-Lookup: memory → `manapi::allocator` + `manapi::rt::allocator()`; errors → `manapi::status*`; concurrency → `manapi::runtime` + `manapi::async`; data → `manapi::slice`/`manapi::json`; files → `manapi::fs`; HTTP client → `manapi::io::fetch`.
+Lookup: memory → `manapi::allocator` + `manapi::rt::allocator()`; errors → `manapi::status*`; concurrency → `manapi::runtime` + `manapi::rt`; data → `manapi::slice`/`manapi::json`; files → `manapi::fs`; HTTP client → `manapi::io::fetch`.
 
 ## 4. TYPES & ENUMS
 
@@ -188,7 +188,7 @@ const async::shared_logger &logger() noexcept;
 - `run(loops, cb)` calls `cb` once per loop copy; inside cb call `bind()` to bind the loop to the current thread [include/manapicore/rt/ManapiContext.hpp:246-256].
 - Thread-safety: context methods are called from the main thread before `run`; per-loop objects must be used from their own loop thread (inferred from architecture; no explicit guarantees in headers — UNKNOWN).
 
-### 5.6 manapi::async — free API [include/manapicore/rt/ManapiFuture.hpp:34-51; include/manapicore/rt/ManapiContext.hpp:41-92]
+### 5.6 manapi::rt — free API (old name: manapi::async) [include/manapicore/rt/ManapiFuture.hpp:34-51; include/manapicore/rt/ManapiContext.hpp:41-92]
 ```cpp
 const std::shared_ptr<loop_thread> &current () noexcept;       // current thread context
 const std::shared_ptr<loop_thread> &try_current () noexcept;   // may be empty
@@ -273,7 +273,7 @@ Variant JSON value: null/integer/decimal/string/bool/object/array/bigint/pair/so
 static json object ();  static json array ();
 static manapi::status_or<json> parse (STRING_VIEW data, uint32_t flags = 0);
 static manapi::status_or<json> parse (const manapi::slice_view &data, uint32_t flags = 0);
-static std::string stringify (const json &n, uint32_t spaces = 2);
+static std::string to_string (const json &n, uint32_t spaces = 2);   // (was: stringify)
 std::string dump (uint32_t spaces = 0, uint32_t shift = 0) const;
 bool contains (const std::string &key) const;
 const json &operator[] (const STRING &key) const;   // THROWS if missing
@@ -325,7 +325,8 @@ manapi::status again (std::size_t ms) noexcept;
 ```
 - Timers belong to the loop's timerpool: `manapi::rt::timerpool()->append_timer_sync(...)` (see tests/tools.hpp:31-43).
 
-### 5.12 manapi::stop_token / manapi::cancel_token [include/manapicore/rt/ManapiStopToken.hpp:11-46; include/manapicore/rt/ManapiCancelToken.hpp:12-90]
+### 5.12 manapi::stop_token / manapi::cancel_token [include/manapicore/rt/ManapiStopToken.hpp; include/manapicore/rt/ManapiCancelToken.hpp]
+SEMANTICS: `cancel_token` cancels an IO JOB (immediate abort of the operation — socket closed, timer dropped, curl aborted). `stop_token` STOPS THE SERVICE (finalizers that tear everything down). They are not interchangeable.
 - `stop_token` — stop signal with callback; copyable (shared data), move-assignable; `next(token)` chains; `ref()/unref()/count()`; `reset()/clear()`; `operator bool`.
 ```cpp
 stop_token ( std::move_only_function<void()> fin_cb, int flags = 0 );
@@ -532,7 +533,7 @@ manapi::json config = { {"pools", manapi::json::array()} };
 config["pools"].push_back({ {"address", "127.0.0.1"}, {"port", "8888"} });
 auto parsed = manapi::json::parse(R"({"a":1})");
 if (parsed.ok()) { auto v = std::move(parsed).unwrap(); /* v["a"].as_integer() */ }
-std::string out = manapi::json::stringify(config, 2);
+std::string out = manapi::json::to_string(config, 2);
 ```
 
 ### 10.6 HTTP client via fetch (signatures from include/manapicore/io/ManapiFetch.hpp; full flow EXAMPLE NEEDED in examples/)
@@ -545,9 +546,9 @@ if (res.ok()) { auto text = co_await f->text(); }
 
 ### 10.7 Filesystem (signatures from include/manapicore/io/ManapiFilesystem.hpp:12-96)
 ```cpp
-auto exists = co_await manapi::io::fs::exists("/tmp/x");                 // future<ev::status_or<bool>>
-co_await manapi::io::fs::mkdir("/tmp/a/b", 0755, true);                  // recursive
-auto content = co_await manapi::io::fs::read("/tmp/a/b/file");           // future<ev::status_or<std::string>>
+auto exists = co_await manapi::fs::exists("/tmp/x");                 // future<ev::status_or<bool>>
+co_await manapi::fs::mkdir("/tmp/a/b", 0755, true);                  // recursive
+auto content = co_await manapi::fs::read("/tmp/a/b/file");           // future<ev::status_or<std::string>>
 ```
 
 ### 10.8 Graceful shutdown (real example: tests/tools.hpp:47-50)
@@ -568,7 +569,7 @@ manapi::rt::etaskpool()->append_task([] () -> void {
 7. `.unwrap()` throws — never in destructors/noexcept functions/libuv callbacks. Check `ok()` first.
 8. Slices: `shift_add` is irreversible; `slice_view` dangles if the owner dies; `cmp(data, size)` compares against the FULL slice length (a longer slice never equals a shorter prefix).
 9. Allocation needs a context: `slice`, fabric `buffer`, timers, tasks — all require a running context. Constructing `slice("...")` outside a context will fail.
-10. `docs/` is outdated — do not read it. Trust headers + this file + bugs/.
+10. `docs/` (fumadocs site) is maintained again — core/getting-started, runtime, errors, async-primitives, cancellation, patterns, io/fetch, io/filesystem, io/sockets-timers, data-formats, logging, cache, compress, crypto, text, mem, num, ext. Trust headers + this file + docs/ + bugs/.
 11. `bigint::stringify()` output for values < 1e-N or very long values is unreliable [src/ManapiBigint.cpp:148-170].
 12. `string::ljust` pads with '0' regardless of the `c` argument [src/ManapiString.cpp:16-27].
 13. `string::equals` flags `0b01`/`0b10` are dead branches — only exact match and `0b11` (both lowercased) work [src/ManapiString.cpp:131-174].
@@ -625,3 +626,132 @@ manapi::rt::etaskpool()->append_task([] () -> void {
 | `manapi::text::base64_encode` | base64 encoding |
 
 Top-10 most used (by frequency in tests/examples): `status_or::ok/unwrap`, `manapi::rt::run`, `runtime::create/run`, `allocator()->buffer/slice`, `slice::push_back/cmp`, `json::parse/stringify`, `timerpool()->append_*`, `string::random/split`, `fs::read/write/exists`, `cancel_token`.
+
+## 15. API REFERENCE — MODULES (expanded)
+
+### 15.1 io::fetch2 — high-level HTTP client [include/manapicore/io/ManapiFetch2.hpp]
+Preferred over raw `fetch`. Requires MANAPICORE_CURL_DEPENDENCY.
+```cpp
+namespace manapi::io {
+    class fetch2 {
+        // params: manapi::json object; recognized keys: method, headers (object), timeout (ms)
+        static future<status_or<std::shared_ptr<fetch2>>> fetch (std::string url,
+            manapi::json params = {}, cancel_token cancellation = nullptr);
+        // body variants: std::string | slice_view | form_data | http::file_transfer_info
+        //                | move_only_function<ssize_t(char*,ssize_t)> (pull generator)
+        //                | move_only_function<future<ssize_t>(slice_view,bool&fin)> (async generator)
+
+        bool ok () const;                 // transport succeeded
+        uint16_t status () const;         // HTTP status code
+        std::map<std::string,std::string,std::less<>> &headers ();
+
+        future<status_or<std::string>> text ();   // whole body
+        future<json_error::status_or<json>> json (); // parse body as JSON
+        future<status> callback_sync (move_only_function<ssize_t(char*,ssize_t)> cb);   // stream chunks
+        future<status> callback_async (move_only_function<future<ssize_t>(slice_view,bool fin)> cb);
+        future<status> form (formdata_recv::onparam_cb_t cb); // multipart response
+        void finish ();                   // release the connection when done
+    };
+}
+```
+Example:
+```cpp
+auto res = co_await manapi::io::fetch2::fetch("https://api.example.com/v1",
+    manapi::json::object({{"method","POST"}}), std::string(R"({"a":1})"), token);
+if (!res) { /* transport error */ }
+auto resp = std::move(res.unwrap());
+if (resp.status() == 200) { auto body = co_await resp.json(); }
+resp.finish();
+```
+
+### 15.2 io::fs — async filesystem [include/manapicore/fs/ManapiFilesystem.hpp]
+All ops are coroutines on the fs thread pool; every op takes optional `cancel_token`.
+```cpp
+namespace manapi::fs {
+    future<ev::status_or<bool>> exists (std::string path, cancel_token = {});
+    future<ev::status_or<time_point>> last_time_write (std::string path, cancel_token = {});
+    future<ev::status> mkdir (std::string path, int mode = 0755, bool recursive = true, cancel_token = {});
+    future<ev::status_or<unique_file>> open (std::string path, int flags, int mode, cancel_token = {});
+    future<ev::status> close (ev::file file, cancel_token = {});
+    future<ssize_t> read (ev::file file, void *data, size_t size, int64_t offset = -1, cancel_token = {});
+    future<ssize_t> write (ev::file file, const void *data, size_t size, int64_t offset = -1, cancel_token = {});
+    // + slice_view overloads of read/write; + whole-file:
+    future<ev::status> write (std::string path, std::string data, int mode, int flags = O_WRONLY|O_CREAT|O_APPEND, int64_t offset = -1, cancel_token = {});
+    future<ev::status_or<std::string>> read (std::string path, int flags = O_RDONLY, int64_t offset = -1, cancel_token = {});
+    future<ev::status_or<uint64_t>> file_size (std::string path | ev::file, cancel_token = {});
+    future<ev::status> unlink (std::string path, cancel_token = {});
+    future<ev::status> rmdir (std::string path, cancel_token = {});
+    future<ev::status> rmdir_all (std::string path, cancel_token = {});
+    future<ev::status_or<unique_ptr<ev::dir_t, ev::dir_deleter_t>>> opendir (std::string path, cancel_token = {});
+    future<ev::status> closedir (ev::dir_t *dir, cancel_token = {});
+    future<ev::status> statfs (std::string path, callback, cancel_token = {});
+}
+```
+
+### 15.3 logger [include/manapicore/log/ManapiLogger.hpp]
+```cpp
+enum logger_type { LOGGER_DEBUG = 0, LOGGER_WARNING = 1, LOGGER_ERROR = 2 };
+class logger {
+    void callback (callback_t cb);            // set sink; ONLY before runtime start
+    void debug/warning/error (msg, args...);  // std::format style
+    void sdebug/swarning/serror (service, ...); // with explicit service name
+    void fdebug/fwarning/ferror (fmt, ...);   // printf style
+    std::shared_ptr<logger> create (std::string service); // child logger
+};
+```
+
+### 15.4 cache [include/manapicore/cache/ManapiLRU.hpp, ManapiTL.hpp]
+```cpp
+class lru_cache {                       // weighted LRU
+    lru_cache (std::size_t max_size);
+    void put (const K &key, const V &value, std::size_t weight);
+    status_or<V*> get (const K &key);   // promotes; pointer valid until next mutation
+    bool contains (const K &key);
+    void remove (const K &key);  void clear ();  std::size_t size ();
+};
+// tl_cache — time-limited (TTL) cache, same style
+```
+
+### 15.5 compress [include/manapicore/compress/ManapiCompress.hpp]
+```cpp
+namespace manapi::compress {
+    // stream API: compress_base/decompress_base with
+    //   status_or<slice> compress/decompress (slice_view input, bool finish);
+    //   void max_size (uint64_t);        // decompression bomb guard
+    // implementations: deflate_compress/gzip_compress/brotli/zstd (+ _decompress)
+    future<status> compress_file (compress_base*, ev::file src, ev::file dest, src_off=-1, dest_off=-1, cancel_token = {});
+    future<status> decompress_file (decompress_base*, ev::file src, ev::file dest, ...);
+    status_or<slice> compress_string (compress_base*, slice_view);
+    status_or<slice> decompress_string (decompress_base*, slice_view);
+}
+```
+
+### 15.6 rt primitives [include/manapicore/rt/*]
+```cpp
+// mutex — coroutine mutex
+future<void> lock ();
+future<bool> lock (cancel_token);            // false on cancel
+future<status_or<mutex_locker>> lock_guard (cancel_token); // RAII; unlock in dtor
+bool try_to_lock ();  void unlock ();
+
+// channel — SPSC-ish byte channel with backpressure
+future<status> send (slice &&z, bool fin);   // suspends when full
+future<status_or<slice>> recv (ssize_t max_size = -1);
+bool is_finished ();  void finish ();
+
+// parallel_run — run tasks concurrently, wait all
+// scope_ptr<T> — owning ptr; ref<T> — intrusive refcount; before_delete — cleanup hook
+```
+
+### 15.7 time [include/manapicore/ManapiTime.hpp]
+```cpp
+zoned_time<system_clock::duration> current_time (bool local = true);
+auto change_time_zone (time_point, const time_zone*);  // convert
+auto make_current (time_point);                        // to local zone
+```
+
+### 15.8 run_flags [include/manapicore/rt/ManapiRuntime.hpp]
+```cpp
+enum run_flags { RUN_FLAG_DEFAULT = 0, RUN_FLAG_NO_INTERRUPT_HANDLER = 1<<0 };
+rt->run(loops, pflags, callback);   // callback: void(std::function<void()> bind)
+```

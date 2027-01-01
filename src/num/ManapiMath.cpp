@@ -36,6 +36,9 @@ static void manapi__srand_unsigned(unsigned int s) MANAPICORE_NOEXCEPT {
 }
 
 int64_t manapi::num::binpow(int64_t a, int n) MANAPICORE_NOEXCEPT {
+    if (n < 0) {
+        return 0;   // OVERFLOW-001 fixed: negative exponent would loop forever
+    }
     int64_t res = 1;
     while (n != 0) {
         if (n & 1)
