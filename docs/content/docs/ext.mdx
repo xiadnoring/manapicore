@@ -1,0 +1,43 @@
+---
+title: Extensions
+description: JWT, mustache, PostgreSQL pool
+---
+
+## JWT
+
+Headers: `manapicore/ext/ManapiJsonWebTokenDefaults.hpp`,
+`manapicore/ext/ManapiJsonWebTokenTraits.hpp`. JSON Web Token support built
+on `manapi::json` and the hash utilities; traits are customizable
+(algorithms, claims validation).
+
+## Mustache
+
+Header: `manapicore/ext/ManapiMustache.hpp` — mustache templating over
+`manapi::json` data.
+
+## PostgreSQL
+
+Headers: `manapicore/ext/pq/*.hpp` — an async PostgreSQL client built on the
+runtime:
+
+| Class | Purpose |
+|---|---|
+| `PostgrePool` | connection pool (configure size, timeouts) |
+| `PostgreClient` | a single connection |
+| `PostgreResult` / `PostgreRow` / `PostgreField` | result access |
+| `PostgreValue` / `PostgreValueTypes` | typed value conversion |
+| `PostgreNotification` | LISTEN/NOTIFY support |
+| `PostgreError` | error mapping |
+
+Queries are coroutines returning `status_or`-style results; the pool
+cancels in-flight queries through `cancel_token` on shutdown.
+
+## Patterns
+
+- Always go through the pool, not raw connections.
+- Use `cancel_token` per query so shutdown can abort them.
+
+## Antipatterns
+
+- **Blocking on queries** — they are coroutines; `co_await` them.
+- **Building SQL by string concatenation** — use parameters.

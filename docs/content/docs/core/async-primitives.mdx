@@ -1,0 +1,107 @@
+---
+title: Async Primitives
+description: futures, promises, chains, channels, parallel_run
+---
+
+## `manapi::future<T>`
+
+The coroutine return type. A future is lazy until you call `operator()`
+(or hand it to `rt::run`).
+
+```cpp
+manapi::future<int> compute() {
+    co_await async_step();
+    co_return 42;
+}
+
+// launch
+rt::run(compute());                       // fire and forget
+rt::run(compute(), [](std::exception_ptr err, int *v) { ... });
+```
+
+Inside a coroutine:
+
+```cpp
+manapi::future<> work() {
+    int x = co_await compute();           // await another future
+    co_await some_void_task();            // await future<>
+    co_return;
+}
+```
+
+- `onfinish(callback)` — attach a completion callback
+  (`void(std::exception_ptr)` or `void(std::exception_ptr, T*)`).
+- Ownership: a future owns its coroutine frame; `rt::run` takes it over.
+  Do not run the same future twice.
+
+## `promise<T>`
+
+The producer side: create a promise, get a future, fulfil it from anywhere
+in the loop context.
+
+```cpp
+manapi::promise<int> p;
+manapi::future<int> f = p.get_future();
+// later, in loop context:
+p.set_value(42);   // or p.set_exception(...)
+```
+
+## chain
+
+`manapi::chain` sequences asynchronous steps with automatic error
+propagation — the first failing step short-circuits the rest.
+
+```cpp
+manapi::chain()
+    .then([] () -> manapi::future<> { co_await step1(); })
+    .then([] () -> manapi::future<> { co_await step2(); })
+    .catch_([] (std::exception_ptr err) -> manapi::future<> {
+        co_return; // handle
+    })
+    .run();
+```
+
+## `channel<T>`
+
+A multi-producer/multi-consumer queue with backpressure for coroutines.
+
+```cpp
+manapi::channel<int> ch(16 /* capacity */);
+co_await ch.send(1);          // suspends when full
+int v = co_await ch.receive(); // suspends when empty
+ch.close();                    // wakes all waiters
+```
+
+## parallel_run
+
+Run several coroutines concurrently and wait for all of them.
+
+```cpp
+co_await manapi::parallel_run({
+    fetch_user(id),
+    fetch_orders(id),
+});
+```
+
+## scope_ptr / ref / before_delete
+
+- `manapi::scope_ptr<T>` — owning pointer that guarantees the deleter runs
+  in the loop context that created the object (safe for loop-affine state).
+- `manapi::ref<T>` — intrusive reference counting for loop-owned objects.
+- `before_delete` — register a cleanup hook executed before the object is
+  destroyed; use it to cancel outstanding operations that hold raw `this`.
+
+## mutex / threads_mutex
+
+- `manapi::mutex` — coroutine mutex: `co_await m.lock()`, RAII via
+  `std::unique_lock`-style guard. Never blocks the thread.
+- `manapi::threads_mutex` — the same, but fair across loop threads.
+
+## Antipatterns
+
+- **Detaching futures** without `rt::run` — the coroutine frame leaks.
+- **`co_await` on a future twice** — a future is single-shot.
+- **Holding a coroutine mutex across a long blocking call** — blocks all
+  waiters; keep critical sections short.
+- **Capturing raw `this` in callbacks** without a `before_delete` hook or
+  `scope_ptr` — use-after-free when the owner dies first.

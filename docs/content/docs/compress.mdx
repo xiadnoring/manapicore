@@ -1,0 +1,36 @@
+---
+title: Compression
+description: gzip, deflate, brotli, zstd
+---
+
+## Overview
+
+Header: `manapicore/compress/ManapiCompress.hpp`. Stream-based compressors
+over zlib, brotli and zstd. All operations report failures as
+`manapi::status` — no exceptions, no aborts.
+
+## Usage
+
+```cpp
+#include <manapicore/compress/ManapiCompress.hpp>
+
+manapi::compress::gzip gz;         // also: deflate, brotli, zstd
+
+auto res = gz.compress(input_slice, output_limit);
+if (!res) { /* handle */ }
+manapi::slice compressed = std::move(res.unwrap());
+
+auto back = gz.decompress(compressed.view());
+```
+
+## Notes
+
+- Compressors are stateful streams — feed chunks sequentially; create a new
+  instance per independent stream.
+- Output is a `manapi::slice` (see [Memory](/docs/core/../mem)); pass a
+  sensible limit to avoid decompression bombs.
+
+## Antipatterns
+
+- **Decompressing untrusted data without a size limit** — DoS via bombs.
+- **Reusing one compressor for interleaved streams** — state corruption.

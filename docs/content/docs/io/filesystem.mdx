@@ -1,0 +1,68 @@
+---
+title: Filesystem
+description: io::fs — async file operations on the worker pool
+---
+
+## Overview
+
+Header: `manapicore/io/ManapiFilesystem.hpp`. All operations are coroutines
+that run blocking syscalls on the fs thread pool (`set_fs_threadpool_size`),
+so the event loop never blocks. Every function accepts an optional
+`cancel_token`.
+
+## Quick reference
+
+```cpp
+namespace manapi::io::fs {
+    // queries
+    future<status_or<bool>> exists(path, token = {});
+    future<status_or<uint64_t>> file_size(path | file, token = {});
+    future<status_or<time_point>> last_time_write(path, token = {});
+    future<status> stat(path, callback, token = {});
+    future<status> statfs(path, callback, token = {});
+
+    // directories
+    future<status> mkdir(path, mode = 0755, recursive = true, token = {});
+    future<status> rmdir(path, token = {});
+    future<status> rmdir_all(path, token = {});
+    future<status_or<unique_ptr<dir_t, dir_deleter_t>>> opendir(path, token = {});
+    future<status> closedir(dir, token = {});
+
+    // whole-file IO
+    future<status> write(path, data, mode, flags = O_WRONLY|O_CREAT|O_APPEND, offset = -1, token = {});
+    future<status_or<std::string>> read(path, flags = O_RDONLY, offset = -1, token = {});
+
+    // handle-based IO
+    future<status_or<unique_file>> open(path, flags, mode, token = {});
+    future<ssize_t> read(file, buf, size, offset = -1, token = {});
+    future<ssize_t> write(file, buf, size, offset = -1, token = {});
+    // + slice_view and scatter/gather (buff_t*) overloads
+    future<status> close(file, token = {});
+
+    future<status> unlink(path, token = {});
+}
+```
+
+## Usage
+
+```cpp
+manapi::future<> example(manapi::cancel_token token) {
+    auto res = co_await manapi::io::fs::read("/etc/hostname", ev::FS_O_RDONLY, -1, token);
+    if (!res) { co_return; }               // ERR_NOT_FOUND etc.
+    std::string content = std::move(res.unwrap());
+
+    co_await manapi::io::fs::write("/tmp/out", content, 0644);
+}
+```
+
+## Patterns
+
+- Pass the `cancel_token` — fs ops run on the worker pool and are aborted
+  on shutdown.
+- Use handle-based `read`/`write` with offsets for large files; whole-file
+  `read(path)` buffers everything in memory.
+
+## Antipatterns
+
+- **Reading unbounded files into `std::string`** — check `file_size` first.
+- **`std::filesystem` blocking calls in coroutines** — use `io::fs`.

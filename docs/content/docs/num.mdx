@@ -1,0 +1,31 @@
+---
+title: Numbers
+description: bigint and math utilities
+---
+
+## bigint
+
+Header: `manapicore/num/ManapiBigint.hpp` (built with GMP when available,
+`MANAPICORE_BIGINT_SUPPORT`). Arbitrary-precision integers, integrated with
+`manapi::json` (`type_bigint`).
+
+```cpp
+manapi::bigint a("123456789012345678901234567890");
+auto sum = a + manapi::bigint(1);
+```
+
+## Math & int utils
+
+Header: `manapicore/num/ManapiMath.hpp`, `manapicore/num/ManapiInt.hpp` —
+checked arithmetic, digit/string conversions, helpers used by JSON number
+parsing. Conversions return `status_or`-style results instead of UB on
+overflow.
+
+## Patterns
+
+- Parse untrusted big numbers as `bigint`, not `int64_t`, when range matters.
+- Prefer the checked helpers over raw arithmetic in parsers.
+
+## Antipatterns
+
+- **Mixing `bigint` into hot per-byte loops** — it allocates; parse once.

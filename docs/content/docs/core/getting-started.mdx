@@ -1,0 +1,89 @@
+---
+title: Getting Started
+description: Install, link and run your first manapicore program
+---
+
+## What is manapicore
+
+`manapicore` is a C++23 asynchronous runtime library built on top of libuv.
+It provides coroutines (`manapi::future`), cooperative cancellation,
+an event loop with a thread pool, and a rich set of building blocks:
+HTTP client (`io::fetch`), JSON, logging, caching, compression, crypto, and more.
+
+**Core contract:** any failure is reported as a `manapi::status` (or `status_or<T>`),
+all resources are freed, and the runtime never terminates or hangs on its own.
+Exceptions unwinding through libuv C frames are outside of this contract —
+do not let exceptions escape coroutine frames that are resumed from C callbacks.
+
+## Requirements
+
+- C++23 compiler (GCC 13+, Clang 16+, MSVC 19.30+)
+- CMake 3.24+
+- libuv 1.49+ 
+
+## Installation
+
+### Conan
+
+```bash
+conan install . --build=missing
+```
+
+```cmake
+find_package(manapicore REQUIRED)
+target_link_libraries(${PROJECT_NAME} manapicore::manapicore)
+```
+
+### CMake subdirectory / system install
+
+```cmake
+find_package(manapicore REQUIRED)
+target_link_libraries(${PROJECT_NAME} manapicore)
+```
+
+## Hello, World
+
+```cpp
+#include <manapicore/ManapiCore.hpp>
+#include <manapicore/rt/ManapiRuntime.hpp>
+#include <iostream>
+
+int main() {
+    auto rt_res = manapi::runtime::create(2 /* extra worker threads */);
+    if (!rt_res) {
+        std::cerr << "failed to create runtime\n";
+        return 1;
+    }
+    auto rt = std::move(rt_res.unwrap());
+
+    /* run `loops` copies of the event loop (one per thread);
+       the callback is executed in every loop context */
+    auto run_res = rt->run(2, manapi::runtime::RUN_FLAG_DEFAULT,
+        [] (std::function<void()> bind) {
+            bind([] () -> manapi::future<> {
+                std::cout << "hello from the runtime\n";
+                co_return;
+            });
+        });
+
+    return run_res.ok() ? 0 : 1;
+}
+```
+
+What happens here:
+
+1. `runtime::create(n)` builds the runtime: an event loop, a worker pool
+   (blocking jobs), a timer pool and a logger.
+2. `rt->run(loops, flags, callback)` starts `loops` event loop threads.
+   The `callback` receives a `bind` function — call it to schedule your
+   coroutine **inside** a loop context (never touch the loop from other threads).
+3. When all tasks finish and the loops run out of work, `run()` returns and
+   the runtime shuts down gracefully (guaranteed shutdown, all pools joined).
+
+## Where to go next
+
+- [Runtime](/docs/core/runtime) — the execution model, `run_flags`, shutdown
+- [Errors](/docs/core/errors) — `status`, `status_or`, `msg_policy`
+- [Async primitives](/docs/core/async-primitives) — futures, chains, channels
+- [Cancellation](/docs/core/cancellation) — stop tokens
+- [Patterns & antipatterns](/docs/core/patterns) — do's and don'ts

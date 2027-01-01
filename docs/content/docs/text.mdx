@@ -1,0 +1,44 @@
+---
+title: Text & Encoding
+description: strings, base64, unicode, URL encoding
+---
+
+## String utilities
+
+Header: `manapicore/text/ManapiString.hpp`. Conversion helpers follow the
+naming: `to_string`, `to_int64`, `to_double` (parse/stringify numbers).
+All parsing functions return `status_or<...>` — check before unwrap.
+
+```cpp
+auto n = manapi::to_int64("42");     // status_or<int64_t>
+if (n) { int64_t v = n.unwrap(); }
+
+auto s = manapi::to_string(42);      // "42"
+```
+
+## base64
+
+Header: `manapicore/text/ManapiBase64.hpp` — encode/decode with
+`status_or` results; decode validates input strictly.
+
+## Unicode
+
+Header: `manapicore/encoding/ManapiUnicode.hpp` — UTF-8 validation and
+case operations.
+
+## URL encoding
+
+Header: `manapicore/encoding/ManapiURL.hpp` plus
+`manapicore/io/http/ManapiURLDecodeStream.hpp` — streaming URL decoding for
+query strings and form bodies (no need to buffer the whole payload).
+
+## Patterns
+
+- Parse user input with `to_int64`/`to_double` and handle the error —
+  never `atoi`/`strtol` without checks.
+- Stream-decode large URL-encoded bodies instead of buffering.
+
+## Antipatterns
+
+- **Ignoring the `status_or` from parsers** — silent garbage on bad input.
+- **Assuming UTF-8 validity of external strings** — validate first.

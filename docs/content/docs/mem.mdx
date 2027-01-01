@@ -1,0 +1,174 @@
+---
+title: Memory
+description: slice, slice_view, buffer, allocator, pooled
+---
+
+## The slice family
+
+Header: `manapicore/mem/ManapiSlice.hpp`
+
+A slice is a **chain of buffers** (scatter/gather), not one contiguous block.
+This is the core I/O data structure: sockets, files and fetch all consume
+and produce slices, so data flows through the pipeline without copies.
+
+```
+slice_part_t ──next──> slice_part_t ──next──> ... ──> nullptr
+ [uv_buf_t]             [uv_buf_t]
+```
+
+### The four types
+
+| Type | Owns buffers? | Mutable? | Use |
+|---|---|---|---|
+| `manapi::slice` | **yes** | yes (push_back, resize, split) | owning data in flight |
+| `manapi::slice_view` | no | no | non-owning read-only pass-through |
+| `manapi::slice_ref` | shares | appends only | shared append-only accumulation |
+| `manapi::slice_complex` | either | via union | API boundary that accepts both owning and non-owning data |
+
+All of them derive from `slice_base`, which provides the common API.
+
+### Creating
+
+```cpp
+manapi::slice s;                          // empty
+auto res = manapi::slice::create(4096);   // preallocated; status_or<slice>
+manapi::slice s2 = std::move(res.unwrap());
+
+manapi::slice s3 = std::string_view("hello");  // copy from a view
+manapi::slice s4 ("raw", 3);                   // copy pointer+size
+```
+
+### Appending
+
+```cpp
+s.push_back(std::string_view("world"));   // copies; ERR_RESOURCE_EXHAUSTED on OOM
+s.push_back(std::move(other_slice));      // O(1) chain splice, no copy
+s.push_back(buffer);                      // manapi::buffer
+s.push_back(uv_buf);                      // takes ownership of the buffer
+s.resize(1024);                           // reserve capacity
+```
+
+`push_back(slice&&)` is the killer feature: concatenating two slices is a
+pointer splice, not a memcpy.
+
+### Reading / iterating
+
+```cpp
+for (std::string_view part : s) {         // iterates over chain parts
+    write(fd, part.data(), part.size());
+}
+
+auto it = s.begin();
+std::string_view first = *it;             // first part as a view
+void *p = it.buffer();                    // raw pointer
+std::size_t n = it.size();                // part size
+bool last = it.is_last();
+
+std::size_t total = s.size();             // logical size (shift-aware)
+std::string str = s.to_string();          // materialize (copies!)
+```
+
+### Zero-copy windowing: shift / subslice / split
+
+A slice tracks `shift` (consumed prefix) and `rshift` (reserved suffix);
+`size()` is the logical window between them.
+
+```cpp
+// consume the first N bytes without copying:
+s.shift_add(n);            // WARNING: irreversible; frees emptied buffers
+
+// read-only window:
+auto sub = s.subslice(pos, len);          // status_or<slice_base>
+
+// carve out an owning piece:
+auto piece = s.split(start, len);         // status_or<slice>
+```
+
+### Copying and comparing
+
+```cpp
+manapi::slice c = s.copy();               // deep copy
+s.copy_to(dst, shift, size);              // copy a window out
+s.copy_from(src, shift, size);            // copy a window in
+s.cmp(other);                             // 3-way compare (chain-aware)
+s.cmp(data, size);
+```
+
+### Scatter/gather output
+
+```cpp
+// for writev/sendmsg-style syscalls:
+auto buffs = s.parts(max_cnt, &cnt, &sz); // unique_ptr<uv_buf_t[]>
+s.parts(stack_buffs, cnt, &sz);           // or fill a caller-provided array
+uint32_t n = s.parts_count();
+```
+
+## slice_view
+
+A non-owning view over any `slice_base` — use it at API boundaries:
+
+```cpp
+void consume(manapi::slice_view v);       // borrows, never copies
+consume(s);                               // implicit from slice
+```
+
+**Lifetime rule**: a view must not outlive the slice (or buffers) it points
+into. Same discipline as `std::string_view`.
+
+## slice_complex
+
+A union of `slice` and `slice_view` for APIs that may either own or borrow:
+
+```cpp
+manapi::slice_complex c = std::move(owning_slice);
+c.is_slice();          // true — owns
+c.to_slice();          // deep-copy a view into an owning slice if needed
+c.base();              // slice_base* — uniform access
+```
+
+## buffer
+
+Header: `manapicore/mem/ManapiBuffer.hpp` — a single **contiguous** owning
+buffer with a shift cursor (for protocols that consume a prefix):
+
+```cpp
+manapi::buffer b (src, size);
+b.resize(1024);            // grow (status-checked)
+b.resize_max(1024);        // grow only if smaller
+b.shift_add(n);            // consume n bytes from the front
+b.data(); b.size(); b.realsize();
+void *raw = b.release();   // detach the storage
+```
+
+Use `buffer` when you need one contiguous block (parsing, C APIs);
+use `slice` when data should flow without copies.
+
+## allocator
+
+Header: `manapicore/mem/ManapiAllocator.hpp` — the runtime's memory fabric
+(`rt->allocator()`): pluggable allocation accounting/tracking shared by the
+runtime components.
+
+## `pooled<T>`
+
+Header: `manapicore/mem/ManapiMem.hpp` — object recycling for small,
+frequently created objects (json nodes, io states) instead of malloc/free
+per use.
+
+## Patterns
+
+- Build pipelines on `slice`; splice with `push_back(slice&&)` instead of
+  concatenating copies.
+- Consume prefixes with `shift_add` — no memmove, no reallocation.
+- Hand `slice_view` to read-only consumers; convert with `to_slice()`
+  (or `copy()`) only when ownership is required.
+- Export to syscalls via `parts()` (writev) instead of flattening.
+
+## Antipatterns
+
+- **`to_string()` in hot paths** — it flattens and copies the whole chain.
+- **Keeping a `slice_view`/iterator past the slice's lifetime or after
+  `shift_add`/`split`** — dangling.
+- **Ignoring the returned `status`** — OOM surfaces as
+  `ERR_RESOURCE_EXHAUSTED`, never as an exception.
+- **Unbounded `push_back` on network input** — cap total size.

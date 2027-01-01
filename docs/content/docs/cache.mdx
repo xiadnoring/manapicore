@@ -1,0 +1,47 @@
+---
+title: Caches
+description: lru_cache and tl_cache
+---
+
+## lru_cache
+
+Header: `manapicore/cache/ManapiLRU.hpp`. An LRU cache with **weighted**
+entries: each item carries a `weight`, eviction keeps the total under
+`max_size`.
+
+```cpp
+manapi::lru_cache<std::string, std::string> cache(1024); // total weight
+
+cache.put("key", "value", /*weight*/ 1);
+cache.put("key", std::move(v), weight);
+
+auto res = cache.get("key");       // status_or<V*>; ERR_NOT_FOUND on miss
+if (res) {
+    auto *value = res.unwrap();    // pointer into the cache — do not free
+}
+
+cache.contains("key");
+cache.remove("key");
+cache.clear();
+cache.size();
+```
+
+- `get()` promotes the entry to most-recently-used.
+- `get()` returns a **pointer** into the cache — it is invalidated by any
+  subsequent `put`/`remove`/`clear` that evicts the entry.
+
+## tl_cache
+
+Header: `manapicore/cache/ManapiTL.hpp` — a time-limited (TTL) cache on top
+of the same ideas: entries expire after their TTL.
+
+## Patterns
+
+- Use weights proportional to memory cost (e.g. byte length of the value),
+  not item count.
+- Copy the value out if you need it across cache mutations.
+
+## Antipatterns
+
+- **Holding `V*` from `get()` across mutations** — dangling pointer risk.
+- **Unbounded weights** — always pass a real `max_size`.

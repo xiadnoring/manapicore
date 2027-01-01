@@ -1,0 +1,66 @@
+---
+title: Sockets & Timers
+description: readiness polling, timer_pool, steady timers, time utils
+---
+
+## Sockets
+
+Header: `manapicore/rt/ManapiSocket.hpp`. Low-level readiness polling for
+your own descriptors — the loop suspends the coroutine until the fd is ready.
+
+```cpp
+namespace manapi::rt {
+    status_or<socket_t> create_socket(int family, int protocol, int socktype);
+    void close_descriptor(socket_t fd);
+    void set_non_blocking(socket_t fd);
+
+    future<ev::status> read_ready(socket_t fd, cancel_token = {});
+    future<ev::status> write_ready(socket_t fd, cancel_token = {});
+    future<ev::status_or<int>> custom_ready(int flags, socket_t fd, cancel_token = {});
+    socklen_t socklen(const sockaddr *addr);
+}
+```
+
+```cpp
+int fd = rt::create_socket(AF_INET, IPPROTO_TCP, SOCK_STREAM).unwrap();
+rt::set_non_blocking(fd);
+co_await rt::write_ready(fd, token);   // suspends until writable
+::send(fd, data, size, 0);
+```
+
+## timer_pool
+
+Header: `manapicore/rt/ManapiTimerPool.hpp`. Shared timers owned by the
+runtime (`rt->timer_pool()`).
+
+```cpp
+auto t = pool->append_timer_sync(1000, [] () { /* runs in the loop */ });
+auto t = pool->append_timer_async(1000, [] () -> manapi::future<> { ... });
+```
+
+- Returns `status_or<manapi::timer>` (`ERR_RESOURCE_EXHAUSTED` on OOM).
+- The `manapi::timer` object owns the schedule — destroying it stops the
+  timer (RAII).
+- Timer types (`timer_types`) select one-shot vs repeating.
+
+## Steady timers
+
+Header: `manapicore/rt/ManapiSteadyTimer.hpp` — monotonic deadlines for
+timeouts inside coroutines (used by `cancel_token::tm()`).
+
+## Time utils
+
+Header: `manapicore/ManapiTime.hpp`:
+
+```cpp
+auto now = manapi::time::current_time();            // local zoned time
+auto utc = manapi::time::current_time(false);
+auto zoned = manapi::time::make_current(utc_tp);    // convert to local tz
+auto zoned = manapi::time::change_time_zone(utc_tp, tz);
+```
+
+## Antipatterns
+
+- **`sleep_for` in coroutines** — blocks the loop; use timers.
+- **Raw `close(fd)` while a readiness await is pending** — cancel via the
+  token first, then close.

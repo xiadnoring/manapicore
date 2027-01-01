@@ -1,0 +1,92 @@
+---
+title: JSON
+description: manapi::json — parse, build, mask
+---
+
+## Overview
+
+`manapi::json` is a dynamic JSON value type (like `nlohmann::json`, but with
+bigint support and mask validation). Header: `manapicore/json/ManapiJson.hpp`.
+
+## Types
+
+```cpp
+enum types {
+    type_null, type_number, type_string, type_decimal, type_boolean,
+    type_object, type_array, type_integer, type_bigint, type_pair,
+    type_source, type_slice
+};
+```
+
+Objects are `std::unordered_map<std::string, json, manapi::text_hash>`,
+arrays are `std::vector<json>`.
+
+## Creating
+
+```cpp
+using namespace manapi;
+
+json j = json::object({
+    {"name", "timur"},
+    {"age", 30},
+    {"tags", json::array({"a", "b"})},
+    {"nested", json::object({{"ok", true}})}
+});
+```
+
+## Parsing
+
+```cpp
+auto res = json::from_string(R"({"a":1})"); // status_or<json>
+if (res) {
+    auto j = std::move(res.unwrap());
+}
+```
+
+Errors are reported as `json_errc` codes: `ERR_JSON_INVALID_CHAR`,
+`ERR_JSON_INVALID_STRING`, `ERR_JSON_NO_SUCH_KEY`, `ERR_JSON_OUT_OF_RANGE`,
+`ERR_JSON_DUPLICATE_KEY`, `ERR_JSON_UNSUPPORTED_TYPE`, `ERR_JSON_UNEXPECTED_END`,
+`ERR_JSON_BAD_ESCAPED_CHAR`, etc.
+
+## Access
+
+```cpp
+j["name"];          // key access (creates on write)
+j.at("name");       // checked access
+j.contains("age");
+j.is_object(); j.is_array(); j.is_string(); j.is_integer(); /* ... */
+static_cast<std::string>(j["name"]);
+static_cast<int64_t>(j["age"]);
+```
+
+## JsonBuilder
+
+For hot paths, build JSON without intermediate allocations:
+
+```cpp
+#include <manapicore/json/ManapiJsonBuilder.hpp>
+
+manapi::json_builder b;
+b.key("name").string("timur").key("age").integer(30);
+auto j = b.close_object(); // or .close_array()
+```
+
+## Mask validation
+
+`manapicore/json/ManapiJsonMask.hpp` validates incoming JSON against a mask
+(whitelist of keys/types) — use it on any untrusted input before touching it:
+
+```cpp
+auto mask = manapi::json_mask::create(manapi::json::object({
+    {"name", {{"type", "string"}}},
+    {"age",  {{"type", "integer"}}}
+}));
+auto res = mask.verify(incoming); // status_or<json> — cleaned copy
+if (!res) { /* ERR_JSON_MASK_VERIFY_FAILED */ }
+```
+
+## Antipatterns
+
+- **Parsing untrusted JSON without a mask** — unbounded keys/depth.
+- **Storing references into a `json`** that is later reassigned — the union
+  rewrites the storage.

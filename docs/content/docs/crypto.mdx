@@ -1,0 +1,37 @@
+---
+title: Crypto & Hashing
+description: SHA256, hashes, secure random
+---
+
+## Hashing
+
+Header: `manapicore/hash/ManapiHash.hpp`, `manapicore/hash/ManapiSHA256.hpp`.
+
+```cpp
+#include <manapicore/hash/ManapiSHA256.hpp>
+
+manapi::hash::sha256 h;
+h.update(data_slice);
+auto digest = h.finish(); // status_or<...>
+```
+
+Generic hash utilities (`ManapiHash.hpp`) wrap the supported algorithms with
+a uniform interface; failures come back as `manapi::status`.
+
+## Random
+
+- `manapi::fast_random` — xorshift64* seeded from libc; fast, **not**
+  cryptographically secure. Fine for jitter, sampling, ids.
+- `manapi::random64()` / `random32()` — thread-local `std::mt19937` helpers.
+- `manapi::random_string(len)` — cryptographically secure: `getrandom(2)`
+  on Linux, cached `/dev/urandom` fd fallback; use for tokens/secrets.
+
+## Patterns
+
+- Secrets (session ids, nonces, CSRF tokens) — only `random_string`.
+- Jitter/backoff — `fast_random` is enough.
+
+## Antipatterns
+
+- **Using `fast_random` for security-sensitive values** — predictable.
+- **Hashing passwords with plain SHA256** — use a proper KDF.

@@ -1,0 +1,54 @@
+---
+title: Logging
+description: manapi::logger — services, levels and custom sinks
+---
+
+## Overview
+
+Header: `manapicore/log/ManapiLogger.hpp`. A logger is a set of callbacks
+plus a service name; every runtime owns one (`rt->logger()`).
+
+## Levels
+
+```cpp
+enum logger_type { LOGGER_DEBUG = 0, LOGGER_WARNING = 1, LOGGER_ERROR = 2 };
+```
+
+## Usage
+
+```cpp
+auto log = rt->logger()->create("myservice"); // child logger with a service name
+
+log->debug("connected to {}", host);       // std::format style
+log->warning("retry {}/{}", attempt, max);
+log->error(err.code(), "query failed: {}", err.message());
+
+// printf-style variants
+log->fdebug("connected to %s", host.c_str());
+```
+
+## Custom sink
+
+Set the callback **before** the runtime starts (after start it's UB):
+
+```cpp
+logger->callback([] (manapi::logger_type type, std::string_view service,
+                     int error_code, std::string msg) {
+    std::println("[{}] {} ({}) {}", (int)type, service, error_code, msg);
+});
+```
+
+The callback is invoked from loop threads — if you need async work in the
+sink, marshal it back through `rt::run` / a coroutine mutex (see the example
+in `ManapiLogger.hpp`).
+
+## Patterns
+
+- One child logger per service (`create("http")`, `create("db")`) — the
+  service name lands in every message.
+- Log errors with the `errc` code from the status, not just a string.
+
+## Antipatterns
+
+- **Setting `callback` after the runtime started** — undefined behavior.
+- **Blocking or heavy formatting inside the sink** — it runs on loop threads.

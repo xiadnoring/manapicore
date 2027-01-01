@@ -1,0 +1,118 @@
+---
+title: Runtime
+description: The execution model — event loops, pools and shutdown
+---
+
+## Overview
+
+The runtime owns everything that executes your code:
+
+| Component | Class | Purpose |
+|---|---|---|
+| Event loop | `manapi::event_loop` | libuv loop; runs I/O, timers, coroutine resumes |
+| Worker pool | `manapi::worker_pool` | threads for **blocking** work (fs, DNS, CPU) |
+| Event task pool | `manapi::event_task_pool` | jobs executed **inside** the loop thread |
+| Timer pool | `manapi::timer_pool` | shared timers |
+| Logger | `manapi::logger` | diagnostics |
+
+## Creating a runtime
+
+```cpp
+auto res = manapi::runtime::create();        // no extra worker threads
+auto res = manapi::runtime::create(4);       // 4 extra worker threads
+// -> manapi::status_or<std::shared_ptr<manapi::runtime>>
+```
+
+`create()` never throws; out-of-memory is reported as
+`ERR_RESOURCE_EXHAUSTED` inside the returned `status_or`.
+
+## Running
+
+```cpp
+enum run_flags {
+    RUN_FLAG_DEFAULT = 0,                 // install signal interrupt handlers
+    RUN_FLAG_NO_INTERRUPT_HANDLER = 1<<0  // don't install them
+};
+
+manapi::status run(std::size_t loops, run_flags pflags,
+                   std::function<void(std::function<void()> bind)> callback);
+```
+
+- `loops` — how many event loop threads to start. Each thread gets its own
+  loop; the callback is invoked **once per loop**.
+- The `callback` receives `bind` — use it to launch coroutines in that loop's
+  context. **Never** create tasks for a loop from a foreign thread directly;
+  go through `bind` or the worker pool.
+- `run()` blocks until all loops stop. Shutdown is guaranteed: a shutdown
+  pool drains remaining tasks, then every loop is joined.
+
+### Single-loop shortcut
+
+```cpp
+rt->run([] (std::function<void()> bind) { bind(main_task); });
+```
+
+## Launching coroutines
+
+```cpp
+namespace manapi::rt {
+    // fire-and-forget
+    void run(auto &&executor);
+    template<typename T> void run(manapi::future<T> &&task);
+
+    // with completion callback
+    void run(auto &&executor, rt::run_cb &&onfinish);
+    template<typename T> void run(manapi::future<T> &&task,
+                                  rt::run_cb_with_value<T> &&onfinish);
+}
+```
+
+- `rt::run(task)` — fire and forget. Unhandled errors are routed to the
+  internal error handler (logged).
+- `rt::run(task, onfinish)` — `onfinish(std::exception_ptr err)` (or
+  `onfinish(err, T* value)`) is called when the task completes.
+- `rt::invoke(fn, args...)` — wraps a plain lambda into a future safely.
+
+```cpp
+rt::run([] () -> manapi::future<> {
+    co_await something_async();
+    co_return;
+});
+
+rt::run([] () -> manapi::future<int> { co_return 42; },
+    [] (std::exception_ptr err, int *value) {
+        if (err) { /* handle */ return; }
+        std::cout << *value << "\n";
+    });
+```
+
+## Thread-local runtime
+
+`manapi::loop_thread` can be installed as the current thread's runtime
+(`loop_thread::current(...)`) — this is what `runtime::run` does internally
+for each loop thread.
+
+## Filesystem thread pool
+
+```cpp
+manapi::runtime::set_fs_threadpool_size(4); // default: 4
+```
+
+Call it **before** `run()` — it configures the pool used for blocking
+filesystem operations.
+
+## Shutdown guarantees
+
+- `run()` returns only after every loop stopped and every pool joined.
+- Pending tasks are drained by the shutdown pool; nothing is silently dropped.
+- `bad_alloc` during startup is mapped to `ERR_RESOURCE_EXHAUSTED`, partial
+  construction is rolled back — no leaks (verified by fault-injection tests).
+
+## Antipatterns
+
+- **Blocking calls in the loop thread** — blocks all coroutines of that loop.
+  Use `worker_pool` (or fs APIs, which already use it).
+- **Touching a loop from another thread** — always go through `bind` or
+  thread-safe pools.
+- **Letting exceptions escape `onfinish`** — they are caught and logged, but
+  this hides bugs; handle errors explicitly.

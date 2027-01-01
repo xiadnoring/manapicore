@@ -1,0 +1,121 @@
+---
+title: Errors
+description: status, status_or, errc and message ownership
+---
+
+## The contract
+
+Every fallible API returns `manapi::status` (nothing to return) or
+`manapi::status_or<T>` (a value or an error). No exceptions are thrown by
+the library itself; exceptions are used only at explicit `unwrap()` points.
+
+## errc
+
+Error codes follow the gRPC-style taxonomy:
+
+`ERR_OK`, `ERR_UNKNOWN`, `ERR_INVALID_ARGUMENT`, `ERR_NOT_FOUND`,
+`ERR_CANCELLED`, `ERR_DEADLINE_EXCEEDED`, `ERR_ALREADY_EXISTS`,
+`ERR_PERMISSION_DENIED`, `ERR_UNAUTHENTICATED`, `ERR_RESOURCE_EXHAUSTED`,
+`ERR_FAILED_PRECONDITION`, `ERR_ABORTED`, `ERR_UNAVAILABLE`,
+`ERR_OUT_OF_RANGE`, `ERR_UNIMPLEMENTED`, `ERR_INTERNAL`, `ERR_DATA_LOSS`.
+
+Notable mappings: `std::bad_alloc` → `ERR_RESOURCE_EXHAUSTED`,
+internal invariant breaks → `ERR_INTERNAL`.
+
+## status
+
+```cpp
+class status {
+    bool ok() const;                    // no error?
+    operator bool() const;              // same as ok()
+    errc code() const;                  // error code
+    std::string_view msg() const;       // error message
+    std::string_view status_msg() const;// code as string ("NOT_FOUND")
+    std::string fullmsg() const;        // "code: message"
+    void unwrap() const;                // throws manapi::exception on error
+    void log() const;                   // log via the default logger
+};
+```
+
+### Shorthand factories
+
+```cpp
+manapi::status_invalid_argument("bad name: {}", name); // printf-style
+manapi::status_not_found();                            // default message
+```
+
+One factory per code: `status_ok`, `status_unknown`, `status_cancelled`,
+`status_invalid_argument`, `status_deadline_exceeded`, `status_not_found`,
+`status_already_exists`, `status_permission_denied`, `status_resource_exhausted`,
+`status_failed_precondition`, `status_aborted`, `status_unavailable`,
+`status_out_of_range`, `status_unimplemented`, `status_internal`, `status_data_loss`.
+
+## `status_or<T>`
+
+```cpp
+manapi::status_or<std::string> res = read_config();
+if (!res) {
+    return manapi::status_internal("config: {}", res.message());
+}
+std::string cfg = std::move(res.unwrap()); // moves the value out
+```
+
+**`unwrap()` MOVES the value out.** The optional stays engaged, but the
+value inside is moved-from: a second `unwrap()` returns a **moved-from
+value** — a null `shared_ptr`, an empty `std::string`, etc. It does not
+throw or crash immediately; the crash comes later, when you use that empty
+value (e.g. dereference the null pointer). Unwrap exactly once, into a local.
+
+```cpp
+// BAD: double unwrap
+auto a = std::move(res.unwrap());
+auto b = std::move(res.unwrap()); // b is a moved-from value (e.g. nullptr)
+*b;                               // ...and THIS segfaults
+
+// GOOD
+auto value = std::move(res.unwrap());
+```
+
+For an **error** `status_or`, `unwrap()` throws `manapi::exception` every
+time (the status is not consumed).
+
+## msg_policy — message ownership
+
+```cpp
+enum msg_policy { MSG_COPY = 0, MSG_BORROW = 1 };
+```
+
+- `MSG_COPY` (default): the message string is **copied**. Always safe —
+  passing `e.what()`, a `std::string`, or any temporary is fine.
+- `MSG_BORROW`: the message is **borrowed** (zero allocations). Only valid
+  for string **literals** or buffers that outlive the status/exception.
+
+```cpp
+// BAD: dangling — the temporary dies at the end of the statement
+return manapi::status_invalid_argument(std::string_view{make_msg()}); // + MSG_BORROW
+
+// GOOD: default MSG_COPY copies it
+return manapi::status_invalid_argument(make_msg());
+
+// GOOD: literal + MSG_BORROW is fine
+return manapi::status(manapi::ERR_NOT_FOUND, "no such user", manapi::MSG_BORROW);
+```
+
+## manapi::exception
+
+`manapi::exception` carries an `errc` and a message; `status::unwrap()`
+throws it. Catch it to convert back to a status:
+
+```cpp
+try {
+    res.unwrap();
+} catch (manapi::exception const &e) {
+    return manapi::status(e.errc(), e.what());
+}
+```
+
+## Helpers
+
+- `manapi::get_msg_by_errnum(errc)` — canonical message for a code.
+- `manapi::extract_exception_ptr(err, &errnum, &msg)` — decode a
+  `std::exception_ptr` into code + message (used in `onfinish` callbacks).

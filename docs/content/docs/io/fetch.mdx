@@ -1,0 +1,85 @@
+---
+title: HTTP Client (fetch)
+description: io::fetch and io::fetch2 — async HTTP requests
+---
+
+## Overview
+
+The HTTP client lives in `manapi::io`. There are two layers:
+
+- `io::fetch` — the low-level request API (curl-based).
+- `io::fetch2` — the high-level, coroutine-friendly API with body helpers.
+
+## fetch2 — recommended
+
+```cpp
+#include <manapicore/io/ManapiFetch2.hpp>
+
+manapi::future<> example(manapi::cancel_token token) {
+    auto res = co_await manapi::io::fetch2::fetch(
+        "https://api.example.com/v1/users",
+        manapi::json::object({
+            {"method", "POST"},
+            {"headers", manapi::json::object({
+                {"content-type", "application/json"}
+            })}
+        }),
+        std::string(R"({"name":"timur"})"),
+        token);
+
+    if (!res) { co_return; }          // transport-level failure
+    auto resp = std::move(res.unwrap());
+
+    if (resp.status() != 200) { /* handle HTTP error */ }
+
+    auto body = co_await resp.json(); // status_or<json>
+    if (body) {
+        auto &data = body.unwrap();   // moves out; unwrap once!
+    }
+    resp.finish();
+}
+```
+
+### Request params (`manapi::json` object)
+
+| Key | Meaning |
+|---|---|
+| `method` | HTTP method (default `GET`) |
+| `headers` | object of header name → value |
+| `timeout` | overall timeout, ms |
+
+### Body variants
+
+`fetch2::fetch(url, params, body, token)` accepts:
+
+- `std::string` — full body in memory
+- `manapi::slice_view` — zero-copy view
+- `manapi::io::form_data` — multipart/form-data
+- `http::file_transfer_info` — stream a file
+- `std::move_only_function<ssize_t(char*, ssize_t)>` — pull-based generator
+- `std::move_only_function<future<ssize_t>(slice_view, bool&)>` — async generator
+
+### Reading the response
+
+| Method | Returns |
+|---|---|
+| `status()` | HTTP status code (`uint16_t`) |
+| `headers()` | `std::map<std::string, std::string>` |
+| `text()` | `future<status_or<std::string>>` |
+| `slice()` | `future<status_or<slice>>` |
+| `json()` | `future<json_error::status_or<json>>` |
+| `callback_sync(cb)` / `callback_async(cb)` | stream the body chunk by chunk |
+| `form(cb)` | consume a multipart/form-data response |
+| `finish()` | release the connection; call when done |
+
+## Patterns
+
+- **Always pass a `cancel_token`** — otherwise a hung server stalls your task.
+- **Check `status()` before parsing the body.**
+- **Call `finish()`** when you stop reading early.
+
+## Antipatterns
+
+- **Double unwrap** of the `status_or` — crash (see [Errors](/docs/core/errors)).
+- **Ignoring transport errors** (`!res`) and reading `status()` anyway.
+- **Blocking inside `callback_sync`** — it runs on the loop.

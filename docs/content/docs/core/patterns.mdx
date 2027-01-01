@@ -1,0 +1,111 @@
+---
+title: Patterns & Antipatterns
+description: How to use manapicore correctly — and what to avoid
+---
+
+## Patterns (do this)
+
+### 1. Check every status
+
+```cpp
+auto res = manapi::io::fetch(req, token);
+if (!res) { return manapi::status_internal("fetch: {}", res.message()); }
+auto resp = std::move(res.unwrap()); // exactly once
+```
+
+### 2. cancel_token for IO, stop_token for shutdown
+
+Thread a `cancel_token` through every IO layer (it aborts the job
+immediately); register service cleanup as `stop_token` finalizers.
+See [Cancellation](/docs/core/cancellation).
+
+### 3. RAII for loop-affine resources
+
+Use `scope_ptr`/`ref`/`before_delete` so objects are destroyed in their
+owning loop and outstanding callbacks are cancelled first.
+
+### 4. `runtime::run` as the single entry point
+
+Create the runtime, run N loops, do everything inside `bind(...)`.
+Don't build ad-hoc event loops per feature.
+
+### 5. MSG_COPY by default
+
+Only use `MSG_BORROW` with string literals. Everything else — let the
+status copy the message.
+
+### 6. Blocking work goes to the worker pool
+
+Filesystem and other blocking calls already use the fs thread pool; for your
+own blocking code, use `worker_pool`, never the loop thread.
+
+## Antipatterns (avoid this)
+
+### Double unwrap
+
+```cpp
+// BAD: unwrap() moves the value out; the second call returns
+// a moved-from value (e.g. nullptr) — the crash comes at *b
+auto a = std::move(res.unwrap());
+auto b = std::move(res.unwrap());
+*b; // segfault here, not at unwrap()
+
+// GOOD
+auto value = std::move(res.unwrap());
+```
+
+### Dangling borrowed message
+
+```cpp
+// BAD: temporary dies immediately, MSG_BORROW keeps a dangling view
+return manapi::status_invalid_argument<MSG_BORROW>(make_msg());
+
+// GOOD: default MSG_COPY
+return manapi::status_invalid_argument(make_msg());
+```
+
+### Blocking the event loop
+
+```cpp
+// BAD: freezes every coroutine on this loop
+std::this_thread::sleep_for(5s);
+
+// GOOD
+co_await timer_pool->sleep(5000, token);
+```
+
+### Exceptions through C frames
+
+Do not let exceptions escape coroutine resumptions that libuv invoked.
+The contract covers status returns; unwinding through libuv C frames is
+undefined behaviour.
+
+### Ignoring the stop token
+
+```cpp
+// BAD: shutdown waits for the whole loop
+while (true) { co_await step(); }
+
+// GOOD: observe the token; cancellation aborts the IO immediately
+while (!token.is_cancelled()) { co_await step(token); }
+```
+
+### Raw `this` in callbacks
+
+```cpp
+// BAD: `this` may be dead when the callback fires
+sock->on_read([this] (auto data) { handle(data); });
+
+// GOOD: before_delete cancels the operation, or use scope_ptr/ref
+this->before_delete([sock] () { sock->cancel(); });
+```
+
+### Detached futures
+
+```cpp
+// BAD: the coroutine frame leaks if nothing owns it
+compute();
+
+// GOOD
+rt::run(compute());
+```

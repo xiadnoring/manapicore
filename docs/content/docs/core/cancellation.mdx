@@ -1,0 +1,126 @@
+---
+title: Cancellation & Shutdown
+description: cancel_token for IO jobs, stop_token for service shutdown
+---
+
+## Two different mechanisms
+
+| | `manapi::cancel_token` | `manapi::stop_token` |
+|---|---|---|
+| Purpose | **cancel an IO job** | **stop the service** |
+| Granularity | per-operation | per-runtime / per-loop |
+| Effect | immediately aborts the IO work (socket closed, timer dropped, curl aborted) | invokes finalizers that unwind everything the service owns |
+| Typical source | created by you per request/job | created by the runtime during shutdown |
+
+They are not interchangeable: a `cancel_token` kills one IO operation,
+a `stop_token` tears down a whole service.
+
+## cancel_token — cancel an IO job
+
+Header: `manapicore/rt/ManapiCancelToken.hpp`
+
+```cpp
+class cancel_token {
+    static cancel_token unit(cancel_token cancellation); // wrap/adopt
+    cancel_token sub() const;            // child token: cancelling the
+                                         // parent cancels children
+    void cancel();                       // send the cancellation signal NOW
+    void cancel_callback(std::move_only_function<void()> cb); // runs on cancel
+    void cancel_callback(cancel_token other);  // cascade to another token
+    bool is_cancelled() const;
+    manapi::status timeout(std::size_t ms);    // auto-cancel after ms
+    cancel_token &tm(std::size_t ms);          // same, fluent
+    void ask_cancel_callback();
+    void disable();                      // cancel without invoking callbacks
+    void reset();                        // reuse the token
+    explicit operator bool() const;      // false for `nullptr` tokens
+};
+```
+
+### Usage
+
+```cpp
+manapi::future<> download(manapi::cancel_token token) {
+    auto res = co_await manapi::io::fetch2::fetch(url, params, body, token);
+    // if `token.cancel()` fires, the IO job is aborted immediately
+    // and the call returns ERR_CANCELLED
+}
+
+// per-request token with a 5s timeout
+manapi::cancel_token tk;
+tk.tm(5000);
+co_await download(tk);
+
+// manual cancel (e.g. the user pressed "stop")
+tk.cancel();
+```
+
+Key properties:
+
+- **Immediate**: cancellation aborts the underlying IO work right away —
+  you don't wait for the operation to notice anything.
+- **Hierarchical**: `sub()` creates children; cancelling a parent cascades.
+- **Callbacks run in the event loop thread** — `cancel_callback(...)` must be
+  set from the loop thread.
+- **Nullable**: a default-constructed token is "no cancellation"; passing it
+  is always valid.
+- **Timeouts**: `tm(ms)` arms an auto-cancel timer for the job.
+
+Helper: `manapi::cancel_tokens::timeout(ms)` — creates a token that
+self-cancels after `ms` milliseconds.
+
+## stop_token — stop the service
+
+Header: `manapicore/rt/ManapiStopToken.hpp`
+
+```cpp
+enum stop_token_flags {
+    STOP_TOKEN_FLAG_IMMEDIATELY_CALL = 1<<0 // invoke the finalizer right away
+                                            // if already stopped
+};
+
+class stop_token {
+    stop_token(std::move_only_function<void()> fin_cb, int flags = 0);
+    stop_token* next(const stop_token &token); // chain: parent stop cascades
+    int ref();  void unref();                  // manual refcount
+    std::size_t count() const;
+    void reset();  void clear();
+    operator bool() const;
+};
+```
+
+- Construct with a **finalizer** — invoked when the service stops
+  (cancel outstanding operations, close sockets, drop timers).
+- `next(token)` chains tokens: stopping the parent stops the children.
+- The runtime creates root stop tokens per loop; during `runtime::run`
+  shutdown they are signalled, every finalizer runs, pools drain, loops join.
+  This is why shutdown is guaranteed to complete.
+
+```cpp
+manapi::stop_token tk([sock] () { sock->close(); });
+```
+
+## How they work together
+
+A service-level `stop_token` finalizer typically cancels the
+`cancel_token`s of all in-flight jobs:
+
+```cpp
+manapi::stop_token stop([job_token] () mutable { job_token.cancel(); });
+// runtime shutdown -> stop fires -> job_token.cancel() -> IO aborted
+```
+
+## Patterns
+
+- One `cancel_token` per logical job; derive children with `sub()`.
+- Arm `tm(ms)` on anything that talks to the network.
+- Register service cleanup as `stop_token` finalizers, not destructors.
+
+## Antipatterns
+
+- **Using a stop_token where a cancel_token is needed** — you can't cancel a
+  single IO job with it; the whole service teardown semantics don't apply.
+- **Setting `cancel_callback` from a non-loop thread** — loop-thread only.
+- **Heavy work inside a finalizer** — finalizers run during teardown.
+- **Ignoring `ERR_CANCELLED`** — after cancellation the operation is dead;
+  don't retry with the same token without `reset()`.

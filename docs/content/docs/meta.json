@@ -1,18 +1,25 @@
 {
     "title": "Docs",
     "pages": [
-        "---Introduction---", 
-        "intro/install", 
-        "intro/quick-start",
-        "intro/syslogs",
-        "intro/threadpoolfs",
-        "intro/blockedsignals",
-        "intro/async-context",
-        "---Data Formats---",
-        "data-formats/json",
-        "---HTTP Servers---",
-        "http/router",
-        "http/recv-data",
-        "http/send-data"
+        "---Core---",
+        "core/getting-started",
+        "core/runtime",
+        "core/errors",
+        "core/async-primitives",
+        "core/cancellation",
+        "core/patterns",
+        "---Modules---",
+        "io/fetch",
+        "io/filesystem",
+        "io/sockets-timers",
+        "data-formats",
+        "logging",
+        "cache",
+        "compress",
+        "crypto",
+        "text",
+        "mem",
+        "num",
+        "ext"
     ]
 }
