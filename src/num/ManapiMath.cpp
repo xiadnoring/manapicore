@@ -1,8 +1,14 @@
 #include <random>
 #include <atomic>
 #include <ctime>
-#include <unistd.h>
 #include <cstdlib>
+#ifndef _WIN32
+#   include <unistd.h>
+#   define manapi__getpid() (::getpid())
+#else
+#   include <process.h>
+#   define manapi__getpid() (::_getpid())
+#endif
 #if defined(__linux__)
 #   include <sys/random.h>
 #   if defined(GRND_NONBLOCK)
@@ -52,7 +58,7 @@ static uint64_t manapi__seed64 () MANAPICORE_NOEXCEPT {
     bool expected = false;
     if (seeded.compare_exchange_strong(expected, true)) {
         ::srandom(static_cast<unsigned> (::time (nullptr))
-            ^ static_cast<unsigned> (::getpid ()));
+            ^ static_cast<unsigned> (manapi__getpid ()));
     }
 
     seed = (static_cast<uint64_t> (::random ()) << 32)
@@ -101,7 +107,7 @@ static uint64_t manapi__fast_random_state () MANAPICORE_NOEXCEPT {
         bool expected = false;
         if (seeded.compare_exchange_strong(expected, true)) {
             ::srandom(static_cast<unsigned> (::time (nullptr))
-                ^ static_cast<unsigned> (::getpid ()));
+                ^ static_cast<unsigned> (manapi__getpid ()));
         }
 
         uint64_t seed = (static_cast<uint64_t> (::random ()) << 32)

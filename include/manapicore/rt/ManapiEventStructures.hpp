@@ -413,8 +413,8 @@ namespace manapi::ev {
         ERR_UNKNOWN = UV_UNKNOWN ,
         /* end of file (-4095) */
         ERR_EOF = UV_EOF ,
-        /* exec format error (since libuv 1.45) */
-#if MANAPHTTP_UV_SINCE_AT(1,45,0)
+        /* exec format error (since libuv 1.45; NOT defined on Windows) */
+#if defined(UV_ENOEXEC)
         ERR_ENOEXEC = UV_ENOEXEC,
 #endif
         /* (-4096) */
@@ -503,7 +503,7 @@ namespace manapi::ev {
         TTY_MODE_NORMAL = UV_TTY_MODE_NORMAL,
         TTY_MODE_RAW = UV_TTY_MODE_RAW,
         TTY_MODE_IO = UV_TTY_MODE_IO
-#if MANAPHTTP_UV_SINCE_AT(1,45,0)
+#if defined(UV_TTY_MODE_RAW_VT)
         , TTY_MODE_RAW_VT = UV_TTY_MODE_RAW_VT
 #endif
     };

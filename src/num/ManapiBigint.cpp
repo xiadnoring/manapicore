@@ -11,10 +11,14 @@
 /* gmp's inline functions (e.g. mpz_sizeinbase) contain int -> size_t
  * conversions that trigger -Wsign-conversion inside the system header:
  * nothing to fix on our side */
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wsign-conversion"
+#if defined(__GNUC__)
+#   pragma GCC diagnostic push
+#   pragma GCC diagnostic ignored "-Wsign-conversion"
+#endif
 #include <gmp.h>
-#pragma GCC diagnostic pop
+#if defined(__GNUC__)
+#   pragma GCC diagnostic pop
+#endif
 
 #include <manapicore/ManapiErrors.hpp>
 #include <manapicore/json/ManapiJson.hpp>

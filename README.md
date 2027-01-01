@@ -60,33 +60,37 @@ cmake ... -DMANAPICORE_BUILD_METHOD=fetch
 ## Example
 
 ```c++
-int main () {
-    /* creates 2 threads for blocking I/O syscalls */
-    manapi::context::threadpoolfs(2);
-    /* disable several signals */
-    manapi::context::gbs (manapi::context::blockedsignals());
-    /* creates 4 additional threads for 4 additional event loops */
-    auto ctx = manapi::context::create(4).unwrap();
-    /* metric */
-    std::atomic<int> cnt = 0;
-    /* runs main event loop and 4 additional event loops */
-    ctx->run(4, [&cnt] (std::function<void()> bind) -> void {
-        auto db = manapi::ext::pq::db::create().unwrap();
+#include <manapicore/rt/ManapiRuntime.hpp>
+#include <manapicore/rt/ManapiEventLoop.hpp>
+#include <manapicore/rt/ManapiThreadPool.hpp>
+#include <manapicore/rt/ManapiFuture.hpp>
+#include <manapicore/log/ManapiInitTools.hpp>
 
-        manapi::async::run([router, db] () mutable -> manapi::future<> {
-            auto master = manapi::ext::pq::pool::create().unwrap();
-            manapi::unwrap(co_await master->connect(2, "127.0.0.1", "7879", "development", "password", "db"));
-            db->set_master(std::move(master)).unwrap();
+int main () {
+    /* set the threadpool size for the blocking fs syscalls */
+    manapi::runtime::set_fs_threadpool_size(2);
+
+    /* disable several signals */
+    manapi::runtime::block_signals(manapi::runtime::blocked_signals());
+
+    /* creates 4 additional threads for 4 additional event loops */
+    auto ctx = manapi::runtime::create(4).unwrap();
+
+    /* runs the main event loop and 4 additional event loops */
+    ctx->run(4, [] (std::function<void()> bind) mutable -> void {
+        /* run a coroutine in the current event loop */
+        manapi::rt::run([] () -> manapi::future<> {
+            /* ... your async code: co_await ... */
+            co_return;
         });
 
-        /* bind event loop in the current context */
+        /* bind the event loop to the current thread */
         bind();
     }).unwrap();
 
     manapi::clear_tools::curl_library_clear();
     manapi::clear_tools::ev_library_clear();
     manapi::clear_tools::ssl_library_clear();
-    manapi::clear_tools::grpc_clear();
 
     return 0;
 }
