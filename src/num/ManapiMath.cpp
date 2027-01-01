@@ -16,13 +16,24 @@
 #   endif
 #endif
 
-#ifdef _MSC_VER
-#define srandom srand
-#define random rand
-#endif
-
 #include <manapicore/num/ManapiMath.hpp>
 #include "../detail/ManapiUtils.hpp"
+
+static unsigned manapi__rand_unsigned() MANAPICORE_NOEXCEPT {
+#if defined(_WIN32)
+    return static_cast<unsigned>(std::rand());
+#else
+    return static_cast<unsigned>(::random());
+#endif
+}
+
+static void manapi__srand_unsigned(unsigned int s) MANAPICORE_NOEXCEPT {
+#if defined(_WIN32)
+    std::srand(s);
+#else
+    ::srandom(s);
+#endif
+}
 
 int64_t manapi::num::binpow(int64_t a, int n) MANAPICORE_NOEXCEPT {
     int64_t res = 1;
@@ -62,7 +73,7 @@ static uint64_t manapi__seed64 () MANAPICORE_NOEXCEPT {
     static std::atomic<bool> seeded{false};
     bool expected = false;
     if (seeded.compare_exchange_strong(expected, true)) {
-        ::srandom(static_cast<unsigned> (::time (nullptr))
+        ::manapi__srand_unsigned(static_cast<unsigned> (::time (nullptr))
             ^ static_cast<unsigned> (manapi__getpid ()));
     }
 
@@ -111,7 +122,7 @@ static uint64_t manapi__fast_random_state () MANAPICORE_NOEXCEPT {
         static std::atomic<bool> seeded{false};
         bool expected = false;
         if (seeded.compare_exchange_strong(expected, true)) {
-            ::srandom(static_cast<unsigned> (::time (nullptr))
+            ::manapi__srand_unsigned(static_cast<unsigned> (::time (nullptr))
                 ^ static_cast<unsigned> (manapi__getpid ()));
         }
 
