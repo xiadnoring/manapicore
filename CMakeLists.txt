@@ -106,9 +106,12 @@ if(MANAPICORE_STRICT_BUILD)
                 -Wsign-compare
                 -Wfloat-conversion
                 -Wno-subobject-linkage
+                # GCC 15+ false positives on inlined STL dtors (e.g. ~form_data
+                # -> std::_Rb_tree::_M_begin_node); the warning stays visible
+                -Wno-error=maybe-uninitialized
         )
     else()
-#        add_compile_options(/WX /Zi /fsanitize=address)
+        add_compile_options(/WX)
     endif()
 endif()
 
@@ -1130,11 +1133,13 @@ endif ()
 target_compile_options(${PROJECT_NAME} PRIVATE $<$<CXX_COMPILER_ID:GNU>:-fmerge-all-constants>)
 # strict code checks
 # TODO: enable -Wpessimizing-move (44 hits: NRVO blockers) and -Wmissing-field-initializers in a dedicated cleanup
+# NOTE: -Werror / /WX live only in MANAPICORE_STRICT_BUILD (see above),
+# by default warnings stay warnings
 target_compile_options(${PROJECT_NAME} PRIVATE
-        $<$<CXX_COMPILER_ID:GNU,Clang>:-Wall -Wextra -Wpedantic -Werror
+        $<$<CXX_COMPILER_ID:GNU,Clang>:-Wall -Wextra -Wpedantic
             -Wno-pessimizing-move -Wno-ignored-qualifiers -Wno-missing-field-initializers
             -Wno-error=unused-parameter>
-        $<$<CXX_COMPILER_ID:MSVC>:/W4 /WX>)
+        $<$<CXX_COMPILER_ID:MSVC>:/W4>)
 #target_compile_options(${PROJECT_NAME} PRIVATE $<$<CXX_COMPILER_ID:GNU>:-fmodules>)
 #target_compile_options(${PROJECT_NAME} PRIVATE $<$<CXX_COMPILER_ID:GNU>:-fmodules-ts>)
 set_target_properties(${PROJECT_NAME} PROPERTIES UNITY_BUILD ${MANAPICORE_UNITY_BUILD})
