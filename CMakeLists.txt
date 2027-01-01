@@ -11,6 +11,35 @@ set(CMAKE_CXX_EXTENSIONS ON)
 cmake_policy(SET CMP0091 NEW)
 cmake_policy(SET CMP0070 NEW)
 
+
+OPTION(MANAPICORE_BUILD_PROFILE "Ready Build Profile" "none")
+
+if (MANAPICORE_BUILD_PROFILE STREQUAL "bs1-debug")
+    set(CMAKE_BUILD_TYPE "Debug") 
+    set(MANAPICORE_BUILD_TYPE "lib") 
+    set(MANAPICORE_ENABLE_TESTS ON) 
+    set(MANAPICORE_BUILD_METHOD "fetch") 
+    set(MANAPICORE_DEPENDENCY_FETCH_SHARED OFF) 
+    set(MANAPICORE_BROTLI_DEPENDENCY_FETCH_ONLY ON) 
+    set(MANAPICORE_BROTLI_DEPENDENCY ON) 
+    set(MANAPICORE_ZSTD_DEPENDENCY ON) 
+    set(MANAPICORE_ZSTD_DEPENDENCY_FETCH_ONLY ON) 
+    set(MANAPICORE_ZLIB_DEPENDENCY ON) 
+    set(MANAPICORE_ZLIB_DEPENDENCY_FETCH_ONLY ON)
+    set(MANAPICORE_CURL_DEPENDENCY ON) 
+    set(MANAPICORE_CURL_DEPENDENCY_FETCH_ONLY ON)
+    set(MANAPICORE_WOLFSSL_DEPENDENCY ON) 
+    set(MANAPICORE_WOLFSSL_DEPENDENCY_FETCH_ONLY ON) 
+    set(MANAPICORE_NGHTTP2_DEPENDENCY ON) 
+    set(MANAPICORE_NGHTTP2_DEPENDENCY_FETCH_ONLY ON) 
+    set(MANAPICORE_STD_BACKTRACE_DEPENDENCY OFF) 
+    set(MANAPICORE_OPENSSL_DEPENDENCY OFF) 
+    set(MANAPICORE_GMP_DEPENDENCY OFF) 
+    set(MANAPICORE_GMP_DEPENDENCY_FETCH_ONLY OFF) 
+    set(BUILD_SHARED_LIBS OFF) 
+    set(MANAPICORE_CURL_DEPENDENCY_FETCH_BUILD "minimum;nghttp2;zstd;brotli")
+endif()
+
 if (CMAKE_VERSION VERSION_GREATER_EQUAL "3.24.0")
     cmake_policy(SET CMP0135 NEW)
 endif ()
@@ -218,10 +247,18 @@ else ()
     if (NOT LIBUV_FOUND OR MANAPICORE_LIBUV_DEPENDENCY_FETCH_ONLY)
         if (MANAPICORE_DEPENDENCY_FETCH)
             set(MANAPICORE_LIBUV_INSTALL_DIR ${MANAPICORE_DEPS_PREFIX}/${CMAKE_INSTALL_LIBDIR}/libuv)
+            set(MANAPICORE_ZLIB_SHARED_LIBRARY_PREFIX "${CMAKE_SHARED_LIBRARY_PREFIX}")
+            set(MANAPICORE_ZLIB_STATIC_LIBRARY_PREFIX "${CMAKE_STATIC_LIBRARY_PREFIX}")
+
+            if (WIN32)
+                set(MANAPICORE_ZLIB_SHARED_LIBRARY_PREFIX "lib")
+                set(MANAPICORE_ZLIB_STATIC_LIBRARY_PREFIX "lib")
+            endif()
+
             if (MANAPICORE_DEPENDENCY_FETCH_SHARED)
-                set(MANAPICORE_LIBUV_LIBNAME "${CMAKE_SHARED_LIBRARY_PREFIX}uv${CMAKE_SHARED_LIBRARY_SUFFIX}")
+                set(MANAPICORE_LIBUV_LIBNAME "${MANAPICORE_ZLIB_SHARED_LIBRARY_PREFIX}uv${CMAKE_SHARED_LIBRARY_SUFFIX}")
             else ()
-                set(MANAPICORE_LIBUV_LIBNAME "${CMAKE_STATIC_LIBRARY_PREFIX}uv${CMAKE_STATIC_LIBRARY_SUFFIX}")
+                set(MANAPICORE_LIBUV_LIBNAME "${MANAPICORE_ZLIB_STATIC_LIBRARY_PREFIX}uv${CMAKE_STATIC_LIBRARY_SUFFIX}")
             endif ()
 
             if (MANAPICORE_DEPENDENCY_FETCH_OUTPUT)
@@ -231,6 +268,7 @@ else ()
             endif ()
 
             set(LIBUV_INCLUDE_DIRS $<BUILD_INTERFACE:${MANAPICORE_LIBUV_INSTALL_DIR}/include>)
+            set(LIBUV_FOUND ON)
 
             ExternalProject_Add(
                     libuv
@@ -280,6 +318,7 @@ else ()
                 endif ()
 
                 set(GMP_INCLUDE_DIRS $<BUILD_INTERFACE:${MANAPICORE_GMP_INSTALL_DIR}/include>)
+                set(GMP_FOUND ON)
 
                 ExternalProject_Add(
                         gmp
@@ -313,11 +352,24 @@ else ()
         set(MANAPICORE_ZLIB_DEPENDENCY_FETCH OFF)
         if (NOT ZLIB_FOUND OR MANAPICORE_ZLIB_DEPENDENCY_FETCH_ONLY)
             if (MANAPICORE_DEPENDENCY_FETCH)
+
+                set(MANAPICORE_ZLIB_DEBUG_SUFFIX "")
+                if (WIN32)
+                    if (CMAKE_BUILD_TYPE STREQUAL "Debug")
+                        set(MANAPICORE_ZLIB_DEBUG_SUFFIX "libstaticd")
+                    else()
+                        set(MANAPICORE_ZLIB_DEBUG_SUFFIX "libstatic")
+                    endif()
+                endif()
+
+                set(MANAPICORE_ZLIB_SHARED_LIBRARY_PREFIX "${CMAKE_SHARED_LIBRARY_PREFIX}")
+                set(MANAPICORE_ZLIB_STATIC_LIBRARY_PREFIX "${CMAKE_STATIC_LIBRARY_PREFIX}")
+
                 set(MANAPICORE_ZLIB_INSTALL_DIR ${MANAPICORE_DEPS_PREFIX}/${CMAKE_INSTALL_LIBDIR}/zlib)
                 if (MANAPICORE_DEPENDENCY_FETCH_SHARED)
-                    set(MANAPICORE_ZLIB_LIBNAME "${CMAKE_SHARED_LIBRARY_PREFIX}z${CMAKE_SHARED_LIBRARY_SUFFIX}")
+                    set(MANAPICORE_ZLIB_LIBNAME "${MANAPICORE_ZLIB_SHARED_LIBRARY_PREFIX}z${MANAPICORE_ZLIB_DEBUG_SUFFIX}${CMAKE_SHARED_LIBRARY_SUFFIX}")
                 else ()
-                    set(MANAPICORE_ZLIB_LIBNAME "${CMAKE_STATIC_LIBRARY_PREFIX}z${CMAKE_STATIC_LIBRARY_SUFFIX}")
+                    set(MANAPICORE_ZLIB_LIBNAME "${MANAPICORE_ZLIB_STATIC_LIBRARY_PREFIX}z${MANAPICORE_ZLIB_DEBUG_SUFFIX}${CMAKE_STATIC_LIBRARY_SUFFIX}")
                 endif ()
 
                 if (MANAPICORE_DEPENDENCY_FETCH_OUTPUT)
@@ -329,6 +381,7 @@ else ()
                 endif ()
 
                 set(ZLIB_INCLUDE_DIRS $<BUILD_INTERFACE:${MANAPICORE_ZLIB_INSTALL_DIR}/include>)
+                set(ZLIB_FOUND ON)
 
                 ExternalProject_Add(
                         zlib
@@ -376,6 +429,7 @@ else ()
                 endif ()
 
                 set(OPENSSL_INCLUDE_DIRS $<BUILD_INTERFACE:${MANAPICORE_OPENSSL_INSTALL_DIR}/include>)
+                set(OPENSSL_FOUND ON)
 
                 ExternalProject_Add(
                         openssl
@@ -427,9 +481,9 @@ else ()
                 ExternalProject_Add(
                         wolfssl
                         PREFIX "${MANAPICORE_DEPS_PREFIX}"
-                        DOWNLOAD_NAME wolfssl.tar.gz
-                        URL https://github.com
-                        URL_HASH SHA256=79d8cb36d9a55967b16f740f1cdeb7ea1e74d4349c123d161a1a190001d5eaed
+                        DOWNLOAD_NAME wolfssl-v5.9.6-stable.tar.gz
+                        URL https://github.com/wolfSSL/wolfssl/archive/refs/tags/v5.9.6-stable.tar.gz
+                        URL_HASH SHA256=e22c032dd03c637f27907b56284d5f17cd3d811ec149fe25cefc6909179a56a2
                         USES_TERMINAL_DOWNLOAD TRUE
                         CMAKE_ARGS
                         -DBUILD_SHARED_LIBS=${MANAPICORE_DEPENDENCY_FETCH_SHARED}
@@ -479,6 +533,7 @@ else ()
 
     if (MANAPICORE_BROTLI_DEPENDENCY)
         include(./cmake/FindBrotli.cmake)
+                message(STATUS "BROTLI_FOUND=${BROTLI_FOUND}")
 
         set(MANAPICORE_BROTLI_DEPENDENCY_FETCH OFF)
         if (NOT BROTLI_FOUND OR MANAPICORE_BROTLI_DEPENDENCY_FETCH_ONLY)
@@ -516,6 +571,7 @@ else ()
                     )
                 endif ()
 
+                set(BROTLI_FOUND ON)
                 set(BROTLI_INCLUDE_DIRS $<BUILD_INTERFACE:${MANAPICORE_BROTLI_INSTALL_DIR}/include>)
 
                 ExternalProject_Add(
@@ -572,6 +628,7 @@ else ()
                     set(ZSTD_LIBRARIES "${MANAPICORE_ZSTD_INSTALL_DIR}/${CMAKE_INSTALL_LIBDIR}/${_zstd_libname}")
                 endif ()
 
+                set(ZSTD_FOUND ON)
                 set(ZSTD_INCLUDE_DIRS $<BUILD_INTERFACE:${MANAPICORE_ZSTD_INSTALL_DIR}/include>)
 
                 ExternalProject_Add(
@@ -662,11 +719,23 @@ else ()
         if (NOT CURL_FOUND OR MANAPICORE_CURL_DEPENDENCY_FETCH_ONLY)
             if (MANAPICORE_DEPENDENCY_FETCH)
                 set(MANAPICORE_CURL_INSTALL_DIR ${MANAPICORE_DEPS_PREFIX}/${CMAKE_INSTALL_LIBDIR}/curl)
+                set(MANAPICORE_CURL_DEBUG_SUFFIX "")
+                if (CMAKE_BUILD_TYPE STREQUAL "Debug" AND WIN32)
+                    set(MANAPICORE_CURL_DEBUG_SUFFIX "-d")
+                endif()
+
+                set(MANAPICORE_CURL_SHARED_LIBRARY_PREFIX "${CMAKE_SHARED_LIBRARY_PREFIX}")
+                set(MANAPICORE_CURL_STATIC_LIBRARY_PREFIX "${CMAKE_STATIC_LIBRARY_PREFIX}")
+
+                if (WIN32)
+                    set(MANAPICORE_CURL_SHARED_LIBRARY_PREFIX "lib")
+                    set(MANAPICORE_CURL_STATIC_LIBRARY_PREFIX "lib")
+                endif()
 
                 if (MANAPICORE_DEPENDENCY_FETCH_SHARED)
-                    set(MANAPICORE_CURL_LIBNAME "${CMAKE_SHARED_LIBRARY_PREFIX}curl${CMAKE_SHARED_LIBRARY_SUFFIX}")
+                    set(MANAPICORE_CURL_LIBNAME "${MANAPICORE_CURL_SHARED_LIBRARY_PREFIX}curl${MANAPICORE_CURL_DEBUG_SUFFIX}${CMAKE_SHARED_LIBRARY_SUFFIX}")
                 else ()
-                    set(MANAPICORE_CURL_LIBNAME "${CMAKE_STATIC_LIBRARY_PREFIX}curl${CMAKE_STATIC_LIBRARY_SUFFIX}")
+                    set(MANAPICORE_CURL_LIBNAME "${MANAPICORE_CURL_STATIC_LIBRARY_PREFIX}curl${MANAPICORE_CURL_DEBUG_SUFFIX}${CMAKE_STATIC_LIBRARY_SUFFIX}")
                     # a static libcurl: curl.h must not declare dllimport
                     set(MANAPICORE_CURL_STATIC ON)
                 endif ()
@@ -678,7 +747,7 @@ else ()
                 endif ()
 
                 set(CURL_INCLUDE_DIRS $<BUILD_INTERFACE:${MANAPICORE_CURL_INSTALL_DIR}/include>)
-
+                set(CURL_FOUND ON)
                 set(CURL_EXTRA_CMAKE_ARGS)
 
                 if ("minimum" IN_LIST MANAPICORE_CURL_DEPENDENCY_FETCH_BUILD)
@@ -870,7 +939,7 @@ else ()
                         unset(_brotli_inc)
                     endif()
                 endif()
-
+                message(STATUS "MANAPICORE_CURL_STATIC=${MANAPICORE_CURL_STATIC}")
                 ExternalProject_Add(
                         curl
                         PREFIX "${MANAPICORE_DEPS_PREFIX}"
@@ -880,6 +949,9 @@ else ()
                         CMAKE_ARGS
                         -DCMAKE_INSTALL_PREFIX:PATH=${MANAPICORE_CURL_INSTALL_DIR}
                         -DBUILD_SHARED_LIBS=${MANAPICORE_DEPENDENCY_FETCH_SHARED}
+                        -DBUILD_STATIC_LIBS=${MANAPICORE_DEPENDENCY_FETCH_SHARED}
+                        -DNGHTTP2_USE_STATIC_LIBS=${MANAPICORE_CURL_STATIC}
+                        -DNGHTTP2_CFLAGS="-DNGHTTP2_STATICLIB"
                         ${CURL_EXTRA_CMAKE_ARGS}
                         BUILD_BYPRODUCTS "${CURL_LIBRARIES}"
                 )
@@ -1348,9 +1420,9 @@ else ()
         target_include_directories(${PROJECT_NAME} PUBLIC ${CPPTRACE_INCLUDE_DIRS})
     endif ()
 
-    if (NOT EXISTS "${CMAKE_BINARY_DIR}/include/uv.h" AND EXISTS "${copy_MANAPICORE_LIBUV_INSTALL_DIR}/uv.h")
+    if (NOT EXISTS "${CMAKE_BINARY_DIR}/include/uv.h")
         if (MANAPICORE_LIBUV_INSTALL_DIR)
-            set(copy_MANAPICORE_LIBUV_INSTALL_DIR ${MANAPICORE_LIBUV_INSTALL_DIR})
+            set(copy_MANAPICORE_LIBUV_INSTALL_DIR ${MANAPICORE_LIBUV_INSTALL_DIR}/include)
         else()
             if (LIBUV_INCLUDE_DIRS)
                 set(copy_MANAPICORE_LIBUV_INSTALL_DIR ${LIBUV_INCLUDE_DIRS})
@@ -1364,12 +1436,14 @@ else ()
                 endif()
             endif()
         endif()
+        message(STATUS "copy_MANAPICORE_LIBUV_INSTALL_DIR=${copy_MANAPICORE_LIBUV_INSTALL_DIR}")
+        if (EXISTS "${copy_MANAPICORE_LIBUV_INSTALL_DIR}/uv.h")
+            file(COPY ${copy_MANAPICORE_LIBUV_INSTALL_DIR}/uv DESTINATION ${CMAKE_BINARY_DIR}/include/manapicore/ext FILES_MATCHING PATTERN "*.h")
+            file(COPY ${copy_MANAPICORE_LIBUV_INSTALL_DIR}/uv.h DESTINATION ${CMAKE_BINARY_DIR}/include/manapicore/ext FILES_MATCHING PATTERN "*.h")
 
-        file(COPY ${copy_MANAPICORE_LIBUV_INSTALL_DIR}/uv DESTINATION ${CMAKE_BINARY_DIR}/include/manapicore/ext FILES_MATCHING PATTERN "*.h")
-        file(COPY ${copy_MANAPICORE_LIBUV_INSTALL_DIR}/uv.h DESTINATION ${CMAKE_BINARY_DIR}/include/manapicore/ext FILES_MATCHING PATTERN "*.h")
-
-        if (NOT EXISTS "${CMAKE_BINARY_DIR}/include/manapicore/ext/uv.h")
-            message( FATAL_ERROR "Failed to copy uv.h from ${libuv_CONAN_INCLUDE_DIRS}" )
+            if (NOT EXISTS "${CMAKE_BINARY_DIR}/include/manapicore/ext/uv.h")
+                message( FATAL_ERROR "Failed to copy uv.h from ${libuv_CONAN_INCLUDE_DIRS}" )
+            endif()
         endif()
     endif()
 
@@ -1426,6 +1500,10 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
             <deque>
             <limits>
     )
+endif()
+
+if (WIN32)
+    target_link_libraries(${PROJECT_NAME} PRIVATE iphlpapi dbghelp userenv ole32)
 endif()
 
 if(BUILD_SHARED_LIBS)
