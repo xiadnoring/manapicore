@@ -826,7 +826,7 @@ std::size_t manapi::slice_base::size() const {
 
 std::string manapi::slice_base::to_string() const {
     std::string z;
-    z.reserve(this->size());
+    z.resize(this->size());
     std::size_t i = 0;
     for (const auto b : *this) {
         ::memcpy(z.data() + i, b.data(), b.size());

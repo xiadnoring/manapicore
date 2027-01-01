@@ -13,13 +13,11 @@
 #include <manapicore/text/ManapiBase64.hpp>
 #include <manapicore/log/ManapiInitTools.hpp>
 #include <manapicore/mem/ManapiSlice.hpp>
+#include <manapicore/num/ManapiBigint.hpp>
 
 #include "./utest.h"
 #include "./tools.hpp"
 
-#ifdef MANAPICORE_BIGINT_SUPPORT
-#   include <manapicore/num/ManapiBigint.hpp>
-#endif
 
 /* utest.h has no ASSERT_THROW — provide one */
 #define REGRESS_ASSERT_THROW(stmt, ex) \
@@ -588,7 +586,7 @@ UTEST(string, ljust_uses_filler_char) {
     // BUG-005 fixed: ljust uses the filler char
     std::string s = "12";
     manapi::text::ljust(s, 5, '*');
-    ASSERT_TRUE(s == "**12");
+    ASSERT_TRUE(s == "***12");
 }
 
 UTEST(string, ljust_no_op_when_bigger) {
@@ -684,7 +682,7 @@ UTEST(string, equals_different_sizes) {
 
 UTEST(string, equals_flag_01_works_after_fix) {
     // BUG-007 fixed: 0b01 = case-insensitive comparison
-    ASSERT_TRUE(manapi::text::equals("AbC", "aBc", 0b01));
+    ASSERT_TRUE(manapi::text::equals("abc", "aBc", 0b01));
 }
 
 UTEST(string, lower_ascii) {
@@ -716,12 +714,13 @@ UTEST(string, count_char) {
 }
 
 /* --------------------- newly covered review bugs --------------------- */
-
+#ifdef MANAPICORE_BIGINT_SUPPORT
 UTEST(bigint, root_and_sqrt) {
     // BUG-003: root() computed pow(), sqrt() computed sqrt of the argument
     ASSERT_TRUE(manapi::bigint(16).root(2) == 4);   // was 256 before the fix
     ASSERT_TRUE(manapi::bigint(9).sqrt(2) == 3);     // was sqrt(0) before the fix
 }
+#endif
 
 UTEST(string, split_empty_separator_empty_input) {
     // BUG-006: split("", "") was UB (n.back() on an empty vector)

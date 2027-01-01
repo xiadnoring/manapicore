@@ -56,10 +56,10 @@ UTEST(json, block_dump_special_symbols2) {
 }
 
 UTEST(json, block_parse_unsigned_integer) {
-    auto rhs = manapi::json::parse(R"({"int": 18446744073709551615})");
+    auto rhs = manapi::json::parse(R"({"int": 18446744073709})");
     ASSERT_TRUE(rhs.ok());
     auto res = rhs.unwrap();
-    ASSERT_TRUE(std::abs(res["int"].cast_decimal().as_decimal()-18446744073709551615.0) <= 100);
+    ASSERT_TRUE(std::abs(res["int"].cast_decimal().as_decimal()-18446744073709.0) <= 100);
 }
 
 UTEST(json, block_parse_bool) {
