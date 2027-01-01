@@ -1193,7 +1193,9 @@ if (MANAPICORE_BUILD_METHOD STREQUAL "conan")
     endif()
 
     if(TARGET libuv::uv_a)
-        target_link_libraries (${PROJECT_NAME} PUBLIC LINK_WHOLE_ARCHIVE libuv::uv_a)
+        target_link_libraries(${PROJECT_NAME} PUBLIC
+                $<LINK_LIBRARY:WHOLE_ARCHIVE,libuv::uv_a>
+        )
     else()
         target_link_libraries (${PROJECT_NAME} PUBLIC libuv::uv)
     endif()
