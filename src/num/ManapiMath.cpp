@@ -77,8 +77,8 @@ static uint64_t manapi__seed64 () MANAPICORE_NOEXCEPT {
             ^ static_cast<unsigned> (manapi__getpid ()));
     }
 
-    seed = (static_cast<uint64_t> (::random ()) << 32)
-        | static_cast<uint64_t> (::random ());
+    seed = (static_cast<uint64_t> (::manapi__rand_unsigned ()) << 32)
+        | static_cast<uint64_t> (::manapi__rand_unsigned ());
     /* ASLR: the stack address differs between threads and runs */
     seed ^= reinterpret_cast<uint64_t> (&seed);
     /* splitmix64 scramble so a weak seed never yields zero state */
@@ -126,8 +126,8 @@ static uint64_t manapi__fast_random_state () MANAPICORE_NOEXCEPT {
                 ^ static_cast<unsigned> (manapi__getpid ()));
         }
 
-        uint64_t seed = (static_cast<uint64_t> (::random ()) << 32)
-            | static_cast<uint64_t> (::random ());
+        uint64_t seed = (static_cast<uint64_t> (::manapi__rand_unsigned ()) << 32)
+            | static_cast<uint64_t> (::manapi__rand_unsigned ());
         /* ASLR: the stack address differs between threads and runs */
         seed ^= reinterpret_cast<uint64_t> (&seed);
         /* splitmix64 scramble so a weak seed never yields zero state */
