@@ -16,6 +16,11 @@
 #   endif
 #endif
 
+#ifdef _MSC_VER
+#define srandom srand
+#define random rand
+#endif
+
 #include <manapicore/num/ManapiMath.hpp>
 #include "../detail/ManapiUtils.hpp"
 

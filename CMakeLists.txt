@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.10) # CXX Modules Support
+cmake_minimum_required(VERSION 3.24) # LINK_WHOLE_ARCHIVE, CXX Modules
 # cmake_minimum_required(VERSION 3.10)
 project(manapicore LANGUAGES CXX VERSION 1.1.1 DESCRIPTION "manapi core")
 
