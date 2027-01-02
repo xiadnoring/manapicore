@@ -45,6 +45,15 @@ void manapi::init_tools::ev_library_init() {
 void manapi::init_tools::curl_library_init() {
 #if MANAPICORE_CURL_DEPENDENCY
     curl_global_init(CURL_GLOBAL_DEFAULT);
+
+    // curl_version_info_data *info = curl_version_info(CURLVERSION_NOW);
+    // std::cout << "curl version: " << info->version << "\n";
+    // std::cout << "SSL: " << (info->features & CURL_VERSION_SSL ? "yes":"no") << "\n";
+    // std::cout << "Protocols: ";
+    // for (auto p = info->protocols; *p ; ++p) {
+    //     std::cout << *p << " ";
+    // }
+    // std::cout << "\n";
 #endif
 }
 

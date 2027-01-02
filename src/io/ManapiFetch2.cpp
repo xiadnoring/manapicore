@@ -118,7 +118,7 @@ manapi::future<manapi::status> manapi::io::fetch2_response(std::shared_ptr<manap
         using promise = manapi::rt::promise_sync<manapi::status>;
 
         manapi_log_trace2 ("manapicore::fetch", "fetch2:init");
-        co_await promise ([ &fetch, &token ] ( promise::resolve_t resolve ) -> void {
+        auto st = co_await promise ([ &fetch, &token ] ( promise::resolve_t resolve ) -> void {
             fetch->m_data->resolve = std::move(resolve);
 
             fetch->m_data->data->recv_async_headers ([ data = fetch->m_data.get()]
@@ -147,15 +147,19 @@ manapi::future<manapi::status> manapi::io::fetch2_response(std::shared_ptr<manap
                     return;
                 }
 
-                if (err) std::exchange(fetch2->m_data->resolve, {}) ( manapi::status_unknown("fetch2:failed") );
-                else std::exchange(fetch2->m_data->resolve, {}) ( std::move (*st) );
+                if (err) {
+                    std::exchange(fetch2->m_data->resolve, {}) ( manapi::status_unknown("fetch2:failed") );
+                }
+                else {
+                    std::exchange(fetch2->m_data->resolve, {}) ( std::move (*st) );
+                }
 
             });
         });
 
         manapi_log_trace2 ("manapicore::fetch", "fetch2:init finish");
 
-        co_return manapi::status_ok();
+        co_return std::move(st);
     }
     catch (std::exception const &) {
         if (fetch->m_data->resolve) {
@@ -287,26 +291,38 @@ std::map<std::string, std::string, std::less<>> &manapi::io::fetch2::headers() M
 }
 
 manapi::future<manapi::status> manapi::io::fetch2::callback_async(std::move_only_function<manapi::future<ssize_t>(slice_view buffs, bool fin)> cb) {
-    if (!this->is_processing()) co_return manapi::status_invalid_argument("fetch2:not active");
+    if (!this->is_processing()) {
+        co_return manapi::status_invalid_argument("fetch2:not active");
+    }
     auto st = this->m_data->data->recv_async_body (std::move(cb));
     if (!st) co_return std::move(st);
     using promise = manapi::rt::promise_sync <manapi::status>;
     co_return co_await promise ([this] (promise::resolve_t resolve)
             -> void {
-        if (this->m_data->resolve) std::exchange(this->m_data->resolve, std::move(resolve)) ( manapi::status_ok() );
-        else resolve ( manapi::status_invalid_argument("fetch2:not active") );
+        if (this->m_data->resolve) {
+            std::exchange(this->m_data->resolve, std::move(resolve)) ( manapi::status_ok() );
+        }
+        else {
+            resolve ( manapi::status_invalid_argument("fetch2:not active") );
+        }
     });
 }
 
 manapi::future<manapi::status> manapi::io::fetch2::callback_sync(std::move_only_function<ssize_t(char *buffer, std::size_t size)> cb) {
-    if (!this->is_processing()) co_return manapi::status_invalid_argument("fetch2:not active");
+    if (!this->is_processing())  {
+        co_return manapi::status_invalid_argument("fetch2:not active");
+    }
     auto st = this->m_data->data->recv_body (std::move(cb));
     if (!st) co_return std::move(st);
     using promise = manapi::rt::promise_sync <manapi::status>;
     co_return co_await promise ([this] (promise::resolve_t resolve)
             -> void {
-        if (this->m_data->resolve) std::exchange(this->m_data->resolve, std::move(resolve)) ( manapi::status_ok() );
-        else resolve ( manapi::status_invalid_argument("fetch2:not active") );
+        if (this->m_data->resolve) {
+            std::exchange(this->m_data->resolve, std::move(resolve)) ( manapi::status_ok() );
+        }
+        else {
+            resolve ( manapi::status_invalid_argument("fetch2:not active") );
+        }
     });
 }
 

@@ -28,7 +28,8 @@ static std::atomic<std::size_t> g_fail_at{0};   // fail on this allocation numbe
 static std::atomic<bool> g_fired{false};        // injection actually triggered
 
 void *operator new (std::size_t size) {
-    if (g_fail_inject.load(std::memory_order_relaxed)) {
+    // Windows Debug: basic_string() noexcept constructor allocates 16 bytes
+    if (g_fail_inject.load(std::memory_order_relaxed) && size != 16) {
         auto n = g_alloc_count.fetch_add(1, std::memory_order_relaxed) + 1;
         if (n == g_fail_at.load(std::memory_order_relaxed)) {
             g_fired.store(true, std::memory_order_relaxed);

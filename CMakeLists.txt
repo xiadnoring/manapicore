@@ -47,7 +47,7 @@ if (MANAPICORE_BUILD_PROFILE STREQUAL "bs1-debug" OR MANAPICORE_BUILD_PROFILE ST
     manapi_opt(MANAPICORE_GMP_DEPENDENCY OFF)
     manapi_opt(MANAPICORE_GMP_DEPENDENCY_FETCH_ONLY OFF)
     manapi_opt(BUILD_SHARED_LIBS OFF)
-    manapi_opt(MANAPICORE_CURL_DEPENDENCY_FETCH_BUILD "minimum;nghttp2;zstd;brotli")
+    manapi_opt(MANAPICORE_CURL_DEPENDENCY_FETCH_BUILD "minimum;wolfssl;nghttp2;zstd;brotli")
 endif()
 
 if (CMAKE_VERSION VERSION_GREATER_EQUAL "3.24.0")
@@ -952,7 +952,7 @@ else ()
                         unset(_brotli_inc)
                     endif()
                 endif()
-                message(STATUS "MANAPICORE_CURL_STATIC=${MANAPICORE_CURL_STATIC}")
+                message(STATUS "MANAPICORE_CURL_DEPENDENCY_FETCH_BUILD=${MANAPICORE_CURL_DEPENDENCY_FETCH_BUILD} CURL_EXTRA_CMAKE_ARGS=${CURL_EXTRA_CMAKE_ARGS}")
                 ExternalProject_Add(
                         curl
                         PREFIX "${MANAPICORE_DEPS_PREFIX}"
@@ -1516,7 +1516,7 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
 endif()
 
 if (WIN32)
-    target_link_libraries(${PROJECT_NAME} PRIVATE iphlpapi dbghelp userenv ole32)
+    target_link_libraries(${PROJECT_NAME} PRIVATE iphlpapi dbghelp userenv ole32 synchronization bcrypt)
 endif()
 
 if(BUILD_SHARED_LIBS)
